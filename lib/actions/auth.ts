@@ -47,7 +47,7 @@ export async function loginAs(formData: FormData): Promise<void> {
 
 export async function logout(): Promise<void> {
   setSessionId(null);
-  go("/login/");
+  go("/login/?mode=signin");
 }
 
 /* ---------------- sign up ---------------- */

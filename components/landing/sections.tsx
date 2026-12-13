@@ -72,11 +72,11 @@ export function LandingHeader({ user }: { user: User | null | undefined }) {
           ) : (
             <>
               <span className="hidden sm:block">
-                <ButtonLink href="/login?mode=register" variant="ghost">
-                  Ro‘yxatdan o‘tish
+                <ButtonLink href="/login?mode=signin" variant="ghost">
+                  Kirish
                 </ButtonLink>
               </span>
-              <ButtonLink href="/login">Kirish</ButtonLink>
+              <ButtonLink href="/login">Ro‘yxatdan o‘tish</ButtonLink>
             </>
           )}
         </div>

@@ -225,7 +225,7 @@ export function UserMenu({ name, hue, role, subtitle, profileHref }: { name: str
           <Link href={profileHref} onClick={() => setOpen(false)} className="flex items-center gap-2.5 px-4 py-2.5 text-[13.5px] hover:bg-paper">
             <Icon name="portfolio" size={16} /> {role === "designer" ? "Mening profilim" : "Mening brieflarim"}
           </Link>
-          <Link href="/login" onClick={() => setOpen(false)} className="flex items-center gap-2.5 px-4 py-2.5 text-[13.5px] hover:bg-paper">
+          <Link href="/login?mode=signin" onClick={() => setOpen(false)} className="flex items-center gap-2.5 px-4 py-2.5 text-[13.5px] hover:bg-paper">
             <Icon name="users" size={16} /> Boshqa rolga o‘tish
           </Link>
           <form action={resetDemo}>

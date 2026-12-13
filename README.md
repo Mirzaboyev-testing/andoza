@@ -25,9 +25,9 @@ Parol kerak emas. Havolani bosing, sayt kerakli rol bilan darhol ochiladi.
 | Jarayon kartasi va mualliflik muhri | [Atlas trench kartasi](https://mirzaboyev-testing.github.io/andoza/login/?as=c_bahor&next=%2Fportfolio%2Fview%3Fid%3Dp_trench) |
 | Bosqichli to‘lov (escrow) | [Faol shartnoma](https://mirzaboyev-testing.github.io/andoza/login/?as=c_bahor&next=%2Fcontracts%2Fview%3Fid%3Dct_shirt) |
 
-Rolni o‘zingiz tanlamoqchi bo‘lsangiz: [kirish sahifasi](https://mirzaboyev-testing.github.io/andoza/login/). Email bilan kirish ham ishlaydi: har bir demo hisob `ism@demo.andoza`, parol `demo1234` (masalan, `dilnoza@demo.andoza`, `bahor@demo.andoza`, `shahlo@demo.andoza`).
+Rolni o‘zingiz tanlamoqchi bo‘lsangiz: [ro‘yxatdan o‘tish](https://mirzaboyev-testing.github.io/andoza/login/) (birinchi ekran: «Men dizaynerman» yoki «Menga dizayner kerak»). [Email bilan kirish](https://mirzaboyev-testing.github.io/andoza/login/?mode=signin) ham ishlaydi: har bir demo hisob `ism@demo.andoza`, parol `demo1234` (masalan, `dilnoza@demo.andoza`, `bahor@demo.andoza`, `shahlo@demo.andoza`).
 
-Yangi hisob: [ro‘yxatdan o‘tish](https://mirzaboyev-testing.github.io/andoza/login/?mode=register) 3 qadamdan iborat: rol → email va parol → profil (dizayner uchun mutaxassislik, ko‘nikma, uslub; buyurtmachi uchun turi va «nima kerak»).
+Ro‘yxatdan o‘tish 3 qadamdan iborat: rol → email va parol → profil (dizayner uchun mutaxassislik, ko‘nikma, uslub; buyurtmachi uchun turi va «nima kerak»).
 
 ## Ekranlar
 

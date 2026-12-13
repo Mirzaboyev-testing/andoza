@@ -28,7 +28,8 @@ export function LoginView() {
 
   const roleParam: Role | null = sp.get("role") === "company" ? "company" : sp.get("role") === "designer" ? "designer" : null;
   const next = sp.get("next");
-  const [mode, setMode] = useState<Mode>(sp.get("mode") === "register" ? "register" : "signin");
+  // New visitors see the role choice first; returning users open ?mode=signin.
+  const [mode, setMode] = useState<Mode>(sp.get("mode") === "signin" ? "signin" : "register");
 
   // Direct demo link: /login/?as=c_bahor&next=/briefs/new skips the screen entirely.
   const as = sp.get("as");
@@ -42,7 +43,7 @@ export function LoginView() {
   const switchMode = (m: Mode) => {
     setMode(m);
     const q = new URLSearchParams(sp.toString());
-    if (m === "register") q.set("mode", "register");
+    if (m === "signin") q.set("mode", "signin");
     else q.delete("mode");
     const qs = q.toString();
     router.replace(`/login${qs ? `?${qs}` : ""}`, { scroll: false });
@@ -110,8 +111,8 @@ export function LoginView() {
             <div className="grid grid-cols-2 gap-1 rounded-full border border-rule bg-sheet p-1" role="tablist" aria-label="Kirish yoki ro‘yxatdan o‘tish">
               {(
                 [
-                  ["signin", "Kirish"],
                   ["register", "Ro‘yxatdan o‘tish"],
+                  ["signin", "Kirish"],
                 ] as const
               ).map(([m, label]) => (
                 <button
@@ -144,7 +145,7 @@ export function LoginView() {
             ) : (
               <div className="grid gap-4">
                 <h1 className="sr-only">Ro‘yxatdan o‘tish</h1>
-                <RegisterWizard initialRole={roleParam} onSignIn={() => switchMode("signin")} />
+                <RegisterWizard initialRole={roleParam} next={next} onSignIn={() => switchMode("signin")} />
               </div>
             )}
           </div>

@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { signUp, validateAccount, type SignUpInput } from "@/lib/actions/auth";
+import { safeNext, signUp, validateAccount, type SignUpInput } from "@/lib/actions/auth";
+import { setSessionId } from "@/lib/session";
 import { COMPANY_KIND_LABEL, SKILL_LABEL, SPECIALTY_LABEL, STYLE_LABEL } from "@/lib/labels";
 import { cn } from "@/lib/format";
 import type { CompanyKind, Role, Skill, Specialty, Style } from "@/lib/types";
@@ -43,7 +44,7 @@ function toggle<T>(list: T[], v: T, max: number): T[] {
   return list.length >= max ? list : [...list, v];
 }
 
-export function RegisterWizard({ initialRole, onSignIn }: { initialRole: Role | null; onSignIn: () => void }) {
+export function RegisterWizard({ initialRole, onSignIn, next = null }: { initialRole: Role | null; onSignIn: () => void; next?: string | null }) {
   const router = useRouter();
   const toast = useToast();
   const [step, setStep] = useState(initialRole ? 1 : 0);
@@ -75,6 +76,13 @@ export function RegisterWizard({ initialRole, onSignIn }: { initialRole: Role | 
   useEffect(() => {
     stepRef.current?.querySelector<HTMLElement>("[data-step-title]")?.focus();
   }, [step]);
+
+  // "Just looking" — open a ready demo account without signing up.
+  const tryDemo = (id: string, label: string) => {
+    setSessionId(id);
+    toast(`${label} demo hisobi ochildi`, "ok");
+    router.replace(safeNext(next));
+  };
 
   const chooseRole = (r: Role) => {
     setRole(r);
@@ -132,10 +140,13 @@ export function RegisterWizard({ initialRole, onSignIn }: { initialRole: Role | 
       {step === 0 && (
         <div className="grid gap-4">
           <div>
-            <h2 data-step-title tabIndex={-1} className="display text-[30px] leading-tight outline-none">
+            <p className="label mb-2 text-accent!">Fashion dizaynerlar platformasi</p>
+            <h2 data-step-title tabIndex={-1} className="display text-[34px] leading-[1.05] outline-none">
               Siz kimsiz?
             </h2>
-            <p className="mt-1 text-[14.5px] text-muted">Keyin o‘zgartirib bo‘lmaydi, lekin ikkinchi hisob ochish mumkin.</p>
+            <p className="mt-2 text-[15px] text-muted">
+              ANDOZA dizaynerlarni ularga muhtoj fabrika, brend va oddiy odamlar bilan bog‘laydi. Rolingizni tanlang, hisob 1 daqiqada ochiladi.
+            </p>
           </div>
           <div className="grid gap-3" role="radiogroup" aria-label="Rol">
             {(
@@ -171,6 +182,19 @@ export function RegisterWizard({ initialRole, onSignIn }: { initialRole: Role | 
                 </span>
               </button>
             ))}
+          </div>
+          <div className="grid gap-2.5 rounded-2xl border border-dashed border-rule p-4">
+            <p className="text-[13.5px] font-semibold">
+              Avval ko‘rib chiqmoqchimisiz? <span className="font-normal text-muted">Tayyor demo hisob, ro‘yxatsiz.</span>
+            </p>
+            <div className="grid grid-cols-2 gap-2">
+              <button type="button" onClick={() => tryDemo("u_dilnoza", "Dizayner")} className={buttonClass("ghost", "md", "w-full")}>
+                Dizayner demo
+              </button>
+              <button type="button" onClick={() => tryDemo("c_bahor", "Buyurtmachi")} className={buttonClass("ghost", "md", "w-full")}>
+                Buyurtmachi demo
+              </button>
+            </div>
           </div>
           <p className="text-center text-[13.5px] text-muted">
             Hisobingiz bormi?{" "}
