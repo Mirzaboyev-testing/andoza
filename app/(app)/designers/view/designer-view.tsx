@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useDB } from "@/lib/db";
 import { useUser } from "@/lib/session";
-import { getCompany, getDesigner, getUserBySlug, openBriefs, projectsOf, reviewsOf, stagesOf } from "@/lib/queries";
+import { customersOf, getCompany, getDesigner, getUserBySlug, openBriefs, projectsOf, reviewsOf, stagesOf } from "@/lib/queries";
+import { SaveDesignerButton } from "@/components/cards/save-button";
 import { matchScore } from "@/lib/match";
 import {
   COMPANY_KIND_LABEL,
@@ -60,6 +61,7 @@ export function DesignerProfileView() {
   const products = db.products.filter((p) => p.designerId === user.id).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   const sales = products.reduce((s, p) => s + p.sales, 0);
   const reviews = reviewsOf(user.id, db);
+  const customers = customersOf(user.id, db);
 
   // Level progress toward the next rung (LEVEL_RULE): accepted orders so far.
   const completed = db.contracts.filter((c) => c.designerId === user.id && c.status === "completed");
@@ -167,6 +169,7 @@ export function DesignerProfileView() {
             {isCompany && (
               <>
                 <InviteButton designerId={user.id} designerName={user.name} briefs={inviteBriefs} />
+                <SaveDesignerButton designerId={user.id} />
                 <MessageButton name={user.name} />
               </>
             )}
@@ -306,6 +309,38 @@ export function DesignerProfileView() {
         </section>
       )}
 
+      {/* ---------- customers worked with ---------- */}
+      {customers.length > 0 && (
+        <section aria-labelledby="customers-title" className="mt-10">
+          <div className="mb-4 flex flex-wrap items-end justify-between gap-x-6 gap-y-1">
+            <h2 id="customers-title" className="display text-[26px] leading-tight">
+              Ishlagan buyurtmachilar
+            </h2>
+            <p className="text-[13px] text-muted">Har birining to‘lov intizomini ularning profilida ko‘ring</p>
+          </div>
+          <ul className="grid gap-2.5 sm:grid-cols-2 xl:grid-cols-3">
+            {customers.map((w) => (
+              <li key={w.user.id}>
+                <Link
+                  href={`/companies/view?slug=${w.user.slug}`}
+                  className="lift flex min-w-0 items-center gap-3 rounded-2xl border border-rule bg-sheet p-3.5"
+                >
+                  <Avatar name={w.user.name} hue={w.user.hue} size={40} />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[14.5px] font-semibold">{w.user.name}</span>
+                    <span className="block truncate text-[12.5px] text-muted">
+                      {w.profile ? COMPANY_KIND_LABEL[w.profile.kind] : "Buyurtmachi"}
+                      {w.contracts + w.completed > 0 && ` · ${Math.max(w.contracts, w.completed)} ta ish`}
+                    </span>
+                  </span>
+                  {w.rating !== undefined && <span className="flex-none text-[13px] font-semibold">★ {w.rating}</span>}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       {/* ---------- tabs ---------- */}
       <nav aria-label="Profil bo‘limlari" className="mt-10 flex gap-1 border-b border-rule">
         {TABS.map((t) => {
@@ -379,7 +414,13 @@ export function DesignerProfileView() {
                         <div className="flex items-center gap-3">
                           <Avatar name={c?.user.name ?? "Mijoz"} hue={c?.user.hue ?? 200} size={42} />
                           <div className="min-w-0 flex-1">
-                            <p className="truncate font-semibold">{c?.user.name ?? "Buyurtmachi"}</p>
+                            {c ? (
+                              <Link href={`/companies/view?slug=${c.user.slug}`} className="block truncate font-semibold underline-offset-4 hover:underline">
+                                {c.user.name}
+                              </Link>
+                            ) : (
+                              <p className="truncate font-semibold">Buyurtmachi</p>
+                            )}
                             <p className="truncate text-[12.5px] text-muted">
                               {c ? COMPANY_KIND_LABEL[c.profile.kind] : "Mijoz"} · {dateUz(r.createdAt)}
                             </p>

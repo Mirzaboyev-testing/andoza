@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useDB } from "@/lib/db";
 import { useUser } from "@/lib/session";
-import { getDesigner, stagesOf } from "@/lib/queries";
+import { companyByName, getDesigner, stagesOf } from "@/lib/queries";
 import { sha256Sync } from "@/lib/sha256";
 import { LEVEL_LABEL, STAGE_FORMATS, STAGE_LABEL, STAGE_ORDER } from "@/lib/labels";
 import { cn, dateUz, dayMonth, isImage, shortHash, stamp } from "@/lib/format";
@@ -38,6 +38,7 @@ export function ProcessCardView() {
 
   const isOwner = viewer.id === project.designerId;
   const isCompany = viewer.role === "company";
+  const clientUser = companyByName(project.client, db);
   const stages = stagesOf(project.id, db);
   const byType = new Map(stages.map((s) => [s.type, s]));
   const done = stages.length;
@@ -101,7 +102,17 @@ export function ProcessCardView() {
           <div className="mt-4 flex flex-wrap gap-1.5">
             <Chip tone="outline">{project.category}</Chip>
             {project.fabric && <Chip tone="outline">{project.fabric}</Chip>}
-            {project.client ? <Chip tone="accent">Buyurtmachi: {project.client}</Chip> : <Chip tone="outline">Shaxsiy loyiha</Chip>}
+            {project.client ? (
+              clientUser ? (
+                <Link href={`/companies/view?slug=${clientUser.slug}`} className="rounded-full transition hover:opacity-80" title="Buyurtmachi profili">
+                  <Chip tone="accent">Buyurtmachi: {project.client} →</Chip>
+                </Link>
+              ) : (
+                <Chip tone="accent">Buyurtmachi: {project.client}</Chip>
+              )
+            ) : (
+              <Chip tone="outline">Shaxsiy loyiha</Chip>
+            )}
           </div>
           {project.summary && <p className="mt-5 max-w-xl text-[16px] leading-relaxed">{project.summary}</p>}
 

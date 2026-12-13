@@ -324,7 +324,13 @@ export function Parties({ company, designer }: { company?: CompanyView; designer
         <Avatar name={company?.user.name ?? "?"} hue={company?.user.hue} size={42} />
         <div className="min-w-0">
           <p className="label">Buyurtmachi</p>
-          <p className="truncate text-[15px] font-semibold">{company?.user.name ?? "—"}</p>
+          {company ? (
+            <Link href={`/companies/view?slug=${company.user.slug}`} className="block truncate text-[15px] font-semibold underline-offset-4 hover:underline">
+              {company.user.name}
+            </Link>
+          ) : (
+            <p className="text-[15px] font-semibold">—</p>
+          )}
         </div>
       </div>
       <div aria-hidden className="hidden items-center gap-2 sm:flex">

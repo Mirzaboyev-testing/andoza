@@ -6,6 +6,7 @@ import { useUser } from "@/lib/session";
 import {
   briefsOfCompany,
   projectsOf,
+  savedDesigners,
   contractsOf,
   getCompany,
   getDesigner,
@@ -242,6 +243,7 @@ function CompanyHome({ user, db }: { user: User; db: DB }) {
     .sort((a, b) => b.score - a.score)
     .slice(0, 3);
   const firstOpen = open[0];
+  const savedList = savedDesigners(user.id, db);
   const myContracts = contractsOf(user.id, db);
   const isNew = briefs.length === 0;
   const steps: Step[] = [
@@ -316,6 +318,20 @@ function CompanyHome({ user, db }: { user: User; db: DB }) {
 
       <SectionHead title="Faol shartnomalar" action={<Link href="/contracts" className="text-[13.5px] font-semibold text-accent">Barchasi →</Link>} />
       <ActiveContracts userId={user.id} db={db} role="company" />
+
+      {savedList.length > 0 && (
+        <>
+          <SectionHead
+            title="Saqlangan dizaynerlar"
+            action={<span className="text-[13px] text-muted">{savedList.length} ta</span>}
+          />
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            {savedList.slice(0, 6).map((d) => (
+              <DesignerCard key={d.user.id} d={d} />
+            ))}
+          </div>
+        </>
+      )}
 
       <SectionHead
         title="Siz uchun dizaynerlar"

@@ -342,6 +342,14 @@ export interface LessonProgress {
   completedAt: string;
 }
 
+/** A customer's shortlist of designers ("Saqlash", like a GitHub star). */
+export interface SavedDesigner {
+  id: string;
+  userId: string;
+  designerId: string;
+  createdAt: string;
+}
+
 /** A senior designer reviews a junior's process card. */
 export interface MentorReview {
   id: string;
@@ -393,6 +401,8 @@ export interface DB {
   lessons: Lesson[];
   lessonProgress: LessonProgress[];
   mentorReviews: MentorReview[];
+  /** optional: older saved demo data may not have it */
+  saved?: SavedDesigner[];
   notifications: Notification[];
 }
 

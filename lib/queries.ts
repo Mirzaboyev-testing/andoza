@@ -168,3 +168,62 @@ export function companyTrust(companyId: string, db: DB = readDB()): CompanyTrust
     ratingCount: rs.length,
   };
 }
+
+/** Customer user whose display name matches a project's client text (for linking). */
+export function companyByName(name: string | undefined, db: DB = readDB()): User | undefined {
+  if (!name) return undefined;
+  const clean = name.replace(/\s*\(demo\)\s*$/, "").trim().toLowerCase();
+  return db.users.find((u) => u.role === "company" && u.name.replace(/\s*\(demo\)\s*$/, "").trim().toLowerCase() === clean);
+}
+
+export interface WorkedWith {
+  user: User;
+  profile?: CompanyProfile;
+  contracts: number;
+  completed: number;
+  /** the customer's rating of this designer, if they left one */
+  rating?: number;
+}
+
+/** Customers a designer has worked with: contracts, reviews and client-verified projects. */
+export function customersOf(designerId: string, db: DB = readDB()): WorkedWith[] {
+  const map = new Map<string, WorkedWith>();
+  const add = (companyId: string) => {
+    let w = map.get(companyId);
+    if (!w) {
+      const c = getCompany(companyId, db);
+      if (!c) return undefined;
+      w = { user: c.user, profile: c.profile, contracts: 0, completed: 0 };
+      map.set(companyId, w);
+    }
+    return w;
+  };
+  for (const c of db.contracts.filter((x) => x.designerId === designerId)) {
+    const w = add(c.companyId);
+    if (w) {
+      w.contracts++;
+      if (c.status === "completed") w.completed++;
+    }
+  }
+  for (const r of reviewsOf(designerId, db)) {
+    const w = add(r.companyId);
+    if (w) {
+      w.rating = r.rating;
+      if (!db.contracts.some((c) => c.id === r.contractId)) w.completed++;
+    }
+  }
+  for (const p of projectsOf(designerId, db)) {
+    const u = companyByName(p.client, db);
+    if (u) add(u.id);
+  }
+  return [...map.values()].sort((a, b) => b.completed + b.contracts - (a.completed + a.contracts));
+}
+
+/** Designers a customer saved to their shortlist, newest first. */
+export function savedDesigners(userId: string, db: DB = readDB()): DesignerView[] {
+  return (db.saved ?? [])
+    .filter((s) => s.userId === userId)
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+    .map((s) => getDesigner(s.designerId, db))
+    .filter((d): d is DesignerView => Boolean(d));
+}
