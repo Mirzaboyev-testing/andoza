@@ -123,6 +123,13 @@ h3 {
 ::selection {
   background: var(--accent-soft);
 }
+@layer base {
+  /* Grid children never push their track wider than the container (long names,
+     nowrap chips). Utilities like min-w-[…] still win because they come later. */
+  .grid > * {
+    min-width: 0;
+  }
+}
 :focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;

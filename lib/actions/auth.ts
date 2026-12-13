@@ -2,13 +2,39 @@ import { mutate, newId, nowIso, readDB, resetDB } from "@/lib/db";
 import { currentUserSync, setSessionId } from "@/lib/session";
 import { withBase } from "@/lib/env";
 import { slugify } from "@/lib/format";
-import type { ActionResult, CompanyKind, Role, Specialty } from "@/lib/types";
+import { hashPassword, isEmail, newSalt, normalizeEmail } from "@/lib/auth";
+import { SPECIALTY_LABEL } from "@/lib/labels";
+import type { ActionResult, ArtVariant, CompanyKind, Role, Skill, Specialty, Style } from "@/lib/types";
 
-// Account actions (browser version). Navigation after login/logout is a full page
-// load so every page starts from a clean state.
+// Account actions (browser version).
 
 function go(path: string) {
   window.location.assign(withBase(path));
+}
+
+/** Only same-site paths are allowed as a post-login destination. */
+export function safeNext(next: string | null | undefined, fallback = "/dashboard"): string {
+  return next && next.startsWith("/") && !next.startsWith("//") ? next : fallback;
+}
+
+/* ---------------- sign in ---------------- */
+
+export interface SignInResult extends ActionResult {
+  field?: "email" | "password";
+}
+
+export async function signIn(emailRaw: string, password: string, next?: string | null): Promise<SignInResult> {
+  const email = normalizeEmail(emailRaw);
+  if (!isEmail(email)) return { ok: false, field: "email", message: "Email manzilini to‘g‘ri kiriting" };
+  if (!password) return { ok: false, field: "password", message: "Parolni kiriting" };
+  const db = readDB();
+  const cred = db.credentials.find((c) => c.email === email);
+  if (!cred) return { ok: false, field: "email", message: "Bu email bilan hisob topilmadi. Ro‘yxatdan o‘ting yoki demo hisobni tanlang." };
+  if (cred.hash !== hashPassword(password, cred.salt)) return { ok: false, field: "password", message: "Parol noto‘g‘ri" };
+  const user = db.users.find((u) => u.id === cred.userId);
+  if (!user) return { ok: false, message: "Hisob topilmadi" };
+  setSessionId(user.id);
+  return { ok: true, message: `Xush kelibsiz, ${user.name.split(" ")[0]}`, redirectTo: safeNext(next) };
 }
 
 /** One-click demo login. Works as <form action={loginAs}> with a hidden userId input. */
@@ -24,49 +50,109 @@ export async function logout(): Promise<void> {
   go("/login/");
 }
 
-/** Create a new designer or customer account (no password in the MVP). */
-export async function register(_prev: ActionResult | null, formData: FormData): Promise<ActionResult> {
-  const role = (formData.get("role") === "company" ? "company" : "designer") as Role;
-  const name = String(formData.get("name") ?? "").trim();
-  const city = String(formData.get("city") ?? "Toshkent").trim() || "Toshkent";
-  if (name.length < 3) return { ok: false, message: "Ismni to‘liq kiriting" };
+/* ---------------- sign up ---------------- */
+
+export interface SignUpInput {
+  role: Role;
+  name: string;
+  email: string;
+  password: string;
+  city: string;
+  // designer
+  specialties?: Specialty[];
+  skills?: Skill[];
+  styles?: Style[];
+  available?: boolean;
+  // customer
+  kind?: CompanyKind;
+  need?: string;
+}
+
+const STYLE_COVERS: Record<Style, ArtVariant[]> = {
+  minimalizm: ["studio", "linen"],
+  milliy: ["ikatDress", "ikat"],
+  streetwear: ["denim", "knit"],
+  klassika: ["weave", "paper"],
+  avangard: ["trio", "pleat"],
+  romantik: ["pleat", "silk"],
+  sport: ["knit", "denim"],
+};
+
+/** Validate one step of the sign-up form; returns field → message. */
+export function validateAccount(input: Pick<SignUpInput, "role" | "name" | "email" | "password">): Record<string, string> {
+  const errors: Record<string, string> = {};
+  if (input.name.trim().length < 3) errors.name = input.role === "designer" ? "Ism va familiyani kiriting" : "Ism yoki kompaniya nomini kiriting";
+  const email = normalizeEmail(input.email);
+  if (!isEmail(email)) errors.email = "Email manzilini to‘g‘ri kiriting";
+  else if (readDB().credentials.some((c) => c.email === email)) errors.email = "Bu email bilan hisob bor. Kirish bo‘limidan kiring.";
+  if (input.password.length < 6) errors.password = "Parol kamida 6 belgidan iborat bo‘lsin";
+  return errors;
+}
+
+export async function signUp(input: SignUpInput): Promise<ActionResult> {
+  const errors = validateAccount(input);
+  const first = Object.values(errors)[0];
+  if (first) return { ok: false, message: first };
+
+  const email = normalizeEmail(input.email);
+  const name = input.name.trim();
+  const city = input.city.trim() || "Toshkent";
 
   const id = mutate((db) => {
     let slug = slugify(name) || "foydalanuvchi";
     while (db.users.some((u) => u.slug === slug)) slug = `${slug}-${Math.floor(Math.random() * 90 + 10)}`;
-    const uid = newId(role === "designer" ? "u" : "c");
-    db.users.push({ id: uid, role, name, slug, city, hue: Math.floor(Math.random() * 360), createdAt: nowIso() });
-    if (role === "designer") {
-      const specialty = (String(formData.get("specialty") ?? "fashion") as Specialty) || "fashion";
+    const uid = newId(input.role === "designer" ? "u" : "c");
+    db.users.push({ id: uid, role: input.role, name, slug, city, email, hue: Math.floor(Math.random() * 360), createdAt: nowIso() });
+    const salt = newSalt();
+    db.credentials.push({ userId: uid, email, salt, hash: hashPassword(input.password, salt) });
+
+    if (input.role === "designer") {
+      const specialties: Specialty[] = input.specialties?.length ? input.specialties.slice(0, 2) : ["fashion"];
+      const styles: Style[] = input.styles?.length ? input.styles.slice(0, 3) : ["minimalizm", "milliy"];
+      const share = Math.floor(100 / styles.length);
+      const covers = styles.flatMap((s) => STYLE_COVERS[s]);
+      while (covers.length < 5) covers.push((["paper", "silk", "weave", "pleat", "linen"] as ArtVariant[])[covers.length % 5]!);
       db.designers.push({
         userId: uid,
-        title: String(formData.get("title") ?? "").trim() || "Fashion dizayner",
-        specialties: [specialty],
-        skills: ["eskiz"],
+        title: specialties.map((s) => SPECIALTY_LABEL[s]).join(" · "),
+        specialties,
+        skills: input.skills?.length ? input.skills : ["eskiz"],
         verifiedSkills: [],
-        styleDna: [
-          { style: "minimalizm", pct: 50 },
-          { style: "milliy", pct: 50 },
-        ],
+        styleDna: styles.map((style, i) => ({ style, pct: i === 0 ? 100 - share * (styles.length - 1) : share })),
         level: "talaba",
         rateFrom: 1_500_000,
         rateTo: 4_000_000,
-        available: true,
+        available: input.available ?? true,
         views: 0,
         onTime: 100,
-        activity: Array.from({ length: 182 }, (_, i) => (i > 170 ? 1 : 0)),
-        covers: ["paper", "ikat", "pleat", "silk", "weave"],
+        activity: Array.from({ length: 182 }, (_, i) => (i === 181 ? 1 : 0)),
+        covers: covers.slice(0, 5),
       });
     } else {
-      const kind = (String(formData.get("kind") ?? "shaxsiy") as CompanyKind) || "shaxsiy";
-      db.companies.push({ userId: uid, kind, about: "", balance: 25_000_000 });
+      const kind: CompanyKind = input.kind ?? "shaxsiy";
+      db.companies.push({ userId: uid, kind, about: input.need?.trim() ?? "", balance: kind === "shaxsiy" ? 15_000_000 : 30_000_000 });
     }
+    db.notifications.push({
+      id: newId("n"),
+      userId: uid,
+      text: input.role === "designer" ? "Xush kelibsiz! Birinchi jarayon kartangizni qo‘shing — kompaniyalar shuni ko‘radi." : "Xush kelibsiz! Bir jumlada brief yozing — AI qolganini to‘ldiradi.",
+      href: input.role === "designer" ? "/portfolio/new" : "/briefs/new",
+      read: false,
+      createdAt: nowIso(),
+    });
     return uid;
   });
 
   setSessionId(id);
-  return { ok: true, message: "Xush kelibsiz! Hisob yaratildi", redirectTo: "/dashboard" };
+  const need = input.need?.trim();
+  return {
+    ok: true,
+    message: `Hisob ochildi. Xush kelibsiz, ${name.split(" ")[0]}!`,
+    redirectTo: input.role === "company" && need ? `/briefs/new?text=${encodeURIComponent(need)}` : "/dashboard",
+  };
 }
+
+/* ---------------- misc ---------------- */
 
 export async function markNotificationsRead(): Promise<void> {
   const me = currentUserSync();

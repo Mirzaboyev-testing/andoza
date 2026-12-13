@@ -66,6 +66,7 @@ export interface User {
   city: string;
   /** 0–360, used to tint the avatar gradient */
   hue: number;
+  email?: string;
   bio?: string;
   createdAt: string;
 }
@@ -302,8 +303,17 @@ export interface Notification {
   createdAt: string;
 }
 
+/** Email + password sign-in. Demo only: the hash lives in the visitor's browser. */
+export interface Credential {
+  userId: string;
+  email: string; // lower-case
+  salt: string;
+  hash: string; // sha256(salt + ":" + password)
+}
+
 export interface DB {
   users: User[];
+  credentials: Credential[];
   designers: DesignerProfile[];
   companies: CompanyProfile[];
   projects: Project[];

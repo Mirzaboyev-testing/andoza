@@ -72,11 +72,11 @@ export function LandingHeader({ user }: { user: User | null | undefined }) {
           ) : (
             <>
               <span className="hidden sm:block">
-                <ButtonLink href="/login" variant="ghost">
-                  Kirish
+                <ButtonLink href="/login?mode=register" variant="ghost">
+                  Ro‘yxatdan o‘tish
                 </ButtonLink>
               </span>
-              <ButtonLink href="/login">Demo’ga kirish</ButtonLink>
+              <ButtonLink href="/login">Kirish</ButtonLink>
             </>
           )}
         </div>
@@ -92,14 +92,14 @@ const ENTRIES = [
   { role: "company", kicker: "Buyurtmachi", title: "Menga dizayner kerak", line: "Fabrika, brend yoki to‘y libosi: bir jumla yozing" },
 ] as const;
 
-/** The platform's two entry points, side by side. Both lead to /login (it has a role switch). */
+/** The platform's two entry points, side by side. Each opens sign-up with that role chosen. */
 export function RoleEntry({ className }: { className?: string }) {
   return (
     <div className={cn("grid gap-2.5 sm:grid-cols-2", className)}>
       {ENTRIES.map((e, i) => (
         <Link
           key={e.role}
-          href={`/login?role=${e.role}`}
+          href={`/login?mode=register&role=${e.role}`}
           className={cn(
             "lift group grid content-start gap-1 rounded-2xl border p-4 text-left sm:p-5",
             i === 0 ? "border-ink bg-ink text-sheet" : "border-rule bg-sheet text-ink hover:border-ink/40",

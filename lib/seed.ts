@@ -1,6 +1,8 @@
 import { sha256Sync } from "./sha256";
+import { DEMO_EMAIL_DOMAIN, DEMO_PASSWORD, hashPassword } from "./auth";
 import type {
   ArtVariant,
+  Credential,
   Brief,
   Challenge,
   CompanyProfile,
@@ -217,8 +219,17 @@ export function buildSeed(): DB {
     { id: "n_3", userId: "c_bahor", text: "«Yozgi ayollar ko‘ylagi» briefiga 3 ta taklif keldi", href: "/briefs/view?id=b_dress", read: false, createdAt: d("2026-12-11") },
   ];
 
+  // Demo sign-in: <first-name>@demo.andoza / demo1234 for every seeded account.
+  const credentials: Credential[] = users.map((u) => {
+    const email = `${u.slug.split("-")[0]}@${DEMO_EMAIL_DOMAIN}`;
+    u.email = email;
+    const salt = `seed-${u.id}`;
+    return { userId: u.id, email, salt, hash: hashPassword(DEMO_PASSWORD, salt) };
+  });
+
   return {
     users,
+    credentials,
     designers,
     companies,
     projects,

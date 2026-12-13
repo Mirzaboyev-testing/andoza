@@ -5,6 +5,7 @@ import { useDB } from "@/lib/db";
 import { useUser } from "@/lib/session";
 import {
   briefsOfCompany,
+  projectsOf,
   contractsOf,
   getCompany,
   getDesigner,
@@ -35,6 +36,46 @@ export function DashboardView() {
   const user = useUser();
   const db = useDB();
   return user.role === "designer" ? <DesignerHome user={user} db={db} /> : <CompanyHome user={user} db={db} />;
+}
+
+type Step = { done: boolean; title: string; text: string; href: string; cta: string };
+
+/** Onboarding checklist for fresh accounts. */
+function GettingStarted({ steps }: { steps: Step[] }) {
+  const done = steps.filter((s) => s.done).length;
+  return (
+    <section aria-labelledby="start-title" className="mb-6 rounded-3xl border border-rule bg-sheet p-5 sm:p-6">
+      <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
+        <h2 id="start-title" className="display text-[24px] leading-tight">
+          Boshlash uchun {steps.length} qadam
+        </h2>
+        <span className="font-mono text-[12px] text-muted">
+          {done} / {steps.length} bajarildi
+        </span>
+      </div>
+      <div className="mb-5 h-1.5 overflow-hidden rounded-full bg-rule">
+        <span className="block h-full rounded-full bg-ok transition-all" style={{ width: `${(done / steps.length) * 100}%` }} />
+      </div>
+      <ol className="grid gap-2.5 md:grid-cols-2">
+        {steps.map((s, i) => (
+          <li key={s.title} className={`flex min-w-0 items-start gap-3 rounded-2xl border p-3.5 ${s.done ? "border-transparent bg-ok-soft" : "border-rule"}`}>
+            <span className={`grid h-7 w-7 flex-none place-items-center rounded-full font-mono text-[12px] font-semibold ${s.done ? "bg-ok text-sheet" : "bg-paper text-muted ring-1 ring-rule"}`}>
+              {s.done ? "✓" : i + 1}
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className={`block text-[14.5px] font-semibold ${s.done ? "text-ok" : ""}`}>{s.title}</span>
+              <span className="block text-[13px] text-muted">{s.text}</span>
+            </span>
+            {!s.done && (
+              <Link href={s.href} className="flex-none self-center rounded-full bg-ink px-3.5 py-1.5 text-[12.5px] font-semibold text-sheet hover:opacity-90">
+                {s.cta}
+              </Link>
+            )}
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
 }
 
 function ActiveContracts({ userId, db, role }: { userId: string; db: DB; role: "designer" | "company" }) {
@@ -78,6 +119,14 @@ function DesignerHome({ user, db }: { user: User; db: DB }) {
     .filter((m) => m.status !== "paid")
     .reduce((s, m) => s + m.amount, 0);
   const pendingProposals = db.proposals.filter((p) => p.designerId === user.id && p.status === "pending").length;
+  const myProjects = projectsOf(user.id, db);
+  const isNew = myProjects.length === 0;
+  const steps: Step[] = [
+    { done: true, title: "Hisob ochildi", text: "Profilingiz dizaynerlar katalogida ko‘rinadi", href: `/designers/view?slug=${user.slug}`, cta: "Profil" },
+    { done: myProjects.length > 0, title: "Birinchi jarayon kartasi", text: "Eskizdan namunagacha bosqichlarni yuklang", href: "/portfolio/new", cta: "Qo‘shish" },
+    { done: me.profile.verifiedSkills.length > 0, title: "Mahorat sinovi", text: "Pasportga birinchi ✓ belgini oling", href: "/jobs", cta: "Boshlash" },
+    { done: db.proposals.some((p) => p.designerId === user.id), title: "Birinchi taklif", text: "Sizga mos briefga narx va muddat yuboring", href: "/briefs", cta: "Brieflar" },
+  ];
 
   return (
     <div className="rise">
@@ -95,6 +144,8 @@ function DesignerHome({ user, db }: { user: User; db: DB }) {
       </header>
 
       {/* hero */}
+      {isNew && <GettingStarted steps={steps} />}
+
       <section className="relative mb-6 grid overflow-hidden rounded-3xl bg-ink text-sheet md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
         <div className="grid content-center gap-4 p-7 sm:p-9">
           <p className="font-mono text-[11px] uppercase tracking-[0.1em] opacity-70">Profil kuchi</p>
@@ -124,7 +175,12 @@ function DesignerHome({ user, db }: { user: User; db: DB }) {
       </section>
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat label="Profil ko‘rishlar" value={me.profile.views.toLocaleString("ru-RU")} hint="↑ 18% shu oy" tone="ok" />
+        <Stat
+          label="Profil ko‘rishlar"
+          value={me.profile.views.toLocaleString("ru-RU")}
+          hint={me.profile.views > 0 ? "↑ 18% shu oy" : "Jarayon kartasi qo‘shsangiz ko‘payadi"}
+          tone={me.profile.views > 0 ? "ok" : undefined}
+        />
         <Stat label="Mos brieflar" value={good.length} hint={`${pendingProposals} ta taklifingiz kutilmoqda`} />
         <Stat label="Escrow’da" value={somShort(held).replace(" so‘m", "")} hint="so‘m, bosqich qabul qilinsa o‘tadi" tone="accent" />
         <Stat label="Reyting" value={me.rating ? me.rating.toString().replace(".", ",") : "—"} hint={`${me.reviewCount} sharh · ${me.profile.onTime}% muddatida`} />
@@ -186,6 +242,14 @@ function CompanyHome({ user, db }: { user: User; db: DB }) {
     .sort((a, b) => b.score - a.score)
     .slice(0, 3);
   const firstOpen = open[0];
+  const myContracts = contractsOf(user.id, db);
+  const isNew = briefs.length === 0;
+  const steps: Step[] = [
+    { done: true, title: "Hisob ochildi", text: "Dizaynerlar sizning brieflaringizni ko‘radi", href: "/designers", cta: "Dizaynerlar" },
+    { done: briefs.length > 0, title: "Birinchi brief", text: "Bir jumla yozing, AI qolganini to‘ldiradi", href: "/briefs/new", cta: "Yozish" },
+    { done: db.proposals.some((p) => briefs.some((b) => b.id === p.briefId)), title: "Takliflarni oling", text: "Mos dizaynerlar narx va muddat yuboradi", href: "/designers", cta: "Taklif qilish" },
+    { done: myContracts.length > 0, title: "Dizaynerni tanlang", text: "Pul escrow’ga tushadi, bosqichma-bosqich o‘tadi", href: "/briefs", cta: "Brieflar" },
+  ];
   const top = firstOpen ? rankDesigners(firstOpen, db)[0] : undefined;
 
   return (
@@ -204,6 +268,8 @@ function CompanyHome({ user, db }: { user: User; db: DB }) {
           ✦ Yangi brief
         </ButtonLink>
       </header>
+
+      {isNew && <GettingStarted steps={steps} />}
 
       <section className="relative mb-6 grid overflow-hidden rounded-3xl bg-ink text-sheet md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
         <div className="grid content-center gap-4 p-7 sm:p-9">

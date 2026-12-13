@@ -10,7 +10,8 @@ import { buildSeed } from "./seed";
 //   useDB()   — React hook: re-renders the component when data changes
 // During the static build (no window) everything reads the seed data.
 
-const KEY = "andoza:db:v1";
+const KEY = "andoza:db:v2";
+const OLD_KEYS = ["andoza:db:v1"];
 
 let seedCache: DB | null = null;
 function seed(): DB {
@@ -25,6 +26,7 @@ function load(): DB {
   if (state) return state;
   if (typeof window === "undefined") return seed();
   try {
+    OLD_KEYS.forEach((k) => window.localStorage.removeItem(k));
     const raw = window.localStorage.getItem(KEY);
     state = raw ? (JSON.parse(raw) as DB) : structuredClone(seed());
   } catch {
