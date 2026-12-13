@@ -12,6 +12,7 @@ import type {
   User,
 } from "./types";
 import { STAGE_ORDER } from "./labels";
+import { isAboutCompany, isAboutDesigner } from "./rules";
 
 // Shared read helpers. Modules may add their own helpers in their own files;
 // prefer reusing these. All functions read a fresh snapshot of the DB unless
@@ -29,7 +30,7 @@ export function getUserBySlug(slug: string, db: DB = readDB()): User | undefined
 }
 
 export function ratingFor(designerId: string, db: DB = readDB()): { rating: number; count: number } {
-  const rs = db.reviews.filter((r) => r.designerId === designerId);
+  const rs = db.reviews.filter((r) => r.designerId === designerId && isAboutDesigner(r));
   if (!rs.length) return { rating: 0, count: 0 };
   const avg = rs.reduce((s, r) => s + r.rating, 0) / rs.length;
   return { rating: Math.round(avg * 10) / 10, count: rs.length };
@@ -69,7 +70,7 @@ export function stagesOf(projectId: string, db: DB = readDB()): Stage[] {
 
 export function reviewsOf(designerId: string, db: DB = readDB()): Review[] {
   return db.reviews
-    .filter((r) => r.designerId === designerId)
+    .filter((r) => r.designerId === designerId && isAboutDesigner(r))
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 
@@ -114,4 +115,56 @@ export function profileStrength(d: DesignerView, db: DB = readDB()): { pct: numb
         ? "Mahorat sinovidan o‘ting"
         : "Profil kuchli, buyurtmalarni kuting";
   return { pct, hint };
+}
+
+/** Reviews designers wrote about a customer, newest first. */
+export function reviewsOfCompany(companyId: string, db: DB = readDB()): Review[] {
+  return db.reviews
+    .filter((r) => r.companyId === companyId && isAboutCompany(r))
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+}
+
+export interface CompanyTrust {
+  briefs: number;
+  contracts: number;
+  completed: number;
+  /** total money this customer has put into escrow */
+  escrowTotal: number;
+  paidMilestones: number;
+  /** average hours from submission to the customer's decision on paid milestones (null = no history) */
+  avgReviewHours: number | null;
+  /** milestones paid only because the customer missed the review window */
+  autoReleased: number;
+  returns: number;
+  /** % of paid milestones the customer approved themselves (null = no history) */
+  payOnTimePct: number | null;
+  rating: number;
+  ratingCount: number;
+}
+
+/** Payment discipline of a customer, computed from real contract history. */
+export function companyTrust(companyId: string, db: DB = readDB()): CompanyTrust {
+  const contracts = db.contracts.filter((c) => c.companyId === companyId);
+  const ids = new Set(contracts.map((c) => c.id));
+  const ms = db.milestones.filter((m) => ids.has(m.contractId));
+  const paid = ms.filter((m) => m.status === "paid");
+  const timed = paid.filter((m) => m.submittedAt && m.paidAt && !m.autoReleased);
+  const avgReviewHours = timed.length
+    ? Math.round(timed.reduce((s, m) => s + (new Date(m.paidAt!).getTime() - new Date(m.submittedAt!).getTime()) / 3_600_000, 0) / timed.length)
+    : null;
+  const autoReleased = paid.filter((m) => m.autoReleased).length;
+  const rs = reviewsOfCompany(companyId, db);
+  return {
+    briefs: db.briefs.filter((b) => b.companyId === companyId).length,
+    contracts: contracts.length,
+    completed: contracts.filter((c) => c.status === "completed").length,
+    escrowTotal: contracts.reduce((s, c) => s + c.total, 0),
+    paidMilestones: paid.length,
+    avgReviewHours,
+    autoReleased,
+    returns: ms.filter((m) => m.returnedAt).length,
+    payOnTimePct: paid.length ? Math.round(((paid.length - autoReleased) / paid.length) * 100) : null,
+    rating: rs.length ? Math.round((rs.reduce((s, r) => s + r.rating, 0) / rs.length) * 10) / 10 : 0,
+    ratingCount: rs.length,
+  };
 }

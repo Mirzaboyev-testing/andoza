@@ -23,7 +23,16 @@ export type Skill =
   | "trikotaj"
   | "kashta"
   | "stilistika"
-  | "gerber";
+  | "gerber"
+  // CAD / software used by Uzbek factories and studios
+  | "grafis"
+  | "gemini-cad"
+  | "lectra"
+  | "assyst"
+  | "marvelous"
+  | "browzwear"
+  | "coreldraw"
+  | "wilcom";
 export type Style =
   | "minimalizm"
   | "milliy"
@@ -95,6 +104,17 @@ export interface DesignerProfile {
   /** 26 weeks × 7 days of activity levels 0–4 ("Tikuv izi") */
   activity: number[];
   covers: ArtVariant[];
+  /** Fixed-price service packages shown on the profile (1-click order). */
+  packages?: ServicePackage[];
+}
+
+export interface ServicePackage {
+  id: string;
+  tier: "asosiy" | "standart" | "pro";
+  title: string;
+  price: number; // so‘m
+  days: number;
+  deliverables: string[];
 }
 
 export type CompanyKind = "fabrika" | "brend" | "dokon" | "shaxsiy" | "teatr";
@@ -139,6 +159,8 @@ export interface Stage {
 
 export type BriefStatus = "open" | "in_progress" | "closed";
 
+export type IpOwner = "buyurtmachi" | "dizayner";
+
 export interface Brief {
   id: string;
   companyId: string;
@@ -156,6 +178,8 @@ export interface Brief {
   skills: Skill[];
   styles: Style[];
   sampleBy: "company" | "partner";
+  /** Who owns the design after full payment. Missing = "buyurtmachi". */
+  ipOwner?: IpOwner;
   status: BriefStatus;
   cover: ArtVariant;
   aiFilled: boolean;
@@ -206,6 +230,10 @@ export interface Milestone {
   changeNote?: string;
   returnedAt?: string;
   submittedAt?: string;
+  /** submittedAt + AUTO_RELEASE_HOURS: after this the money is released automatically. */
+  autoReleaseAt?: string;
+  /** true when the payment went out because the customer did not respond in time */
+  autoReleased?: boolean;
   paidAt?: string;
 }
 
@@ -214,6 +242,8 @@ export interface Review {
   contractId: string;
   designerId: string;
   companyId: string;
+  /** who wrote it: the customer about the designer (default) or the designer about the customer */
+  author?: "company" | "designer";
   rating: number; // 1–5
   text: string;
   createdAt: string;
@@ -294,6 +324,37 @@ export interface ChallengeEntry {
   createdAt: string;
 }
 
+export interface Lesson {
+  id: string;
+  title: string;
+  minutes: number;
+  skill?: Skill;
+  /** skill test this lesson prepares for */
+  challengeId?: string;
+  summary: string;
+  points: string[];
+}
+
+export interface LessonProgress {
+  id: string;
+  lessonId: string;
+  designerId: string;
+  completedAt: string;
+}
+
+/** A senior designer reviews a junior's process card. */
+export interface MentorReview {
+  id: string;
+  designerId: string;
+  mentorId?: string;
+  projectId?: string;
+  request: string;
+  status: "requested" | "done";
+  text?: string;
+  createdAt: string;
+  doneAt?: string;
+}
+
 export interface Notification {
   id: string;
   userId: string;
@@ -329,6 +390,9 @@ export interface DB {
   applications: Application[];
   challenges: Challenge[];
   challengeEntries: ChallengeEntry[];
+  lessons: Lesson[];
+  lessonProgress: LessonProgress[];
+  mentorReviews: MentorReview[];
   notifications: Notification[];
 }
 

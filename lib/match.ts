@@ -1,5 +1,6 @@
 import type { Brief, DB, DesignerProfile } from "./types";
 import { SKILL_LABEL, STYLE_LABEL } from "./labels";
+import { isAboutDesigner } from "./rules";
 
 // Moslik formulasi (from the ANDOZA guide):
 //   40% ko‘nikma · 25% uslub · 20% reyting · 15% tajriba  →  0–100
@@ -28,10 +29,16 @@ export function matchScore(brief: Brief, designer: DesignerProfile, db: DB): Mat
     : 60;
   const style = Math.min(1, stylePct / 60);
 
-  // rating (0–1): average review × on-time delivery
-  const rs = db.reviews.filter((r) => r.designerId === designer.userId);
-  const avg = rs.length ? rs.reduce((s, r) => s + r.rating, 0) / rs.length : 4;
-  const rating = (avg / 5) * 0.7 + (designer.onTime / 100) * 0.3;
+  // trust (0–1): reviews × on-time delivery. A designer without reviews earns
+  // base trust from proof instead — full 7/7 process cards and verified badges —
+  // so juniors can compete (capped below an established designer).
+  const rs = db.reviews.filter((r) => r.designerId === designer.userId && isAboutDesigner(r));
+  const fullCards = db.projects.filter(
+    (p) => p.designerId === designer.userId && db.stages.filter((s) => s.projectId === p.id).length >= 7,
+  ).length;
+  const rating = rs.length
+    ? ((rs.reduce((s, r) => s + r.rating, 0) / rs.length) / 5) * 0.7 + (designer.onTime / 100) * 0.3
+    : Math.min(0.7, 0.3 + 0.15 * Math.min(fullCards, 2) + 0.1 * Math.min(designer.verifiedSkills.length, 2));
 
   // experience (0–1): finished projects in the same category
   const same = db.projects.filter((p) => p.designerId === designer.userId && p.category === brief.category).length;
@@ -46,7 +53,8 @@ export function matchScore(brief: Brief, designer: DesignerProfile, db: DB): Mat
   const top = designer.styleDna.find((x) => brief.styles.includes(x.style));
   if (top) reasons.push(`Uslub mos: ${STYLE_LABEL[top.style].toLowerCase()} ${top.pct}%`);
   if (same) reasons.push(`«${brief.category}» bo‘yicha ${same} ta loyiha`);
-  reasons.push(`Muddatga ${designer.onTime}% rioya`);
+  if (rs.length) reasons.push(`Muddatga ${designer.onTime}% rioya`);
+  else reasons.push(fullCards ? `Sharh hali yo‘q, ${fullCards} ta to‘liq jarayon kartasi bor` : "Yangi dizayner: ishonch sinov va kartalardan hisoblanadi");
   if (missing.length) reasons.push(`Yetishmaydi: ${missing.map((s) => SKILL_LABEL[s]).join(", ")}`);
 
   return {

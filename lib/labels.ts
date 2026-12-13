@@ -23,8 +23,25 @@ export const SKILL_LABEL: Record<Skill, string> = {
   trikotaj: "Trikotaj",
   kashta: "Kashta, zardo‘zlik",
   stilistika: "Stilistika",
-  gerber: "Gerber",
+  gerber: "Gerber AccuMark",
+  grafis: "Grafis",
+  "gemini-cad": "Gemini CAD",
+  lectra: "Lectra Modaris",
+  assyst: "Assyst",
+  marvelous: "Marvelous Designer",
+  browzwear: "Browzwear",
+  coreldraw: "CorelDRAW",
+  wilcom: "Wilcom (kashta)",
 };
+
+/** Craft skills vs. software, for grouped pickers. */
+export const SKILL_GROUPS: { title: string; skills: Skill[] }[] = [
+  { title: "Ko‘nikmalar", skills: ["eskiz", "tech-pack", "andoza-dxf", "grading", "print-dizayn", "trikotaj", "kashta", "stilistika"] },
+  {
+    title: "Dasturlar (CAD)",
+    skills: ["grafis", "gemini-cad", "gerber", "lectra", "assyst", "clo-3d", "marvelous", "browzwear", "illustrator", "coreldraw", "wilcom"],
+  },
+];
 
 export const STYLE_LABEL: Record<Style, string> = {
   minimalizm: "Minimalizm",

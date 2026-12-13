@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { signUp, validateAccount, type SignUpInput } from "@/lib/actions/auth";
-import { COMPANY_KIND_LABEL, SKILL_LABEL, SPECIALTY_LABEL, STYLE_LABEL } from "@/lib/labels";
+import { COMPANY_KIND_LABEL, SKILL_GROUPS, SKILL_LABEL, SPECIALTY_LABEL, STYLE_LABEL } from "@/lib/labels";
 import { cn } from "@/lib/format";
 import type { CompanyKind, Role, Skill, Specialty, Style } from "@/lib/types";
 import { useToast } from "@/components/ui/toast";
@@ -32,7 +32,6 @@ const NEED_PLACEHOLDER: Record<CompanyKind, string> = {
 };
 
 const SPECIALTIES = Object.keys(SPECIALTY_LABEL) as Specialty[];
-const SKILLS = Object.keys(SKILL_LABEL) as Skill[];
 const STYLES = Object.keys(STYLE_LABEL) as Style[];
 const KINDS = Object.keys(COMPANY_KIND_LABEL) as CompanyKind[];
 
@@ -274,19 +273,21 @@ export function RegisterWizard({ initialRole, onSignIn }: { initialRole: Role | 
                 </div>
                 <FieldError id="reg-spec-err">{errors.specialties}</FieldError>
               </fieldset>
-              <fieldset className="grid gap-2.5">
-                <legend className="mb-2 text-[13.5px] font-semibold">
-                  Ko‘nikmalar <span className="font-normal text-muted">· ixtiyoriy</span>
-                </legend>
-                <div className="flex flex-wrap gap-2">
-                  {SKILLS.map((s) => (
-                    <ToggleChip key={s} on={skills.includes(s)} onClick={() => setSkills((l) => toggle(l, s, 8))}>
-                      {SKILL_LABEL[s]}
-                    </ToggleChip>
-                  ))}
-                </div>
-                <p className="text-[12.5px] text-muted">✓ belgi (tasdiq) faqat qabul qilingan ish yoki mahorat sinovidan keyin beriladi.</p>
-              </fieldset>
+              {SKILL_GROUPS.map((g) => (
+                <fieldset key={g.title} className="grid gap-2.5">
+                  <legend className="mb-2 text-[13.5px] font-semibold">
+                    {g.title} <span className="font-normal text-muted">· ixtiyoriy</span>
+                  </legend>
+                  <div className="flex flex-wrap gap-2">
+                    {g.skills.map((s) => (
+                      <ToggleChip key={s} on={skills.includes(s)} onClick={() => setSkills((l) => toggle(l, s, 10))}>
+                        {SKILL_LABEL[s]}
+                      </ToggleChip>
+                    ))}
+                  </div>
+                </fieldset>
+              ))}
+              <p className="-mt-2 text-[12.5px] text-muted">✓ belgi (tasdiq) faqat qabul qilingan ish yoki mahorat sinovidan keyin beriladi.</p>
               <fieldset className="grid gap-2.5">
                 <legend className="mb-2 text-[13.5px] font-semibold">
                   Uslubingiz <span className="font-normal text-muted">· 3 tagacha</span>

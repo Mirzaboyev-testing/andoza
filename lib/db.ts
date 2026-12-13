@@ -11,8 +11,8 @@ import { STORAGE_NS } from "./env";
 //   useDB()   — React hook: re-renders the component when data changes
 // During the static build (no window) everything reads the seed data.
 
-const KEY = `${STORAGE_NS}:db:v2`;
-const OLD_KEYS = [`${STORAGE_NS}:db:v1`];
+const KEY = `${STORAGE_NS}:db:v3`;
+const OLD_KEYS = [`${STORAGE_NS}:db:v1`, `${STORAGE_NS}:db:v2`];
 
 let seedCache: DB | null = null;
 function seed(): DB {
