@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { setSessionId } from "@/lib/session";
-import { GUIDE_PATH, REPO_URL, withBase } from "@/lib/env";
 import { useDB } from "@/lib/db";
 import { getCompany, getDesigner } from "@/lib/queries";
 import { COMPANY_KIND_LABEL, LEVEL_LABEL } from "@/lib/labels";
@@ -136,14 +135,6 @@ export function LoginView() {
           <RegisterForm key={role} initialRole={role} />
           <p className="mt-6 text-[12.5px] text-muted">
             Demo ma’lumotlari faqat shu brauzerda saqlanadi. Boshqa qurilmada demo boshidan boshlanadi.
-          </p>
-          <p className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-[13px] font-semibold">
-            <a href={REPO_URL} target="_blank" rel="noopener noreferrer" className="text-accent hover:underline">
-              GitHub’da kod ↗
-            </a>
-            <a href={withBase(GUIDE_PATH)} target="_blank" rel="noopener noreferrer" className="text-accent hover:underline">
-              Qo‘llanma ↗
-            </a>
           </p>
         </div>
       </section>

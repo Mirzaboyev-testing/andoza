@@ -9,8 +9,6 @@ import { Art, StageThumb } from "@/components/art/art";
 import { Avatar, ButtonLink, Chip } from "@/components/ui/primitives";
 import { EscrowTape } from "@/components/ui/data-viz";
 import { ThemeToggle } from "@/components/shell/shell-client";
-import { Icon } from "@/components/shell/icons";
-import { GUIDE_PATH, REPO_URL, withBase } from "@/lib/env";
 import { ProductVisual } from "@/components/shop/product-visual";
 import { ProductCard } from "@/components/shop/product-card";
 
@@ -66,16 +64,6 @@ export function LandingHeader({ user }: { user: User | null | undefined }) {
           </a>
         </nav>
         <div className="flex items-center gap-2">
-          <a
-            href={REPO_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label="GitHub’da kod"
-            className="grid h-10 w-10 place-items-center rounded-full border border-rule bg-sheet text-muted transition hover:text-ink md:flex md:w-auto md:gap-2 md:px-3.5 md:text-[13.5px] md:font-semibold"
-          >
-            <Icon name="code" size={17} />
-            <span className="hidden md:inline">GitHub</span>
-          </a>
           <ThemeToggle />
           {user ? (
             <ButtonLink href="/dashboard" size="md">
@@ -633,13 +621,6 @@ export function LandingFooter() {
           </a>
           <a href="#ustunlar" className="text-muted hover:text-ink">
             Karyera
-          </a>
-          <p className="label col-span-2 mb-1 mt-4">Loyiha</p>
-          <a href={REPO_URL} target="_blank" rel="noopener noreferrer" className="text-muted hover:text-ink">
-            GitHub’da kod ↗
-          </a>
-          <a href={withBase(GUIDE_PATH)} target="_blank" rel="noopener noreferrer" className="text-muted hover:text-ink">
-            Qo‘llanma ↗
           </a>
         </div>
       </Wrap>
