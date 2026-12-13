@@ -9,7 +9,8 @@ import type { CompanyKind, Role, Skill, Specialty, Style } from "@/lib/types";
 import { useToast } from "@/components/ui/toast";
 import { Art } from "@/components/art/art";
 import { buttonClass } from "@/components/ui/primitives";
-import { FieldError, PasswordField, TextField, ToggleChip, authInput } from "./fields";
+import { FieldError, PasswordField, TextField, ToggleChip, authInput, chipGrid } from "./fields";
+import { OptionIcon } from "./option-icons";
 
 // Three-step sign-up: 1 · role → 2 · account → 3 · profile.
 
@@ -264,9 +265,9 @@ export function RegisterWizard({ initialRole, onSignIn }: { initialRole: Role | 
                 <legend className="mb-2 text-[13.5px] font-semibold">
                   Mutaxassislik <span className="font-normal text-muted">· 2 tagacha</span>
                 </legend>
-                <div className="flex flex-wrap gap-2">
+                <div className={chipGrid}>
                   {SPECIALTIES.map((s) => (
-                    <ToggleChip key={s} on={specialties.includes(s)} disabled={specialties.length >= 2} onClick={() => { setSpecialties((l) => toggle(l, s, 2)); setErrors({}); }}>
+                    <ToggleChip key={s} icon={<OptionIcon name={`spec:${s}`} />} on={specialties.includes(s)} disabled={specialties.length >= 2} onClick={() => { setSpecialties((l) => toggle(l, s, 2)); setErrors({}); }}>
                       {SPECIALTY_LABEL[s]}
                     </ToggleChip>
                   ))}
@@ -278,9 +279,9 @@ export function RegisterWizard({ initialRole, onSignIn }: { initialRole: Role | 
                   <legend className="mb-2 text-[13.5px] font-semibold">
                     {g.title} <span className="font-normal text-muted">· ixtiyoriy</span>
                   </legend>
-                  <div className="flex flex-wrap gap-2">
+                  <div className={chipGrid}>
                     {g.skills.map((s) => (
-                      <ToggleChip key={s} on={skills.includes(s)} onClick={() => setSkills((l) => toggle(l, s, 10))}>
+                      <ToggleChip key={s} icon={<OptionIcon name={`skill:${s}`} />} on={skills.includes(s)} onClick={() => setSkills((l) => toggle(l, s, 10))}>
                         {SKILL_LABEL[s]}
                       </ToggleChip>
                     ))}
@@ -292,9 +293,9 @@ export function RegisterWizard({ initialRole, onSignIn }: { initialRole: Role | 
                 <legend className="mb-2 text-[13.5px] font-semibold">
                   Uslubingiz <span className="font-normal text-muted">· 3 tagacha</span>
                 </legend>
-                <div className="flex flex-wrap gap-2">
+                <div className={chipGrid}>
                   {STYLES.map((s) => (
-                    <ToggleChip key={s} on={styles.includes(s)} disabled={styles.length >= 3} onClick={() => setStyles((l) => toggle(l, s, 3))}>
+                    <ToggleChip key={s} icon={<OptionIcon name={`style:${s}`} />} on={styles.includes(s)} disabled={styles.length >= 3} onClick={() => setStyles((l) => toggle(l, s, 3))}>
                       {STYLE_LABEL[s]}
                     </ToggleChip>
                   ))}
