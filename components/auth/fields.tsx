@@ -101,23 +101,8 @@ export const PasswordField = forwardRef<HTMLInputElement, InputProps & { meter?:
   );
 });
 
-/** Grid that holds ToggleChips: two pill cards per row. */
-export const chipGrid = "grid grid-cols-2 gap-2";
-
-/** Toggle chip for multi-select lists (aria-pressed): pill card with the label left and an icon right. */
-export function ToggleChip({
-  on,
-  onClick,
-  children,
-  icon,
-  disabled,
-}: {
-  on: boolean;
-  onClick: () => void;
-  children: React.ReactNode;
-  icon: React.ReactNode;
-  disabled?: boolean;
-}) {
+/** Toggle chip for multi-select lists (aria-pressed). */
+export function ToggleChip({ on, onClick, children, disabled }: { on: boolean; onClick: () => void; children: React.ReactNode; disabled?: boolean }) {
   return (
     <button
       type="button"
@@ -125,24 +110,12 @@ export function ToggleChip({
       onClick={onClick}
       disabled={disabled && !on}
       className={cn(
-        "flex min-h-[52px] w-full min-w-0 items-center justify-between gap-2 rounded-full border py-1.5 pl-4 pr-1.5 text-left text-[13.5px] font-semibold leading-tight transition disabled:opacity-40 disabled:shadow-none",
-        on ? "border-ink bg-ink text-sheet shadow-soft" : "border-rule bg-sheet text-ink shadow-soft hover:-translate-y-px hover:border-ink/40",
+        "inline-flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-[13.5px] font-medium transition disabled:opacity-40",
+        on ? "border-ink bg-ink text-sheet" : "border-rule bg-sheet text-ink hover:border-ink/40",
       )}
     >
-      <span className="min-w-0 hyphens-auto">{children}</span>
-      <span
-        className={cn(
-          "relative grid h-9 w-9 shrink-0 place-items-center rounded-full border transition",
-          on ? "border-sheet/25 bg-sheet/10" : "border-rule bg-paper",
-        )}
-      >
-        {icon}
-        {on && (
-          <span aria-hidden className="absolute -right-1 -top-1 grid h-4 w-4 place-items-center rounded-full bg-accent text-[9px] font-bold text-on-accent ring-2 ring-ink">
-            ✓
-          </span>
-        )}
-      </span>
+      {on && <span aria-hidden>✓</span>}
+      {children}
     </button>
   );
 }
