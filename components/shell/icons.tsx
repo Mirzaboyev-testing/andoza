@@ -1,7 +1,7 @@
 import type { IconName } from "./nav";
 
 // Line icons drawn for ANDOZA (1.6px stroke, 20px grid). Use currentColor.
-export function Icon({ name, size = 18, className }: { name: IconName | "bell" | "sun" | "moon" | "search" | "logout" | "reset" | "menu" | "arrow"; size?: number; className?: string }) {
+export function Icon({ name, size = 18, className }: { name: IconName | "bell" | "sun" | "moon" | "search" | "logout" | "reset" | "menu" | "arrow" | "code"; size?: number; className?: string }) {
   const p = { fill: "none", stroke: "currentColor", strokeWidth: 1.6, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
   const paths: Record<string, React.ReactNode> = {
     home: <path {...p} d="M3.5 9.5 10 4l6.5 5.5V16a1 1 0 0 1-1 1h-3.5v-4.5h-4V17H4.5a1 1 0 0 1-1-1z" />,
@@ -56,6 +56,7 @@ export function Icon({ name, size = 18, className }: { name: IconName | "bell" |
     reset: <path {...p} d="M4 10a6 6 0 1 0 1.8-4.3M4 4v3.5h3.5" />,
     menu: <path {...p} d="M4 6h12M4 10h12M4 14h12" />,
     arrow: <path {...p} d="M6 14 14 6M7.5 6H14v6.5" />,
+    code: <path {...p} d="M7 6 3 10l4 4M13 6l4 4-4 4M11.2 4.5 8.8 15.5" />,
   };
   return (
     <svg width={size} height={size} viewBox="0 0 20 20" aria-hidden className={className}>

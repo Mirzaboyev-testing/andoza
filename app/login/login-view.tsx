@@ -1,8 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { useEffect, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { setSessionId } from "@/lib/session";
+import { GUIDE_PATH, REPO_URL, withBase } from "@/lib/env";
 import { useDB } from "@/lib/db";
 import { getCompany, getDesigner } from "@/lib/queries";
 import { COMPANY_KIND_LABEL, LEVEL_LABEL } from "@/lib/labels";
@@ -23,10 +25,24 @@ const ROLES: { role: Role; title: string; line: string }[] = [
 
 export function LoginView() {
   const db = useDB();
-  const wanted = useSearchParams().get("role");
+  const sp = useSearchParams();
+  const router = useRouter();
+  const wanted = sp.get("role");
+  // Direct demo link: /login/?as=c_bahor&next=/briefs/new skips the picker.
+  const as = sp.get("as");
+  const next = sp.get("next");
+  const direct = as && db.users.some((u) => u.id === as) ? as : null;
+  useEffect(() => {
+    if (!direct) return;
+    setSessionId(direct);
+    const safeNext = next && next.startsWith("/") && !next.startsWith("//") ? next : "/dashboard";
+    router.replace(safeNext);
+  }, [direct, next, router]);
   const [role, setRole] = useState<Role>(wanted === "company" ? "company" : "designer");
   const designers = DESIGNER_PERSONAS.map((id) => getDesigner(id, db)).filter((d) => d !== undefined);
   const customers = CUSTOMER_PERSONAS.map((id) => getCompany(id, db)).filter((c) => c !== undefined);
+
+  if (direct) return <div className="min-h-screen bg-paper" aria-busy="true" />;
 
   return (
     <div className="grid min-h-screen lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
@@ -120,6 +136,14 @@ export function LoginView() {
           <RegisterForm key={role} initialRole={role} />
           <p className="mt-6 text-[12.5px] text-muted">
             Demo ma’lumotlari faqat shu brauzerda saqlanadi. Boshqa qurilmada demo boshidan boshlanadi.
+          </p>
+          <p className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-[13px] font-semibold">
+            <a href={REPO_URL} target="_blank" rel="noopener noreferrer" className="text-accent hover:underline">
+              GitHub’da kod ↗
+            </a>
+            <a href={withBase(GUIDE_PATH)} target="_blank" rel="noopener noreferrer" className="text-accent hover:underline">
+              Qo‘llanma ↗
+            </a>
           </p>
         </div>
       </section>

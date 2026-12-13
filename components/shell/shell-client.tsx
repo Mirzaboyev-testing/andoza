@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { Notification, Role } from "@/lib/types";
 import { cn, timeAgo } from "@/lib/format";
 import { logout, markNotificationsRead, resetDemo } from "@/lib/actions/auth";
+import { REPO_URL } from "@/lib/env";
 import { Avatar } from "@/components/ui/primitives";
 import { Icon } from "./icons";
 import type { NavItem } from "./nav";
@@ -228,6 +229,9 @@ export function UserMenu({ name, hue, role, subtitle, profileHref }: { name: str
           <Link href="/login" onClick={() => setOpen(false)} className="flex items-center gap-2.5 px-4 py-2.5 text-[13.5px] hover:bg-paper">
             <Icon name="users" size={16} /> Boshqa rolga o‘tish
           </Link>
+          <a href={REPO_URL} target="_blank" rel="noopener noreferrer" onClick={() => setOpen(false)} className="flex items-center gap-2.5 px-4 py-2.5 text-[13.5px] hover:bg-paper">
+            <Icon name="code" size={16} /> GitHub’da kod ↗
+          </a>
           <form action={resetDemo}>
             <button className="flex w-full items-center gap-2.5 px-4 py-2.5 text-left text-[13.5px] hover:bg-paper">
               <Icon name="reset" size={16} /> Demo ma’lumotlarini tiklash

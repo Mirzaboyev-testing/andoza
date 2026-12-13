@@ -2,8 +2,40 @@
 
 Fashion dizaynerlarni ularga muhtoj odamlar va kompaniyalar bilan bog‘laydigan platformaning hakaton MVP’si.
 
-**Jonli demo:** https://mirzaboyev-testing.github.io/andoza/
-**Qo‘llanma (konsepsiya):** https://mirzaboyev-testing.github.io/andoza/qollanma.html
+<p>
+  <a href="https://mirzaboyev-testing.github.io/andoza/"><img alt="Jonli demo" src="https://img.shields.io/badge/%E2%96%B6%20Jonli%20demo-ochish-2B3990?style=for-the-badge"></a>
+  <a href="https://mirzaboyev-testing.github.io/andoza/qollanma.html"><img alt="Qo‘llanma" src="https://img.shields.io/badge/Qo%E2%80%98llanma-konsepsiya-B03069?style=for-the-badge"></a>
+  <a href="#lokal-ishga-tushirish"><img alt="Kod" src="https://img.shields.io/badge/Kod-Next.js%2016-171922?style=for-the-badge"></a>
+</p>
+
+**Sayt:** https://mirzaboyev-testing.github.io/andoza/
+
+[![ANDOZA landing](docs/screenshots/landing.png)](https://mirzaboyev-testing.github.io/andoza/)
+
+## Bir bosishda kirish
+
+Parol kerak emas. Havolani bosing, sayt kerakli rol bilan darhol ochiladi.
+
+| Kim sifatida | Havola |
+|---|---|
+| Dizayner (Dilnoza, texnik dizayner) | [Dizayner kabinetini ochish](https://mirzaboyev-testing.github.io/andoza/login/?as=u_dilnoza) |
+| Buyurtmachi: fabrika (Bahor Tekstil) | [Buyurtmachi kabinetini ochish](https://mirzaboyev-testing.github.io/andoza/login/?as=c_bahor) |
+| Buyurtmachi: shaxsiy mijoz (Shahlo, to‘y libosi) | [Shaxsiy mijoz kabinetini ochish](https://mirzaboyev-testing.github.io/andoza/login/?as=c_shahlo) |
+| AI brief’ni darhol sinash | [Aqlli brief: bir jumla → to‘liq topshiriq](https://mirzaboyev-testing.github.io/andoza/login/?as=c_bahor&next=%2Fbriefs%2Fnew%3Ftext%3DBizga%20yozgi%20ayollar%20ko%E2%80%98ylagi%20kerak%2C%20paxtadan%2C%20500%20dona%2C%20may%20oxirigacha%20tayyor%20bo%E2%80%98lsin.) |
+| Jarayon kartasi va mualliflik muhri | [Atlas trench kartasi](https://mirzaboyev-testing.github.io/andoza/login/?as=c_bahor&next=%2Fportfolio%2Fview%3Fid%3Dp_trench) |
+| Bosqichli to‘lov (escrow) | [Faol shartnoma](https://mirzaboyev-testing.github.io/andoza/login/?as=c_bahor&next=%2Fcontracts%2Fview%3Fid%3Dct_shirt) |
+
+Rolni o‘zingiz tanlamoqchi bo‘lsangiz: [kirish sahifasi](https://mirzaboyev-testing.github.io/andoza/login/).
+
+## Ekranlar
+
+| Jarayon kartasi | Bosqichli to‘lov |
+|---|---|
+| [![Jarayon kartasi](docs/screenshots/process-card.png)](https://mirzaboyev-testing.github.io/andoza/login/?as=c_bahor&next=%2Fportfolio%2Fview%3Fid%3Dp_trench) | [![Escrow](docs/screenshots/escrow.png)](https://mirzaboyev-testing.github.io/andoza/login/?as=c_bahor&next=%2Fcontracts%2Fview%3Fid%3Dct_shirt) |
+| **Dizayner kabineti** | **Takliflar moslik bo‘yicha** |
+| [![Dizayner kabineti](docs/screenshots/designer-dashboard.png)](https://mirzaboyev-testing.github.io/andoza/login/?as=u_dilnoza) | [![Takliflar](docs/screenshots/proposals.png)](https://mirzaboyev-testing.github.io/andoza/login/?as=c_bahor&next=%2Fbriefs%2Fview%3Fid%3Db_dress) |
+
+<img alt="Telefonda" src="docs/screenshots/mobile.png" width="300">
 
 ## Ikki rol
 
