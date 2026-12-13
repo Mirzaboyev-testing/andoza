@@ -1,10 +1,41 @@
 # ANDOZA — dizayndan daromadgacha
 
-Fashion dizaynerlarni kompaniyalar bilan bog‘laydigan platformaning hakaton MVP’si. Dizayner mahoratini jarayon kartasi bilan isbotlaydi, kompaniya bir jumlada brief yozadi va AI uni to‘ldiradi, ish bosqichli to‘lov (escrow) orqali bajariladi, dizayner andoza va printlarini litsenziya bilan sotadi.
+Fashion dizaynerlarni ularga muhtoj odamlar va kompaniyalar bilan bog‘laydigan platformaning hakaton MVP’si.
 
-## Ishga tushirish
+**Jonli demo:** https://mirzaboyev-testing.github.io/andoza/
+**Qo‘llanma (konsepsiya):** https://mirzaboyev-testing.github.io/andoza/qollanma.html
 
-Node.js 20+ kerak (sinovda 24 ishlatilgan).
+## Ikki rol
+
+| Rol | Kim | Nima qiladi |
+|---|---|---|
+| **Dizayner** | Fashion dizayner, konstruktor, texnik, print, 3D dizayner, stilist, kashtachi | Jarayon kartasi bilan portfolio, mos brieflarga taklif, bosqichma-bosqich topshirish va to‘lov olish, andoza va print sotish, karyera darajalari |
+| **Buyurtmachi** | Fabrika, brend, onlayn do‘kon yoki shaxsiy mijoz (masalan, to‘y libosi kerak bo‘lgan odam) | Bir jumlada brief yozish (AI to‘ldiradi), mos dizaynerlarni foiz bilan ko‘rish, tanlash, pulni escrow’ga qo‘yish, bosqichlarni qabul qilish, sharh qoldirish |
+
+Kirish sahifasida rol tanlanadi: «Men dizaynerman» yoki «Menga dizayner kerak». Tayyor personalar: Dilnoza, Madina, Zarina (dizaynerlar), Bahor Tekstil, Oydin Atelier, Shahlo Olimova (buyurtmachilar). Parol kerak emas, o‘z hisobingizni ham ochish mumkin.
+
+## Demo ssenariysi (3 daqiqa)
+
+1. **Bahor Tekstil** sifatida kiring → «Yangi brief» → misol jumla → «AI bilan to‘ldirish». Maydonlar to‘ladi, o‘ngda mos dizaynerlar chiqadi → e’lon qiling.
+2. «Yozgi ayollar ko‘ylagi · 500 dona» briefi → takliflar moslik bo‘yicha saralangan → Dilnoza’ni «Tanlash» → pul escrow’ga tushadi.
+3. Profil menyusi → «Boshqa rolga o‘tish» → **Dilnoza Karimova** → Shartnoma → «Topshirish» (istalgan rasm yoki PDF) → fayl SHA-256 bilan muhrlanadi.
+4. Yana Bahor Tekstil → «Qabul qilish va to‘lash» → santimetr lentasida 30% to‘landi.
+5. Dilnoza profili → jarayon kartasi → «Muhrni tekshirish».
+6. Do‘kon → litsenziya tanlab sotib olish. Karyera → mahorat sinovi → pasportga yangi belgi.
+
+Qayta ko‘rsatish uchun: profil menyusi → «Demo ma’lumotlarini tiklash».
+
+## Qanday ishlaydi
+
+GitHub Pages faqat statik fayllarni beradi, shuning uchun bu versiya **to‘liq brauzerda** ishlaydi:
+
+- Ma’lumotlar brauzerning `localStorage` xotirasida saqlanadi. Har bir tashrif buyuruvchi o‘z demo nusxasini oladi.
+- Yuklangan rasmlar brauzerda kichraytirilib saqlanadi. Mualliflik muhri asl faylning SHA-256 xeshi.
+- AI brief tahlili offline o‘zbekcha parser bilan ishlaydi (brauzerda API kalit saqlab bo‘lmaydi).
+
+To‘liq server versiyasi (Next.js server funksiyalari, JSON baza, Claude API bilan brief tahlili) **`server-version`** branch’ida saqlangan. Uni Vercel kabi Node hostingga chiqarish mumkin.
+
+## Lokal ishga tushirish
 
 ```bash
 npm install
@@ -14,47 +45,32 @@ npm install
 npm run dev
 ```
 
-Brauzerda http://localhost:3000 ni oching. «Demo’ga kirish» tugmasi personani tanlash sahifasiga olib boradi, parol kerak emas.
-
-Ixtiyoriy: haqiqiy Claude bilan brief tahlili uchun `.env.local` faylga kalit qo‘shing. Kalit bo‘lmasa, o‘zbek tilidagi zaxira parser ishlaydi va demo internet’siz ham to‘liq ishlaydi.
+Statik build (`out/` papka):
 
 ```bash
-echo "ANTHROPIC_API_KEY=sk-ant-..." > .env.local
+npm run build
 ```
 
-## Demo ssenariysi (3 daqiqa)
-
-1. **Bahor Tekstil (demo)** sifatida kiring → «Yangi brief» → misol jumlani tanlang → «AI bilan to‘ldirish». 8 maydon to‘ladi, o‘ng tomonda mos dizaynerlar chiqadi → e’lon qiling.
-2. «Yozgi ayollar ko‘ylagi · 500 dona» briefini oching → takliflar moslik foizi bo‘yicha saralangan → Dilnoza’ni «Tanlash» → pul escrow’ga tushadi.
-3. Yuqori o‘ngdagi menyudan «Boshqa rolga o‘tish» → **Dilnoza Karimova** → Shartnoma → «Topshirish» (istalgan rasm yoki PDF) → fayl SHA-256 bilan muhrlanadi.
-4. Yana Bahor Tekstil → «Qabul qilish va to‘lash» → lentada 30% to‘landi.
-5. Dilnoza profili → jarayon kartasi → «Muhrni tekshirish»: faylni tanlang, brauzer xeshni solishtiradi.
-6. Do‘kon → andoza sotib olish (litsenziya tanlab). Karyera → mahorat sinovi → pasportga yangi belgi.
-
-Demo’ni qaytadan ko‘rsatish uchun: profil menyusi → «Demo ma’lumotlarini tiklash».
+`main` branch’ga har push’da `.github/workflows/pages.yml` saytni avtomatik qayta chiqaradi.
 
 ## Tuzilma
 
 | Papka | Nima bor |
 |---|---|
 | `app/(app)/` | Kirgandan keyingi sahifalar: dashboard, designers, portfolio, briefs, contracts, shop, jobs |
-| `app/login`, `app/page.tsx` | Persona tanlash, ochiq landing sahifa |
-| `lib/types.ts` | Barcha ma’lumot turlari (modullar orasidagi shartnoma) |
-| `lib/db.ts`, `lib/seed.ts` | Lokal JSON baza (`data/db.json`) va demo ma’lumotlar |
+| `app/login`, `app/page.tsx` | Rol tanlab kirish, ochiq landing sahifa |
+| `lib/types.ts` | Barcha ma’lumot turlari |
+| `lib/db.ts`, `lib/seed.ts` | Brauzer bazasi va demo ma’lumotlar |
 | `lib/match.ts` | Moslik formulasi: 40% ko‘nikma, 25% uslub, 20% reyting, 15% tajriba |
-| `lib/ai/` | Brief tahlili: Claude (kalit bo‘lsa) va o‘zbekcha zaxira parser |
-| `lib/actions/` | Server funksiyalari (har modulga alohida fayl) |
-| `components/ui`, `components/art` | Dizayn tizimi: tugmalar, chiplar, moslik halqasi, santimetr lentasi, mato «rasm»lari |
-| `docs/AGENTS_PLAN.md` | Modullar qanday bo‘lingani va har bir agent vazifasi |
+| `lib/ai/` | O‘zbekcha brief parser |
+| `lib/actions/` | Amallar (har modulga alohida fayl) |
+| `components/ui`, `components/art` | Dizayn tizimi: tugmalar, moslik halqasi, santimetr lentasi, mato «rasm»lari |
+| `docs/` | Agentlarga ish taqsimoti va statik versiyaga o‘tkazish yo‘riqnomasi |
 
-## Texnologiyalar
-
-Next.js 16 (App Router, Server Functions), React 19, Tailwind CSS 4, TypeScript, Anthropic SDK, zod. Shriftlar loyiha ichida (Bodoni Moda, Instrument Sans, IBM Plex Mono), internet talab qilinmaydi.
-
-Ma’lumotlar `data/db.json` faylida saqlanadi, yuklangan fayllar `data/uploads/` papkada. Keyingi bosqichda `lib/db.ts` ni Supabase bilan almashtirish mumkin, qolgan kod o‘zgarmaydi.
+Texnologiyalar: Next.js 16 (static export), React 19, Tailwind CSS 4, TypeScript. Shriftlar loyiha ichida (Bodoni Moda, Instrument Sans, IBM Plex Mono).
 
 ## Hozircha demo rejimida
 
-- To‘lov haqiqiy emas: kompaniya balansi va escrow demo pul bilan ishlaydi (keyin Payme / Click).
-- Kirish parolsiz, persona tanlash orqali.
-- Mahorat sinovi topshirilganda belgi darhol beriladi (haqiqiy tizimda ekspert tekshiradi).
+- To‘lov haqiqiy emas: balans va escrow demo pul bilan (keyin Payme / Click).
+- Kirish parolsiz, persona yoki ism bilan.
+- Mahorat sinovi topshirilganda belgi darhol beriladi.

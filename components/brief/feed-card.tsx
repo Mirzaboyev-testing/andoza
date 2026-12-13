@@ -28,7 +28,7 @@ export function FeedCard({
 }) {
   const left = daysLeft(brief.deadline, now);
   return (
-    <Link href={`/briefs/${brief.id}`} className="lift group flex flex-col rounded-2xl border border-rule bg-sheet p-4 sm:p-5">
+    <Link href={`/briefs/view?id=${brief.id}`} className="lift group flex min-w-0 flex-col rounded-2xl border border-rule bg-sheet p-4 sm:p-5">
       <div className="flex items-start gap-3.5">
         <Art variant={brief.cover} className="h-16 w-16 flex-none rounded-xl sm:h-[72px] sm:w-[72px]" />
         <div className="min-w-0 flex-1">

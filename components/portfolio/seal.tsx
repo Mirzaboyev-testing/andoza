@@ -49,7 +49,7 @@ export function ProjectCard({ project, stages, image }: { project: Project; stag
   const approved = stages.some((s) => s.approvedBy);
   const full = done.size === STAGE_ORDER.length;
   return (
-    <Link href={`/portfolio/${project.id}`} className="lift group block overflow-hidden rounded-2xl border border-rule bg-sheet">
+    <Link href={`/portfolio/view?id=${project.id}`} className="lift group block overflow-hidden rounded-2xl border border-rule bg-sheet">
       <div className="relative aspect-[4/3] overflow-hidden">
         {image ? (
           // eslint-disable-next-line @next/next/no-img-element

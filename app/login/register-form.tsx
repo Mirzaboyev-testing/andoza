@@ -7,8 +7,8 @@ import { Field, inputClass } from "@/components/ui/primitives";
 import { COMPANY_KIND_LABEL, SPECIALTY_LABEL } from "@/lib/labels";
 import { cn } from "@/lib/format";
 
-export function RegisterForm() {
-  const [role, setRole] = useState<"designer" | "company">("designer");
+export function RegisterForm({ initialRole = "designer" }: { initialRole?: "designer" | "company" }) {
+  const [role, setRole] = useState<"designer" | "company">(initialRole);
   return (
     <details className="group rounded-2xl border border-rule bg-sheet">
       <summary className="flex cursor-pointer list-none items-center justify-between px-4 py-3.5 font-semibold">
@@ -32,7 +32,7 @@ export function RegisterForm() {
           ))}
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label={role === "designer" ? "Ism familiya" : "Kompaniya nomi"}>
+          <Field label={role === "designer" ? "Ism familiya" : "Ism yoki kompaniya nomi"}>
             <input id="reg-name" name="name" required minLength={3} className={inputClass} placeholder={role === "designer" ? "Masalan, Shahnoza Olimova" : "Masalan, Gulnor Moda"} />
           </Field>
           <Field label="Shahar">
@@ -51,7 +51,7 @@ export function RegisterForm() {
           </Field>
         ) : (
           <Field label="Turi">
-            <select id="reg-kind" name="kind" className={inputClass} defaultValue="brend">
+            <select id="reg-kind" name="kind" className={inputClass} defaultValue="shaxsiy">
               {Object.entries(COMPANY_KIND_LABEL).map(([k, v]) => (
                 <option key={k} value={k}>
                   {v}

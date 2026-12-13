@@ -1,6 +1,3 @@
-"use server";
-
-import { revalidatePath } from "next/cache";
 import { mutate, newId, nowIso, readDB } from "@/lib/db";
 import { getCurrentUser } from "@/lib/session";
 import { saveUpload, type SavedFile } from "@/lib/uploads";
@@ -47,7 +44,7 @@ export async function submitChallenge(_prev: ActionResult | null, formData: Form
     if (db.challengeEntries.some((e) => e.challengeId === challengeId && e.designerId === user.id)) {
       return { ok: false, message: "Bu sinovni allaqachon topshirgansiz" };
     }
-    db.challengeEntries.push({ id: newId("ce"), challengeId, designerId: user.id, fileUrl: file.url, sha256: file.sha256, createdAt: nowIso() });
+    db.challengeEntries.push({ id: newId("ce"), challengeId, designerId: user.id, fileUrl: file.url || undefined, sha256: file.sha256, createdAt: nowIso() });
 
     const profile = db.designers.find((p) => p.userId === user.id);
     if (profile) {
@@ -61,18 +58,13 @@ export async function submitChallenge(_prev: ActionResult | null, formData: Form
       id: newId("n"),
       userId: user.id,
       text: `Pasportingizga yangi belgi: ${label}. Ish fayli muhrlandi · ${shortHash(file.sha256)}`,
-      href: `/designers/${user.slug}`,
+      href: `/designers/view?slug=${user.slug}`,
       read: false,
       createdAt: nowIso(),
     });
     return { ok: true, message: `${label} belgisi pasportingizga qo‘shildi` };
   });
 
-  if (result.ok) {
-    revalidatePath("/jobs");
-    revalidatePath(`/designers/${user.slug}`);
-    revalidatePath("/", "layout");
-  }
   return result;
 }
 
@@ -96,7 +88,7 @@ export async function joinCompetition(_prev: ActionResult | null, formData: Form
         id: newId("n"),
         userId: ch.companyId,
         text: `«${ch.title}» tanloviga yangi ishtirokchi: ${user.name}`,
-        href: `/designers/${user.slug}`,
+        href: `/designers/view?slug=${user.slug}`,
         read: false,
         createdAt: nowIso(),
       });
@@ -104,10 +96,6 @@ export async function joinCompetition(_prev: ActionResult | null, formData: Form
     return { ok: true, message: ch.deadline ? `Tanlovga yozildingiz. Ishni ${dayMonth(ch.deadline)}gacha topshiring` : "Tanlovga yozildingiz" };
   });
 
-  if (result.ok) {
-    revalidatePath("/jobs");
-    revalidatePath("/", "layout");
-  }
   return result;
 }
 
@@ -137,10 +125,6 @@ export async function applyJob(_prev: ActionResult | null, formData: FormData): 
     return { ok: true, message: "Ariza yuborildi. Kompaniya profilingizni ko‘radi" };
   });
 
-  if (result.ok) {
-    revalidatePath("/jobs");
-    revalidatePath("/", "layout");
-  }
   return result;
 }
 
@@ -180,7 +164,5 @@ export async function createJob(_prev: ActionResult | null, formData: FormData):
       );
   });
 
-  revalidatePath("/jobs");
-  revalidatePath("/", "layout");
   return { ok: true, message: "Vakansiya e’lon qilindi" };
 }

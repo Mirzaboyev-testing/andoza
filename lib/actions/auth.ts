@@ -1,29 +1,30 @@
-"use server";
-
-import { cookies } from "next/headers";
-import { redirect } from "next/navigation";
-import { revalidatePath } from "next/cache";
 import { mutate, newId, nowIso, readDB, resetDB } from "@/lib/db";
-import { SESSION_COOKIE, getCurrentUser } from "@/lib/session";
+import { currentUserSync, setSessionId } from "@/lib/session";
+import { withBase } from "@/lib/env";
 import { slugify } from "@/lib/format";
 import type { ActionResult, CompanyKind, Role, Specialty } from "@/lib/types";
 
-const COOKIE_OPTS = { httpOnly: true, sameSite: "lax" as const, path: "/", maxAge: 60 * 60 * 24 * 30 };
+// Account actions (browser version). Navigation after login/logout is a full page
+// load so every page starts from a clean state.
 
-/** One-click demo login (persona picker). */
+function go(path: string) {
+  window.location.assign(withBase(path));
+}
+
+/** One-click demo login. Works as <form action={loginAs}> with a hidden userId input. */
 export async function loginAs(formData: FormData): Promise<void> {
   const id = String(formData.get("userId") ?? "");
-  if (!readDB().users.some((u) => u.id === id)) redirect("/login");
-  (await cookies()).set(SESSION_COOKIE, id, COOKIE_OPTS);
-  redirect("/dashboard");
+  if (!readDB().users.some((u) => u.id === id)) return;
+  setSessionId(id);
+  go("/dashboard/");
 }
 
 export async function logout(): Promise<void> {
-  (await cookies()).delete(SESSION_COOKIE);
-  redirect("/login");
+  setSessionId(null);
+  go("/login/");
 }
 
-/** Create a new designer or company account (no password in the MVP). */
+/** Create a new designer or customer account (no password in the MVP). */
 export async function register(_prev: ActionResult | null, formData: FormData): Promise<ActionResult> {
   const role = (formData.get("role") === "company" ? "company" : "designer") as Role;
   const name = String(formData.get("name") ?? "").trim();
@@ -57,30 +58,28 @@ export async function register(_prev: ActionResult | null, formData: FormData): 
         covers: ["paper", "ikat", "pleat", "silk", "weave"],
       });
     } else {
-      const kind = (String(formData.get("kind") ?? "brend") as CompanyKind) || "brend";
+      const kind = (String(formData.get("kind") ?? "shaxsiy") as CompanyKind) || "shaxsiy";
       db.companies.push({ userId: uid, kind, about: "", balance: 25_000_000 });
     }
     return uid;
   });
 
-  (await cookies()).set(SESSION_COOKIE, id, COOKIE_OPTS);
+  setSessionId(id);
   return { ok: true, message: "Xush kelibsiz! Hisob yaratildi", redirectTo: "/dashboard" };
 }
 
 export async function markNotificationsRead(): Promise<void> {
-  const me = await getCurrentUser();
+  const me = currentUserSync();
   if (!me) return;
   mutate((db) => {
     db.notifications.forEach((n) => {
       if (n.userId === me.id) n.read = true;
     });
   });
-  revalidatePath("/", "layout");
 }
 
 /** Restore the seed data so the demo can be shown again from the start. */
 export async function resetDemo(): Promise<void> {
   resetDB();
-  revalidatePath("/", "layout");
-  redirect("/dashboard");
+  go("/dashboard/");
 }

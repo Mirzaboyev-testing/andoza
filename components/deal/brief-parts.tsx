@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { Brief, BriefStatus, DesignerProfile, Proposal, ProposalStatus, User } from "@/lib/types";
+import type { Brief, BriefStatus, CompanyKind, DesignerProfile, Proposal, ProposalStatus, User } from "@/lib/types";
 import type { CompanyView, DesignerView } from "@/lib/queries";
 import type { MatchResult } from "@/lib/match";
 import { COMPANY_KIND_LABEL, LEVEL_LABEL, SKILL_LABEL, STYLE_LABEL } from "@/lib/labels";
@@ -88,7 +88,7 @@ export function BriefHero({ brief, company, proposals }: { brief: Brief; company
 
 /* ---------------- facts ---------------- */
 
-export function BriefFacts({ brief, compact = false }: { brief: Brief; compact?: boolean }) {
+export function BriefFacts({ brief, compact = false, kind }: { brief: Brief; compact?: boolean; kind?: CompanyKind }) {
   const left = daysLeft(brief.deadline);
   const facts: Array<{ label: string; value: string; hint?: string; hot?: boolean }> = [
     { label: "Kategoriya", value: brief.category },
@@ -103,7 +103,10 @@ export function BriefFacts({ brief, compact = false }: { brief: Brief; compact?:
       hot: left <= 14,
     },
     { label: "Byudjet", value: somRange(brief.budgetFrom, brief.budgetTo) },
-    { label: "Namuna", value: brief.sampleBy === "partner" ? "ANDOZA hamkor sexi" : "Buyurtmachi sexi" },
+    {
+      label: "Namuna",
+      value: brief.sampleBy === "partner" ? "ANDOZA hamkor sexi" : kind === "shaxsiy" ? "Buyurtmachining tikuvchisi" : "Buyurtmachi sexi",
+    },
   ];
   return (
     <Card className="p-5 sm:p-6">
@@ -305,7 +308,7 @@ export function MyProposal({ proposal, contractId }: { proposal: Proposal; contr
         {proposal.status === "accepted" && contractId && (
           <div className="grid gap-3">
             <p>Siz tanlandingiz. Pul escrow’da, NDA imzolangan.</p>
-            <ButtonLink href={`/contracts/${contractId}`} className="w-full">
+            <ButtonLink href={`/contracts/view?id=${contractId}`} className="w-full">
               Ish maydoniga o‘tish →
             </ButtonLink>
           </div>
@@ -407,7 +410,7 @@ export function ProposalRanking({
                 </div>
                 <blockquote className="border-l-2 border-rule pl-3 text-[14px] leading-relaxed text-muted">«{p.message}»</blockquote>
                 <div className="flex flex-wrap items-center justify-end gap-2 border-t border-rule pt-3.5">
-                  <ButtonLink href={`/designers/${d.user.slug}`} variant="ghost">
+                  <ButtonLink href={`/designers/view?slug=${d.user.slug}`} variant="ghost">
                     Profil
                   </ButtonLink>
                   {open && p.status === "pending" ? (
@@ -423,7 +426,7 @@ export function ProposalRanking({
                       others={pending - 1}
                     />
                   ) : p.status === "accepted" && contractId ? (
-                    <ButtonLink href={`/contracts/${contractId}`}>Shartnoma →</ButtonLink>
+                    <ButtonLink href={`/contracts/view?id=${contractId}`}>Shartnoma →</ButtonLink>
                   ) : null}
                 </div>
               </div>
@@ -456,7 +459,7 @@ export function Recommendations({
             <div className="flex items-center gap-3">
               <Avatar name={d.user.name} hue={d.user.hue} size={42} />
               <div className="min-w-0 flex-1">
-                <Link href={`/designers/${d.user.slug}`} className="display block truncate text-[19px] leading-tight underline-offset-4 hover:underline">
+                <Link href={`/designers/view?slug=${d.user.slug}`} className="display block truncate text-[19px] leading-tight underline-offset-4 hover:underline">
                   {d.user.name}
                 </Link>
                 <p className="truncate text-[12.5px] text-muted">{d.profile.title}</p>
@@ -512,7 +515,7 @@ export function OwnerSummary({
           <p className="display mt-2 text-[26px] leading-tight">
             {contract.done ? `${contract.designer.name} bilan ish yakunlandi` : `${contract.designer.name} bilan ishlayapsiz`}
           </p>
-          <Link href={`/contracts/${contract.id}`} className="mt-4 inline-flex h-10 items-center rounded-full bg-sheet px-4 text-[13.5px] font-semibold text-ink">
+          <Link href={`/contracts/view?id=${contract.id}`} className="mt-4 inline-flex h-10 items-center rounded-full bg-sheet px-4 text-[13.5px] font-semibold text-ink">
             {contract.done ? "Shartnomani ko‘rish →" : "Ish maydoni →"}
           </Link>
         </>

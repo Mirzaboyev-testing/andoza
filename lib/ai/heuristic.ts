@@ -4,8 +4,8 @@ import { dateUz, somRange } from "../format";
 import type { BriefDraft, BriefQuestion, DraftField, Evidence, ParsedBrief } from "./types";
 import { addDaysIso, estimateBudget, formatQty, isoDate, lastDayOf, nextSeason, pickCover, todayIso } from "./draft";
 
-// Rule-based Uzbek (Latin) brief parser. Runs offline, in ~1 ms, and is the
-// fallback whenever Claude is unavailable. Pure function: no I/O.
+// Rule-based Uzbek (Latin) brief parser. Runs offline in the browser, in ~1 ms.
+// Pure function: no I/O, no API key.
 //
 // "Bizga yozgi ayollar ko‘ylagi kerak, paxtadan, 500 dona, may oxirigacha tayyor bo‘lsin."
 //   → Ayollar ko‘ylagi · SS27 · 100% paxta, poplin · 500 dona · S–XL · 2027-05-31

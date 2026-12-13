@@ -1,4 +1,4 @@
-import crypto from "node:crypto";
+import { sha256Sync } from "./sha256";
 import type {
   ArtVariant,
   Brief,
@@ -21,7 +21,7 @@ import type {
 
 // Demo data. All people and companies are fictional and marked "(demo)" where shown.
 
-const sha = (s: string) => crypto.createHash("sha256").update(`andoza:${s}`).digest("hex");
+const sha = (s: string) => sha256Sync(new TextEncoder().encode(`andoza:${s}`));
 
 function rng(seed: number) {
   let s = seed;
@@ -64,6 +64,7 @@ export function buildSeed(): DB {
     { id: "c_bahor", role: "company", name: "Bahor Tekstil (demo)", slug: "bahor-tekstil", city: "Toshkent", hue: 140, bio: "Eksportga ishlaydigan tikuv fabrikasi. O‘z kolleksiyasini ishga tushiryapmiz.", createdAt: d("2025-09-10") },
     { id: "c_oydin", role: "company", name: "Oydin Atelier (demo)", slug: "oydin-atelier", city: "Toshkent", hue: 320, bio: "Milliy motivli zamonaviy ayollar brendi.", createdAt: d("2025-10-01") },
     { id: "c_qoqon", role: "company", name: "Qo‘qon Trikotaj (demo)", slug: "qoqon-trikotaj", city: "Qo‘qon", hue: 30, bio: "Trikotaj va bolalar kiyimi fabrikasi.", createdAt: d("2025-11-21") },
+    { id: "c_shahlo", role: "company", name: "Shahlo Olimova", slug: "shahlo-olimova", city: "Toshkent", hue: 15, bio: "Aprel oyidagi to‘yim uchun milliy uslubdagi libos tikdirmoqchiman.", createdAt: d("2026-12-01") },
     { id: "c_lola", role: "company", name: "Lola Boutique (demo)", slug: "lola-boutique", city: "Toshkent", hue: 0, bio: "Instagram va onlayn do‘kon orqali sotadigan butik.", createdAt: d("2026-01-05") },
   ];
 
@@ -85,6 +86,7 @@ export function buildSeed(): DB {
     { userId: "c_bahor", kind: "fabrika", about: "Eksportga ishlaydigan tikuv fabrikasi, 400 ishchi. 2027-yilda o‘z kolleksiyasini chiqaradi.", balance: 48_000_000 },
     { userId: "c_oydin", kind: "brend", about: "Milliy motivli zamonaviy ayollar brendi, 2 ta do‘kon.", balance: 30_000_000 },
     { userId: "c_qoqon", kind: "fabrika", about: "Trikotaj va bolalar kiyimi fabrikasi.", balance: 22_000_000 },
+    { userId: "c_shahlo", kind: "shaxsiy", about: "To‘y libosi uchun dizayner va zardo‘z qidiryapman.", balance: 12_000_000 },
     { userId: "c_lola", kind: "dokon", about: "Onlayn butik, 60 ming obunachi.", balance: 9_000_000 },
   ];
 
@@ -142,6 +144,7 @@ export function buildSeed(): DB {
     { id: "b_kids", companyId: "c_qoqon", title: "Bolalar trikotaj to‘plami", category: "Bolalar kiyimi", season: "AW27", fabric: "Paxta trikotaj", quantity: 2000, sizes: ["92", "98", "104", "110", "116"], deadline: "2027-04-15", deliverables: ["4 eskiz", "Tech pack", "Grading"], budgetFrom: 8_000_000, budgetTo: 11_000_000, skills: ["trikotaj", "tech-pack", "grading"], styles: ["sport", "minimalizm"], sampleBy: "company", status: "open", cover: "knit", aiFilled: false, createdAt: d("2026-12-05") },
     { id: "b_lookbook", companyId: "c_lola", title: "Bahorgi lookbook uchun stilist", category: "Stilistika", season: "SS27", fabric: "—", quantity: 1, sizes: [], deadline: "2027-02-10", deliverables: ["12 obraz", "Syomka kuni stilistika"], budgetFrom: 3_000_000, budgetTo: 4_000_000, skills: ["stilistika"], styles: ["romantik", "klassika"], sampleBy: "company", status: "open", cover: "look", aiFilled: false, createdAt: d("2026-12-10") },
     { id: "b_shirt", companyId: "c_bahor", title: "Erkaklar ko‘ylagi: grading S–XXL", category: "Erkaklar ko‘ylagi", season: "SS27", fabric: "Poplin", quantity: 800, sizes: ["S", "M", "L", "XL", "XXL"], deadline: "2027-01-20", deliverables: ["Eskiz", "Tech pack + andoza", "Namuna"], budgetFrom: 8_000_000, budgetTo: 9_000_000, skills: ["andoza-dxf", "grading", "tech-pack"], styles: ["klassika", "minimalizm"], sampleBy: "partner", status: "in_progress", cover: "linen", aiFilled: true, createdAt: d("2026-11-20") },
+    { id: "b_toy", companyId: "c_shahlo", title: "To‘y libosi: atlas va zardo‘zi", rawText: "Aprel boshidagi to‘yimga atlas va zardo‘zi elementli libos kerak, 1 dona, byudjet 8 mln atrofida.", category: "To‘y libosi", season: "SS27", fabric: "Atlas, baxmal", quantity: 1, sizes: ["Individual"], deadline: "2027-04-01", deliverables: ["2 eskiz", "O‘lcham olish", "Tikish nazorati"], budgetFrom: 6_000_000, budgetTo: 9_000_000, skills: ["eskiz", "kashta"], styles: ["milliy", "romantik"], sampleBy: "partner", status: "open", cover: "ikatDress", aiFilled: true, createdAt: d("2026-12-11") },
     { id: "b_kashta", companyId: "c_oydin", title: "To‘y libosi uchun zardo‘zi elementlar", category: "To‘y libosi", season: "AW27", fabric: "Baxmal", quantity: 20, sizes: ["Individual"], deadline: "2027-06-01", deliverables: ["Naqsh eskizi", "Kashta xaritasi", "1 namuna"], budgetFrom: 14_000_000, budgetTo: 18_000_000, skills: ["kashta", "eskiz"], styles: ["milliy", "klassika"], sampleBy: "company", status: "open", cover: "silk", aiFilled: false, createdAt: d("2026-12-01") },
   ];
 
@@ -151,6 +154,8 @@ export function buildSeed(): DB {
     { id: "pr_3", briefId: "b_dress", designerId: "u_madina", price: 6_200_000, days: 25, message: "Uslubingiz menga juda yaqin. 3 eskizni bir haftada ko‘rsataman.", status: "pending", createdAt: d("2026-12-11") },
     { id: "pr_4", briefId: "b_atlas", designerId: "u_malika", price: 13_500_000, days: 30, message: "Atlas naqshlarini zamonaviy printga aylantirish mening asosiy yo‘nalishim.", status: "pending", createdAt: d("2026-12-08") },
     { id: "pr_5", briefId: "b_shirt", designerId: "u_dilnoza", price: 8_500_000, days: 30, message: "Grading S–XXL, DXF va PDF tech pack.", status: "accepted", createdAt: d("2026-11-21") },
+    { id: "pr_7", briefId: "b_toy", designerId: "u_nigora", price: 8_200_000, days: 45, message: "Zardo‘zi elementlarni qo‘lda tikaman, ikki marta kiyib ko‘rish bilan.", status: "pending", createdAt: d("2026-12-12") },
+    { id: "pr_8", briefId: "b_toy", designerId: "u_madina", price: 7_000_000, days: 40, message: "Romantik siluet va atlas: 2 eskizni 5 kunda ko‘rsataman.", status: "pending", createdAt: d("2026-12-12") },
     { id: "pr_6", briefId: "b_kids", designerId: "u_otabek", price: 9_500_000, days: 28, message: "Qo‘qon Trikotaj bilan avval ishlaganmiz, mashinalaringizni bilaman.", status: "pending", createdAt: d("2026-12-06") },
   ];
 
@@ -206,9 +211,10 @@ export function buildSeed(): DB {
   ];
 
   const notifications: Notification[] = [
-    { id: "n_1", userId: "u_dilnoza", text: "Bahor Tekstil sizni «Yozgi ayollar ko‘ylagi» briefiga taklif qildi", href: "/briefs/b_dress", read: false, createdAt: d("2026-12-10") },
-    { id: "n_2", userId: "u_dilnoza", text: "«Eskizlar» bosqichi uchun 2 550 000 so‘m o‘tkazildi", href: "/contracts/ct_shirt", read: true, createdAt: d("2026-11-30") },
-    { id: "n_3", userId: "c_bahor", text: "«Yozgi ayollar ko‘ylagi» briefiga 3 ta taklif keldi", href: "/briefs/b_dress", read: false, createdAt: d("2026-12-11") },
+    { id: "n_1", userId: "u_dilnoza", text: "Bahor Tekstil sizni «Yozgi ayollar ko‘ylagi» briefiga taklif qildi", href: "/briefs/view?id=b_dress", read: false, createdAt: d("2026-12-10") },
+    { id: "n_2", userId: "u_dilnoza", text: "«Eskizlar» bosqichi uchun 2 550 000 so‘m o‘tkazildi", href: "/contracts/view?id=ct_shirt", read: true, createdAt: d("2026-11-30") },
+    { id: "n_4", userId: "c_shahlo", text: "«To‘y libosi» briefingizga 2 ta taklif keldi", href: "/briefs/view?id=b_toy", read: false, createdAt: d("2026-12-12") },
+    { id: "n_3", userId: "c_bahor", text: "«Yozgi ayollar ko‘ylagi» briefiga 3 ta taklif keldi", href: "/briefs/view?id=b_dress", read: false, createdAt: d("2026-12-11") },
   ];
 
   return {

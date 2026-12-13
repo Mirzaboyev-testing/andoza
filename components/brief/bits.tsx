@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { cn } from "@/lib/format";
 import type { DraftField } from "@/lib/ai/types";
 
-// Small presentational pieces for the brief module (no hooks: usable on server and client).
+// Small presentational pieces for the brief module (no hooks).
 
 export const FIELD_LABEL: Record<DraftField, string> = {
   title: "Nomi",

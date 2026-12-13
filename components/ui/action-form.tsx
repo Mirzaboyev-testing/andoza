@@ -64,8 +64,8 @@ export function ActionForm({
       if (!r.ok) return;
       if (resetOnSuccess) form.reset();
       onSuccess?.(r);
+      // Data lives in the browser store, which re-renders subscribers by itself.
       if (r.redirectTo) router.push(r.redirectTo);
-      else router.refresh();
     });
   };
 

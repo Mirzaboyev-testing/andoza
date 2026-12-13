@@ -32,9 +32,14 @@ export function ledger(milestones: Milestone[]) {
   return { paid, held, paidPct };
 }
 
-/** A held milestone that already has a submission was returned by the company with a note. */
+/** A held milestone that already has a submission was returned by the company with a note (changeNote). */
 export function isReturned(m: Milestone): boolean {
-  return m.status === "held" && Boolean(m.submittedAt);
+  return m.status === "held" && Boolean(m.changeNote || m.submittedAt);
+}
+
+/** Uploaded files are data: URLs in the static build ("" / undefined when too large to keep). */
+export function previewable(m: Pick<Milestone, "fileUrl" | "fileName">, isImageName: boolean): boolean {
+  return Boolean(m.fileUrl) && (isImageName || Boolean(m.fileUrl?.startsWith("data:image/")));
 }
 
 /** The milestone the designer may deliver now: the first unpaid one, only if every earlier one is paid. */

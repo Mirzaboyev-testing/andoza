@@ -10,7 +10,8 @@ import { Avatar } from "@/components/ui/primitives";
 import { Icon } from "./icons";
 import type { NavItem } from "./nav";
 
-function isActive(pathname: string, item: NavItem) {
+function isActive(rawPath: string, item: NavItem) {
+  const pathname = rawPath.length > 1 ? rawPath.replace(/\/+$/, "") : rawPath;
   if (item.match) return new RegExp(`^(${item.match})`).test(pathname);
   if (item.href === "/dashboard") return pathname === "/dashboard";
   return pathname === item.href || pathname.startsWith(`${item.href}/`);
@@ -131,7 +132,11 @@ export function ThemeToggle() {
   const toggle = () => {
     const next = !dark;
     document.documentElement.dataset.theme = next ? "dark" : "light";
-    document.cookie = `andoza_theme=${next ? "dark" : "light"}; path=/; max-age=31536000; samesite=lax`;
+    try {
+      localStorage.setItem("andoza:theme", next ? "dark" : "light");
+    } catch {
+      /* storage blocked */
+    }
     window.dispatchEvent(new Event("andoza-theme"));
   };
   return (

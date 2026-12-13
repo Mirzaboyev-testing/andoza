@@ -1,13 +1,15 @@
-import type { Metadata } from "next";
+"use client";
+
 import Link from "next/link";
-import { notFound } from "next/navigation";
-import { readDB } from "@/lib/db";
-import { requireUser } from "@/lib/session";
+import { useSearchParams } from "next/navigation";
+import { useDB } from "@/lib/db";
+import { useUser } from "@/lib/session";
 import { getCompany, getDesigner, milestonesOf } from "@/lib/queries";
 import { isImage } from "@/lib/uploads";
 import { dateUz } from "@/lib/format";
 import { Card, Chip } from "@/components/ui/primitives";
-import { currentMilestone } from "@/components/deal/plan";
+import { NotFoundView } from "@/components/ui/page-states";
+import { currentMilestone, previewable } from "@/components/deal/plan";
 import { MeasuringTape } from "@/components/deal/visuals";
 import {
   CompletedBanner,
@@ -19,21 +21,15 @@ import {
   buildEvents,
 } from "@/components/deal/contract-parts";
 
-export async function generateMetadata(props: PageProps<"/contracts/[id]">): Promise<Metadata> {
-  const { id } = await props.params;
-  const db = readDB();
-  const c = db.contracts.find((x) => x.id === id);
-  const brief = c && db.briefs.find((b) => b.id === c.briefId);
-  return { title: brief ? `Shartnoma: ${brief.title}` : "Shartnoma" };
-}
-
-export default async function ContractPage(props: PageProps<"/contracts/[id]">) {
-  const { id } = await props.params;
-  const user = await requireUser();
-  const db = readDB();
+export function ContractView() {
+  const sp = useSearchParams();
+  const id = sp.get("id") ?? "";
+  const user = useUser();
+  const db = useDB();
   const contract = db.contracts.find((c) => c.id === id);
   // Only the two parties may open the workspace.
-  if (!contract || (contract.designerId !== user.id && contract.companyId !== user.id)) notFound();
+  if (!contract || (contract.designerId !== user.id && contract.companyId !== user.id))
+    return <NotFoundView title="Shartnoma topilmadi" text="Shartnomani faqat uning ikki tomoni ko‘ra oladi." href="/contracts" cta="Shartnomalarga" />;
 
   const role = contract.designerId === user.id ? "designer" : "company";
   const brief = db.briefs.find((b) => b.id === contract.briefId);
@@ -50,6 +46,7 @@ export default async function ContractPage(props: PageProps<"/contracts/[id]">) 
 
   return (
     <div className="rise">
+      <title>{`Shartnoma: ${brief?.title ?? contract.id} · ANDOZA`}</title>
       <Link href="/contracts" className="label mb-4 inline-flex items-center gap-1.5 hover:text-ink">
         ← Shartnomalar
       </Link>
@@ -64,7 +61,7 @@ export default async function ContractPage(props: PageProps<"/contracts/[id]">) 
               {active ? <Chip tone="accent">● Faol</Chip> : <Chip tone="ink">✓ Yakunlangan</Chip>}
               <Chip tone="outline">Boshlangan {dateUz(contract.createdAt)}</Chip>
               {brief && (
-                <Link href={`/briefs/${brief.id}`} className="ml-1 text-[13px] font-semibold text-accent underline-offset-4 hover:underline">
+                <Link href={`/briefs/view?id=${brief.id}`} className="ml-1 text-[13px] font-semibold text-accent underline-offset-4 hover:underline">
                   Briefni ko‘rish →
                 </Link>
               )}
@@ -109,7 +106,7 @@ export default async function ContractPage(props: PageProps<"/contracts/[id]">) 
                   isCurrent={current?.id === m.id}
                   last={i === milestones.length - 1}
                   active={active}
-                  image={isImage(undefined, m.fileName)}
+                  image={previewable(m, isImage(undefined, m.fileName))}
                 />
               ))}
             </ol>

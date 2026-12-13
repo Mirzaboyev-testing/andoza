@@ -1,11 +1,11 @@
-import type { Metadata } from "next";
+"use client";
+
 import Link from "next/link";
-import { notFound } from "next/navigation";
-import { readDB } from "@/lib/db";
-import { requireUser } from "@/lib/session";
+import { useSearchParams } from "next/navigation";
+import { useDB } from "@/lib/db";
+import { useUser } from "@/lib/session";
 import { getCompany, getDesigner, getUserBySlug, openBriefs, projectsOf, reviewsOf, stagesOf } from "@/lib/queries";
 import { matchScore } from "@/lib/match";
-import { isImage } from "@/lib/uploads";
 import {
   COMPANY_KIND_LABEL,
   LEVEL_LABEL,
@@ -15,7 +15,7 @@ import {
   SKILL_LABEL,
   STAGE_ORDER,
 } from "@/lib/labels";
-import { cn, dateUz, dayMonth, somRange, somShort } from "@/lib/format";
+import { cn, dateUz, dayMonth, isImage, somRange, somShort } from "@/lib/format";
 import type { DB, Product, Skill } from "@/lib/types";
 import type { DesignerView } from "@/lib/queries";
 import { Art } from "@/components/art/art";
@@ -32,31 +32,22 @@ const TABS = [
 ] as const;
 type TabKey = (typeof TABS)[number]["key"];
 
-const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? "";
-
 function load(slug: string, db: DB): DesignerView | undefined {
   const u = getUserBySlug(slug, db);
   return u && u.role === "designer" ? getDesigner(u.id, db) : undefined;
 }
 
-export async function generateMetadata(props: PageProps<"/designers/[slug]">): Promise<Metadata> {
-  const { slug } = await props.params;
-  const d = load(slug, readDB());
-  return { title: d ? d.user.name : "Dizayner topilmadi" };
-}
-
-export default async function DesignerProfilePage(props: PageProps<"/designers/[slug]">) {
-  const { slug } = await props.params;
-  const sp = await props.searchParams;
-  const viewer = await requireUser();
-  const db = readDB();
-  const d = load(slug, db);
-  if (!d) notFound();
+export function DesignerProfileView() {
+  const sp = useSearchParams();
+  const viewer = useUser();
+  const db = useDB();
+  const d = load(sp.get("slug") ?? "", db);
+  if (!d) return <DesignerMissing />;
 
   const { user, profile } = d;
   const isOwner = viewer.id === user.id;
   const isCompany = viewer.role === "company";
-  const tabParam = one(sp.tab);
+  const tabParam = sp.get("tab") ?? "";
   const tab: TabKey = TABS.some((t) => t.key === tabParam) ? (tabParam as TabKey) : "loyihalar";
 
   const projects = projectsOf(user.id, db).map((p) => {
@@ -99,6 +90,7 @@ export default async function DesignerProfilePage(props: PageProps<"/designers/[
 
   return (
     <div className="rise">
+      <title>{`${user.name} · ANDOZA`}</title>
       {/* ---------- cover mosaic ---------- */}
       <section
         aria-label="Portfolio muqovasi"
@@ -120,7 +112,7 @@ export default async function DesignerProfilePage(props: PageProps<"/designers/[
             />
           );
           return project ? (
-            <Link key={i} href={`/portfolio/${project.id}`} className={cn(cls, "group block overflow-hidden")} aria-label={`${project.title} jarayon kartasi`}>
+            <Link key={i} href={`/portfolio/view?id=${project.id}`} className={cn(cls, "group block overflow-hidden")} aria-label={`${project.title} jarayon kartasi`}>
               {art}
             </Link>
           ) : (
@@ -291,7 +283,7 @@ export default async function DesignerProfilePage(props: PageProps<"/designers/[
           return (
             <Link
               key={t.key}
-              href={t.key === "loyihalar" ? `/designers/${user.slug}` : `/designers/${user.slug}?tab=${t.key}`}
+              href={t.key === "loyihalar" ? `/designers/view?slug=${user.slug}` : `/designers/view?slug=${user.slug}&tab=${t.key}`}
               scroll={false}
               aria-current={on ? "page" : undefined}
               className={cn(
@@ -395,7 +387,7 @@ function ProductTile({ p }: { p: Product }) {
   const prices = Object.values(p.prices).filter((x): x is number => typeof x === "number");
   const min = prices.length ? Math.min(...prices) : 0;
   return (
-    <Link href={`/shop/${p.id}`} className="lift group block overflow-hidden rounded-2xl border border-rule bg-sheet">
+    <Link href={`/shop/view?id=${p.id}`} className="lift group block overflow-hidden rounded-2xl border border-rule bg-sheet">
       <div className="relative aspect-[5/4] overflow-hidden">
         <Art variant={p.cover} className="h-full w-full transition-transform duration-500 group-hover:scale-[1.03]" />
         <span className="absolute left-3 top-3 rounded-full bg-sheet/90 px-2.5 py-1 text-[11.5px] font-semibold text-ink backdrop-blur">
@@ -419,5 +411,23 @@ function ProductTile({ p }: { p: Product }) {
         </div>
       </div>
     </Link>
+  );
+}
+
+/** Unknown slug (was not-found.tsx in the server build). */
+function DesignerMissing() {
+  return (
+    <div className="rise mx-auto grid max-w-xl justify-items-center gap-5 py-10 text-center">
+      <title>Dizayner topilmadi · ANDOZA</title>
+      <div className="grid w-full grid-cols-3 gap-1.5">
+        <Art variant="paper" className="aspect-[3/4] rounded-2xl" />
+        <Art variant="linen" className="aspect-[3/4] rounded-2xl opacity-70" />
+        <Art variant="paper" className="aspect-[3/4] rounded-2xl opacity-40" />
+      </div>
+      <p className="label text-accent!">404 · Profil</p>
+      <h1 className="display text-[38px] leading-tight">Bunday dizayner topilmadi</h1>
+      <p className="max-w-sm text-[15px] text-muted">Havola eskirgan yoki profil nomi o‘zgargan bo‘lishi mumkin. Katalogdan qidirib ko‘ring.</p>
+      <ButtonLink href="/designers">Dizaynerlar katalogi</ButtonLink>
+    </div>
   );
 }

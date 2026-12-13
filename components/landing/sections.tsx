@@ -1,3 +1,5 @@
+"use client";
+
 import Link from "next/link";
 import type { Milestone, Product, Project, Stage, User } from "@/lib/types";
 import { STAGE_FORMATS, STAGE_LABEL } from "@/lib/labels";
@@ -10,7 +12,7 @@ import { ThemeToggle } from "@/components/shell/shell-client";
 import { ProductVisual } from "@/components/shop/product-visual";
 import { ProductCard } from "@/components/shop/product-card";
 
-// Public landing page sections (outside the app shell). Server components.
+// Public landing page sections (outside the app shell). Rendered by the client LandingView.
 
 export function Wrap({ className, children }: { className?: string; children: React.ReactNode }) {
   return (
@@ -40,7 +42,7 @@ function Kicker({ children, className }: { children: React.ReactNode; className?
 
 /* ---------------- header ---------------- */
 
-export function LandingHeader({ user }: { user: User | null }) {
+export function LandingHeader({ user }: { user: User | null | undefined }) {
   return (
     <header className="sticky top-0 z-40 border-b border-rule bg-paper/85 backdrop-blur" style={{ paddingTop: "env(safe-area-inset-top, 0px)" }}>
       <Wrap className="flex h-16 items-center justify-between gap-4">
@@ -83,9 +85,43 @@ export function LandingHeader({ user }: { user: User | null }) {
   );
 }
 
+/* ---------------- the two roles ---------------- */
+
+const ENTRIES = [
+  { role: "designer", kicker: "Dizayner", title: "Men dizaynerman", line: "Portfolio isbot bilan, buyurtma, do‘kon va karyera" },
+  { role: "company", kicker: "Buyurtmachi", title: "Menga dizayner kerak", line: "Fabrika, brend yoki to‘y libosi: bir jumla yozing" },
+] as const;
+
+/** The platform's two entry points, side by side. Both lead to /login (it has a role switch). */
+export function RoleEntry({ className }: { className?: string }) {
+  return (
+    <div className={cn("grid gap-2.5 sm:grid-cols-2", className)}>
+      {ENTRIES.map((e, i) => (
+        <Link
+          key={e.role}
+          href={`/login?role=${e.role}`}
+          className={cn(
+            "lift group grid content-start gap-1 rounded-2xl border p-4 text-left sm:p-5",
+            i === 0 ? "border-ink bg-ink text-sheet" : "border-rule bg-sheet text-ink hover:border-ink/40",
+          )}
+        >
+          <span className={cn("font-mono text-[10.5px] uppercase tracking-[0.1em]", i === 0 ? "opacity-70" : "text-muted")}>{e.kicker}</span>
+          <span className="display flex items-baseline justify-between gap-2 text-[24px] leading-tight sm:text-[26px]">
+            {e.title}
+            <span aria-hidden className="text-[18px] transition-transform group-hover:translate-x-0.5">
+              →
+            </span>
+          </span>
+          <span className={cn("text-[13px] leading-snug", i === 0 ? "opacity-75" : "text-muted")}>{e.line}</span>
+        </Link>
+      ))}
+    </div>
+  );
+}
+
 /* ---------------- hero ---------------- */
 
-export function Hero({ user }: { user: User | null }) {
+export function Hero({ user }: { user: User | null | undefined }) {
   return (
     <section className="pattern-paper border-b border-rule">
       <Wrap className="pb-10 pt-7 sm:pb-14 sm:pt-10">
@@ -112,17 +148,20 @@ export function Hero({ user }: { user: User | null }) {
           <div className="grid gap-5">
             <p className="max-w-lg text-[16px] leading-relaxed text-muted sm:text-[17px]">
               Fashion dizaynerlar uchun platforma: jarayon <b className="font-semibold text-ink">isbot bilan</b>, buyurtma{" "}
-              <b className="font-semibold text-ink">escrow bilan</b>, andoza <b className="font-semibold text-ink">litsenziya bilan</b>. Kompaniya bir jumla
-              yozadi, AI mos dizaynerni foiz bilan topadi.
+              <b className="font-semibold text-ink">escrow bilan</b>, andoza <b className="font-semibold text-ink">litsenziya bilan</b>. Buyurtmachi
+              (fabrika, brend yoki to‘y libosi tikdirayotgan kelin) bir jumla yozadi, AI mos dizaynerni foiz bilan topadi.
             </p>
-            <div className="flex flex-wrap gap-2.5">
-              <ButtonLink href={user ? "/dashboard" : "/login"} size="lg">
-                {user ? "Kabinetga o‘tish →" : "Demo’ga kirish →"}
-              </ButtonLink>
-              <ButtonLink href="#qanday" variant="ghost" size="lg">
-                Qanday ishlaydi
-              </ButtonLink>
-            </div>
+            <RoleEntry />
+            <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13.5px]">
+              <a href="#qanday" className="font-semibold text-accent">
+                Qanday ishlaydi ↓
+              </a>
+              {user && (
+                <Link href="/dashboard" className="text-muted hover:text-ink">
+                  Siz <b className="font-semibold text-ink">{user.name.replace(" (demo)", "")}</b> sifatida kirgansiz · Kabinet →
+                </Link>
+              )}
+            </p>
           </div>
         </div>
 
@@ -309,7 +348,7 @@ export function ProcessTeaser({ project, stages, designer }: { project: Project;
             Portfolio emas, <em className="font-normal">isbot</em>
           </h2>
           <p className="mt-4 max-w-md text-[15.5px] leading-relaxed text-muted">
-            Kompaniya chiroyli rasmni emas, jarayonni ko‘radi: eskiz, tech pack, DXF andoza va namuna. Har bosqich fayli sana va muallif bilan
+            Buyurtmachi chiroyli rasmni emas, jarayonni ko‘radi: eskiz, tech pack, DXF andoza va namuna. Har bosqich fayli sana va muallif bilan
             muhrlanadi.
           </p>
           <ul className="mt-7 grid gap-4">
@@ -386,9 +425,9 @@ export function ProcessTeaser({ project, stages, designer }: { project: Project;
 /* ---------------- how it works ---------------- */
 
 const STEPS = [
-  ["Kompaniya bir jumla yozadi", "«Yozgi ayollar ko‘ylagi, paxtadan, 500 dona, may oxirigacha.»"],
+  ["Buyurtmachi bir jumla yozadi", "«Yozgi ayollar ko‘ylagi, paxtadan, 500 dona, may oxirigacha.»"],
   ["AI briefni to‘ldiradi", "Mato, o‘lcham, muddat, byudjet. Mos dizaynerlar foiz bilan chiqadi."],
-  ["Taklif va escrow", "Kompaniya dizaynerni tanlaydi, pul escrow’ga tushadi, NDA avtomatik."],
+  ["Taklif va escrow", "Buyurtmachi dizaynerni tanlaydi, pul escrow’ga tushadi, NDA avtomatik."],
   ["Bosqich fayl bilan", "Har topshiriq muhrlanadi. Qabul qilinsa, 30% darhol o‘tadi."],
   ["Sharh va yangi belgi", "Yakunda sharh va Mahorat pasportiga tasdiqlangan belgi."],
 ];
@@ -499,35 +538,60 @@ export function ShopTeaser({ products, users }: { products: Product[]; users: Ma
 
 /* ---------------- demo CTA ---------------- */
 
-export function DemoCta({ personas }: { personas: { user: User; role: string }[] }) {
+export type Persona = { user: User; sub: string; detail?: string };
+
+function PersonaButton({ p }: { p: Persona }) {
+  return (
+    <form action={loginAs}>
+      <input type="hidden" name="userId" value={p.user.id} />
+      <button className="lift flex w-full items-center gap-3.5 rounded-2xl border border-rule bg-sheet p-3.5 text-left">
+        <Avatar name={p.user.name} hue={p.user.hue} size={46} />
+        <span className="min-w-0 flex-1">
+          <span className="display block truncate text-[19px] leading-tight">{p.user.name.replace(" (demo)", "")}</span>
+          <span className="block truncate text-[12.5px] text-muted">{p.sub}</span>
+          {p.detail && <span className="mt-0.5 block truncate font-mono text-[11px] text-muted">{p.detail}</span>}
+        </span>
+        <span className="text-[18px] text-muted" aria-hidden>
+          →
+        </span>
+      </button>
+    </form>
+  );
+}
+
+export function DemoCta({ designers, customers }: { designers: Persona[]; customers: Persona[] }) {
+  const groups = [
+    { title: "Men dizaynerman", line: "Portfolio, mos brieflar, shartnoma, do‘kon", list: designers },
+    { title: "Menga dizayner kerak", line: "Fabrika, brend yoki shaxsiy buyurtma", list: customers },
+  ];
   return (
     <section className="pattern-paper border-t border-rule">
-      <Wrap className="py-16 text-center sm:py-24">
-        <Kicker>Demo</Kicker>
-        <h2 className="display mx-auto mt-3 max-w-3xl text-[42px] leading-[1.02] sm:text-[68px]">
-          Ikki daqiqada <em className="font-normal">o‘zingiz ko‘ring</em>
-        </h2>
-        <p className="mx-auto mt-4 max-w-md text-[15.5px] text-muted">Parol kerak emas. Personani tanlang: barcha ism va kompaniyalar test uchun.</p>
-        <div className="mx-auto mt-9 grid max-w-2xl gap-3 sm:grid-cols-2">
-          {personas.map(({ user, role }) => (
-            <form key={user.id} action={loginAs}>
-              <input type="hidden" name="userId" value={user.id} />
-              <button className="lift flex w-full items-center gap-3.5 rounded-2xl border border-rule bg-sheet p-4 text-left">
-                <Avatar name={user.name} hue={user.hue} size={48} />
-                <span className="min-w-0 flex-1">
-                  <span className="label block">{role}</span>
-                  <span className="display mt-0.5 block truncate text-[20px] leading-tight">{user.name}</span>
-                </span>
-                <span className="text-[18px] text-muted" aria-hidden>
-                  →
-                </span>
-              </button>
-            </form>
+      <Wrap className="py-16 sm:py-24">
+        <div className="text-center">
+          <Kicker>Demo · parolsiz</Kicker>
+          <h2 className="display mx-auto mt-3 max-w-3xl text-[42px] leading-[1.02] sm:text-[68px]">
+            Ikki daqiqada <em className="font-normal">o‘zingiz ko‘ring</em>
+          </h2>
+          <p className="mx-auto mt-4 max-w-md text-[15.5px] text-muted">Rolingizni tanlang va tayyor personani bosing. Barcha ism va kompaniyalar test uchun.</p>
+        </div>
+        <div className="mx-auto mt-10 grid max-w-4xl gap-8 lg:grid-cols-2 lg:gap-6">
+          {groups.map((g) => (
+            <div key={g.title} className="grid content-start gap-3">
+              <div className="border-t-2 border-ink pt-3">
+                <p className="display text-[26px] leading-tight">{g.title}</p>
+                <p className="text-[13.5px] text-muted">{g.line}</p>
+              </div>
+              {g.list.map((p) => (
+                <PersonaButton key={p.user.id} p={p} />
+              ))}
+            </div>
           ))}
         </div>
-        <Link href="/login" className="mt-6 inline-block text-[13.5px] font-semibold text-accent">
-          Boshqa personalar va ro‘yxatdan o‘tish →
-        </Link>
+        <p className="mt-8 text-center">
+          <Link href="/login" className="text-[13.5px] font-semibold text-accent">
+            Boshqa personalar va ro‘yxatdan o‘tish →
+          </Link>
+        </p>
       </Wrap>
     </section>
   );
@@ -542,7 +606,7 @@ export function LandingFooter() {
         <div>
           <Wordmark size={34} />
           <p className="display mt-2 text-[20px] italic text-muted">dizayndan daromadgacha</p>
-          <p className="mt-4 max-w-sm text-[13.5px] text-muted">Fashion dizaynerlar va kompaniyalar uchun platforma. Hackathon MVP, Toshkent, 2026.</p>
+          <p className="mt-4 max-w-sm text-[13.5px] text-muted">Fashion dizaynerlar va buyurtmachilar uchun platforma: fabrika, brend yoki shaxsiy mijoz. Hackathon MVP, Toshkent, 2026.</p>
         </div>
         <div className="grid grid-cols-2 gap-x-12 gap-y-2 text-[13.5px]">
           <p className="label col-span-2 mb-1">Platforma</p>

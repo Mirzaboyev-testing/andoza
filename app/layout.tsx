@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { cookies } from "next/headers";
 import { ToastProvider } from "@/components/ui/toast";
 // Self-hosted fonts (work offline at the hackathon venue)
 import "@fontsource-variable/bodoni-moda/opsz.css";
@@ -15,10 +14,15 @@ export const metadata: Metadata = {
   description: "Fashion dizaynerlar uchun platforma: isbotlangan portfolio, buyurtma, do‘kon va karyera.",
 };
 
-export default async function RootLayout({ children }: LayoutProps<"/">) {
-  const theme = (await cookies()).get("andoza_theme")?.value;
+// Apply the saved theme before first paint (no flash).
+const themeScript = `try{var t=localStorage.getItem("andoza:theme");if(t==="dark"||t==="light")document.documentElement.dataset.theme=t}catch(e){}`;
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="uz" data-theme={theme === "dark" || theme === "light" ? theme : undefined} className="h-full">
+    <html lang="uz" className="h-full" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+      </head>
       <body className="min-h-full">
         <ToastProvider>{children}</ToastProvider>
       </body>

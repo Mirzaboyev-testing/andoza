@@ -1,4 +1,3 @@
-import "server-only";
 import { readDB } from "./db";
 import type {
   Brief,

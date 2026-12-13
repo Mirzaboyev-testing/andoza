@@ -42,7 +42,7 @@ export function ParsedQuote({ text, parsed, onEdit }: { text: string; parsed: Pa
         <div className="flex flex-wrap items-center gap-2">
           <span className="label">Siz yozdingiz</span>
           <span className="inline-flex h-6 items-center gap-1 rounded-full bg-ink px-2.5 font-mono text-[10.5px] font-medium text-sheet">
-            ✦ {parsed.source === "claude" ? "Claude" : "Offline tahlil"} · {duration(parsed.ms)}
+            ✦ AI tahlil · offline · {duration(parsed.ms)}
           </span>
         </div>
         <button type="button" onClick={onEdit} className="text-[13px] font-semibold text-accent underline-offset-4 hover:underline">

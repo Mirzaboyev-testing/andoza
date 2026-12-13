@@ -1,6 +1,3 @@
-"use server";
-
-import { revalidatePath } from "next/cache";
 import { mutate, newId, nowIso } from "@/lib/db";
 import { getCurrentUser } from "@/lib/session";
 import { saveUpload } from "@/lib/uploads";
@@ -49,7 +46,7 @@ export async function buyProduct(_prev: ActionResult | null, formData: FormData)
       id: newId("n"),
       userId: product.designerId,
       text: `Sotuv: «${product.title}» · ${LICENSE_LABEL[license]} litsenziya · ${som(price)} (${user.name})`,
-      href: `/shop/${product.id}`,
+      href: `/shop/view?id=${product.id}`,
       read: false,
       createdAt: nowIso(),
     });
@@ -62,11 +59,6 @@ export async function buyProduct(_prev: ActionResult | null, formData: FormData)
     return { ok: true, message, data: { orderId } };
   });
 
-  if (result.ok) {
-    revalidatePath("/shop");
-    revalidatePath(`/shop/${productId}`);
-    revalidatePath("/", "layout");
-  }
   return result;
 }
 
@@ -130,7 +122,7 @@ export async function createProduct(_prev: ActionResult | null, formData: FormDa
       sales: 0,
       rating: 0,
       preorder,
-      fileUrl: file?.url,
+      fileUrl: file?.url || undefined,
       fileName: file?.name,
       sha256: file?.sha256,
       createdAt: nowIso(),
@@ -138,8 +130,6 @@ export async function createProduct(_prev: ActionResult | null, formData: FormDa
     return pid;
   });
 
-  revalidatePath("/shop");
-  revalidatePath(`/designers/${user.slug}`);
-  return { ok: true, message: "Mahsulot do‘konga qo‘shildi", redirectTo: `/shop/${id}` };
+  return { ok: true, message: "Mahsulot do‘konga qo‘shildi", redirectTo: `/shop/view?id=${id}` };
 }
 

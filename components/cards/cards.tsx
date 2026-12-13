@@ -11,7 +11,7 @@ import { Avatar, Chip, Ring } from "@/components/ui/primitives";
 export function DesignerCard({ d, match }: { d: DesignerView; match?: number }) {
   const [a, b, c] = d.profile.covers;
   return (
-    <Link href={`/designers/${d.user.slug}`} className="lift group block overflow-hidden rounded-2xl border border-rule bg-sheet">
+    <Link href={`/designers/view?slug=${d.user.slug}`} className="lift group block overflow-hidden rounded-2xl border border-rule bg-sheet">
       <div className="grid h-36 grid-cols-[1.5fr_1fr] grid-rows-2 gap-1 p-1">
         <Art variant={a ?? "studio"} className="row-span-2 rounded-xl" />
         <Art variant={b ?? "ikat"} className="rounded-xl" />
@@ -49,7 +49,7 @@ export function DesignerCard({ d, match }: { d: DesignerView; match?: number }) 
 
 export function BriefCard({ brief, company, match, proposals }: { brief: Brief; company?: User; match?: number; proposals?: number }) {
   return (
-    <Link href={`/briefs/${brief.id}`} className="lift group block overflow-hidden rounded-2xl border border-rule bg-sheet">
+    <Link href={`/briefs/view?id=${brief.id}`} className="lift group block overflow-hidden rounded-2xl border border-rule bg-sheet">
       <Art variant={brief.cover} className="h-24" />
       <div className="grid gap-3 p-4">
         <div className="flex items-start justify-between gap-3">

@@ -1,53 +1,97 @@
-import "server-only";
-import fs from "node:fs";
-import path from "node:path";
-import crypto from "node:crypto";
+import { useSyncExternalStore } from "react";
 import type { DB } from "./types";
 import { buildSeed } from "./seed";
 
-// Local JSON database for the hackathon MVP (data/db.json).
-// Every call reads the file fresh, so route handlers, server actions and pages
-// always agree. mutate() is a synchronous read-modify-write, which is atomic
-// inside one Node process. Swap this module for Supabase later; the API stays.
+// Browser database for the static (GitHub Pages) build.
+// The whole DB lives in memory and is saved to localStorage, so every visitor
+// gets their own demo copy. The API matches the old server version:
+//   readDB()  — current snapshot (sync)
+//   mutate()  — read-modify-write, then saves and re-renders subscribers
+//   useDB()   — React hook: re-renders the component when data changes
+// During the static build (no window) everything reads the seed data.
 
-const DATA_DIR = path.join(process.cwd(), "data");
-const DB_FILE = path.join(DATA_DIR, "db.json");
+const KEY = "andoza:db:v1";
 
-function ensure(): void {
-  if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
-  if (!fs.existsSync(DB_FILE)) {
-    const seed = buildSeed();
-    fs.writeFileSync(DB_FILE, JSON.stringify(seed, null, 1));
+let seedCache: DB | null = null;
+function seed(): DB {
+  if (!seedCache) seedCache = buildSeed();
+  return seedCache;
+}
+
+let state: DB | null = null;
+const listeners = new Set<() => void>();
+
+function load(): DB {
+  if (state) return state;
+  if (typeof window === "undefined") return seed();
+  try {
+    const raw = window.localStorage.getItem(KEY);
+    state = raw ? (JSON.parse(raw) as DB) : structuredClone(seed());
+  } catch {
+    state = structuredClone(seed());
+  }
+  return state;
+}
+
+function persist(): void {
+  if (typeof window === "undefined" || !state) return;
+  try {
+    window.localStorage.setItem(KEY, JSON.stringify(state));
+  } catch {
+    // Quota exceeded or storage blocked: keep working in memory for this session.
+    console.warn("ANDOZA: brauzer xotirasiga saqlab bo‘lmadi, ma’lumotlar faqat shu sessiyada qoladi");
   }
 }
 
+function emit(): void {
+  listeners.forEach((l) => l());
+}
+
 export function readDB(): DB {
-  ensure();
-  return JSON.parse(fs.readFileSync(DB_FILE, "utf8")) as DB;
+  return load();
 }
 
-function writeDB(db: DB): void {
-  const tmp = `${DB_FILE}.${process.pid}.tmp`;
-  fs.writeFileSync(tmp, JSON.stringify(db, null, 1));
-  fs.renameSync(tmp, DB_FILE);
-}
-
-/** Synchronous read-modify-write. Return anything you need from the callback. */
+/** Read-modify-write on a copy; the copy becomes the new state only if fn doesn't throw. */
 export function mutate<T>(fn: (db: DB) => T): T {
-  const db = readDB();
-  const result = fn(db);
-  writeDB(db);
+  const next = structuredClone(load());
+  const result = fn(next);
+  state = next;
+  persist();
+  emit();
   return result;
 }
 
-/** Drop all data and re-seed (used by the "Demo’ni qayta boshlash" button). */
+/** Drop all changes and restore the seed data ("Demo ma’lumotlarini tiklash"). */
 export function resetDB(): void {
-  ensure();
-  writeDB(buildSeed());
+  state = structuredClone(seed());
+  persist();
+  emit();
+}
+
+export function subscribeDB(cb: () => void): () => void {
+  listeners.add(cb);
+  const onStorage = (e: StorageEvent) => {
+    if (e.key === KEY) {
+      state = null; // another tab changed the data
+      cb();
+    }
+  };
+  if (typeof window !== "undefined") window.addEventListener("storage", onStorage);
+  return () => {
+    listeners.delete(cb);
+    if (typeof window !== "undefined") window.removeEventListener("storage", onStorage);
+  };
+}
+
+/** React hook: the current DB, re-rendering on every change. */
+export function useDB(): DB {
+  return useSyncExternalStore(subscribeDB, load, seed);
 }
 
 export function newId(prefix: string): string {
-  return `${prefix}_${crypto.randomBytes(5).toString("hex")}`;
+  const bytes = new Uint8Array(5);
+  globalThis.crypto.getRandomValues(bytes);
+  return `${prefix}_${Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("")}`;
 }
 
 export function nowIso(): string {

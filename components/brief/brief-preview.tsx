@@ -74,7 +74,7 @@ export function MatchList({ matches, refreshing }: { matches: MatchPreview[] | n
           ? matches.map((m, i) => (
               <li key={m.designerId}>
                 <Link
-                  href={`/designers/${m.slug}`}
+                  href={`/designers/view?slug=${m.slug}`}
                   target="_blank"
                   rel="noopener"
                   className="group flex items-center gap-3 rounded-2xl border border-rule bg-paper p-3 transition hover:border-ink/30"

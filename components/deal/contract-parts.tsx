@@ -77,33 +77,35 @@ export function MilestoneItem({
           {m.status === "held" && !returned && <span className="text-[12.5px] text-muted">Pul platformada saqlanmoqda</span>}
         </div>
 
-        {returned && m.note && (
+        {returned && (m.changeNote ?? m.note) && (
           <div className="mt-4 rounded-xl bg-rose-soft px-4 py-3 text-[13.5px] text-rose">
-            <p className="label text-rose!">Buyurtmachi izohi</p>
-            <p className="mt-1 leading-relaxed">{m.note}</p>
+            <p className="label text-rose!">
+              Buyurtmachi izohi{m.returnedAt ? ` · ${dayMonth(m.returnedAt)}` : ""}
+            </p>
+            <p className="mt-1 leading-relaxed">{m.changeNote ?? m.note}</p>
           </div>
         )}
 
         {delivered && (
           <div className="mt-4 grid gap-3 border-t border-rule pt-4 sm:grid-cols-[150px_minmax(0,1fr)] sm:gap-4">
             {m.fileUrl ? (
-              <a href={m.fileUrl} target="_blank" rel="noreferrer" className="block" aria-label={`${m.fileName ?? "Fayl"}ni ochish`}>
-                <StageThumb type={THUMB[m.order] ?? "sketch"} fileUrl={m.fileUrl} isImage={image} fileName={m.fileName} className="aspect-[4/3] w-full" />
-              </a>
+              <StageThumb type={THUMB[m.order] ?? "sketch"} fileUrl={m.fileUrl} isImage={image} fileName={m.fileName} className="aspect-[4/3] w-full" />
             ) : (
               <StageThumb type={THUMB[m.order] ?? "sketch"} className="aspect-[4/3] w-full" />
             )}
             <div className="grid min-w-0 content-start gap-2.5">
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                 <span className="max-w-full truncate font-mono text-[13px] font-semibold">{m.fileName ?? "topshiriq"}</span>
-                {m.fileUrl && (
-                  <a href={m.fileUrl} target="_blank" rel="noreferrer" className="text-[12.5px] font-semibold text-accent underline-offset-4 hover:underline">
-                    Faylni ochish ↗
+                {m.fileUrl ? (
+                  // data: URLs can't be opened in a new tab, so they download under the original name
+                  <a href={m.fileUrl} download={m.fileName ?? "topshiriq"} className="text-[12.5px] font-semibold text-accent underline-offset-4 hover:underline">
+                    Yuklab olish ↓
                   </a>
-                )}
+                ) : null}
               </div>
+              {!m.fileUrl && <p className="text-[12px] text-muted">Faylning o‘zi bu demo nusxada saqlanmagan. Nomi, vaqti va muhri saqlangan.</p>}
               {returned && <p className="label">Oldingi versiya</p>}
-              {m.note && !returned && <p className="text-[13.5px] leading-relaxed text-muted">«{m.note}»</p>}
+              {m.note && <p className="text-[13.5px] leading-relaxed text-muted">«{m.note}»</p>}
               {m.sha256 && m.submittedAt && <Seal at={m.submittedAt} sha={m.sha256} />}
               {m.status === "paid" && <p className="text-[12.5px] font-semibold text-ok">✓ Buyurtmachi qabul qildi</p>}
             </div>
@@ -174,7 +176,7 @@ export function Parties({ company, designer }: { company?: CompanyView; designer
         <div className="min-w-0">
           <p className="label">Dizayner</p>
           {designer ? (
-            <Link href={`/designers/${designer.user.slug}`} className="block truncate text-[15px] font-semibold underline-offset-4 hover:underline">
+            <Link href={`/designers/view?slug=${designer.user.slug}`} className="block truncate text-[15px] font-semibold underline-offset-4 hover:underline">
               {designer.user.name}
             </Link>
           ) : (
@@ -212,11 +214,8 @@ export function buildEvents({
   ev.push({ at: contract.createdAt, seq: seq++, title: "Shartnoma tuzildi", detail: `NDA imzolandi · ${som(contract.total)} escrow’ga tushdi`, tone: "accent" });
   for (const m of milestones) {
     if (m.submittedAt)
-      ev.push(
-        isReturned(m)
-          ? { at: m.submittedAt, seq: seq++, title: `«${m.title}» qaytarildi`, detail: "Izoh bilan, pul escrow’da", tone: "rose" }
-          : { at: m.submittedAt, seq: seq++, title: `«${m.title}» topshirildi`, detail: m.sha256 ? `Muhr ${shortHash(m.sha256)}` : undefined, tone: "accent" },
-      );
+      ev.push({ at: m.submittedAt, seq: seq++, title: `«${m.title}» topshirildi`, detail: m.sha256 ? `Muhr ${shortHash(m.sha256)}` : undefined, tone: "accent" });
+    if (m.returnedAt) ev.push({ at: m.returnedAt, seq: seq++, title: `«${m.title}» qaytarildi`, detail: "Izoh bilan, pul escrow’da", tone: "rose" });
     if (m.paidAt) ev.push({ at: m.paidAt, seq: seq++, title: `${som(m.amount)} o‘tkazildi`, detail: `«${m.title}» qabul qilindi`, tone: "ok" });
   }
   if (contract.status === "completed") {

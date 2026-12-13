@@ -1,16 +1,22 @@
-"use server";
-
-import { revalidatePath } from "next/cache";
 import { mutate, newId, nowIso, readDB } from "@/lib/db";
-import { requireRole } from "@/lib/session";
+import { getCurrentUser } from "@/lib/session";
 import { saveUpload, type SavedFile } from "@/lib/uploads";
 import { CATEGORIES, SKILL_LABEL, STAGE_LABEL, STAGE_ORDER } from "@/lib/labels";
 import { shortHash, stamp } from "@/lib/format";
-import type { ActionResult, ArtVariant, Skill, Stage, StageType } from "@/lib/types";
+import type { ActionResult, ArtVariant, Role, Skill, Stage, StageType, User } from "@/lib/types";
 import { COVER_OPTIONS, SEASONS } from "@/components/portfolio/options";
 
 // Ko‘rsat module: Process Cards (Jarayon kartasi), stage uploads with the
 // authorship seal, designer profile edits and brief invitations.
+// Static build: these run in the browser against the localStorage store.
+
+async function signedInAs(role: Role): Promise<User | null> {
+  const user = await getCurrentUser();
+  return user && user.role === role ? user : null;
+}
+
+const NEED_DESIGNER: ActionResult = { ok: false, message: "Bu amal faqat dizayner uchun" };
+const NEED_COMPANY: ActionResult = { ok: false, message: "Bu amal faqat buyurtmachi uchun" };
 
 function text(fd: FormData, key: string, max = 200): string {
   const v = fd.get(key);
@@ -28,7 +34,8 @@ function mln(fd: FormData, key: string): number {
 /* ---------------- createProject ---------------- */
 
 export async function createProject(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  const me = await requireRole("designer");
+  const me = await signedInAs("designer");
+  if (!me) return NEED_DESIGNER;
   const title = text(fd, "title", 80);
   const season = text(fd, "season", 8);
   const category = text(fd, "category", 60);
@@ -59,15 +66,14 @@ export async function createProject(_prev: ActionResult | null, fd: FormData): P
     return pid;
   });
 
-  revalidatePath(`/designers/${me.slug}`);
-  revalidatePath("/dashboard");
-  return { ok: true, message: "Jarayon kartasi ochildi. Birinchi bosqichni yuklang", redirectTo: `/portfolio/${id}` };
+  return { ok: true, message: "Jarayon kartasi ochildi. Birinchi bosqichni yuklang", redirectTo: `/portfolio/view?id=${id}` };
 }
 
 /* ---------------- addStage (upload + Mualliflik muhri) ---------------- */
 
 export async function addStage(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  const me = await requireRole("designer");
+  const me = await signedInAs("designer");
+  if (!me) return NEED_DESIGNER;
   const projectId = text(fd, "projectId", 40);
   const type = text(fd, "type", 20) as StageType;
   const note = text(fd, "note", 500);
@@ -110,7 +116,7 @@ export async function addStage(_prev: ActionResult | null, fd: FormData): Promis
       projectId,
       type,
       note: note || undefined,
-      fileUrl: sealed.url,
+      fileUrl: sealed.url || undefined,
       fileName: sealed.name,
       fileType: sealed.type,
       sha256: sealed.sha256,
@@ -127,9 +133,6 @@ export async function addStage(_prev: ActionResult | null, fd: FormData): Promis
   });
   if (!result) return { ok: false, message: `«${STAGE_LABEL[type]}» bosqichi allaqachon muhrlangan` };
 
-  revalidatePath(`/portfolio/${projectId}`);
-  revalidatePath(`/designers/${me.slug}`);
-  revalidatePath("/dashboard");
   return {
     ok: true,
     message:
@@ -142,7 +145,8 @@ export async function addStage(_prev: ActionResult | null, fd: FormData): Promis
 /* ---------------- updateProfile ---------------- */
 
 export async function updateProfile(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  const me = await requireRole("designer");
+  const me = await signedInAs("designer");
+  if (!me) return NEED_DESIGNER;
   const title = text(fd, "title", 80);
   const bio = text(fd, "bio", 400);
   const city = text(fd, "city", 40);
@@ -176,15 +180,14 @@ export async function updateProfile(_prev: ActionResult | null, fd: FormData): P
   });
   if (!ok) return { ok: false, message: "Profil topilmadi" };
 
-  revalidatePath(`/designers/${me.slug}`);
-  revalidatePath("/", "layout");
   return { ok: true, message: "Profil yangilandi" };
 }
 
 /* ---------------- inviteToBrief ---------------- */
 
 export async function inviteToBrief(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  const me = await requireRole("company");
+  const me = await signedInAs("company");
+  if (!me) return NEED_COMPANY;
   const designerId = text(fd, "designerId", 40);
   const briefId = text(fd, "briefId", 40);
   const message = text(fd, "message", 120);
@@ -199,7 +202,7 @@ export async function inviteToBrief(_prev: ActionResult | null, fd: FormData): P
   if (db.proposals.some((p) => p.briefId === briefId && p.designerId === designerId)) {
     return { ok: false, message: `${designer.name} bu briefga taklif yuborib bo‘lgan` };
   }
-  const href = `/briefs/${brief.id}`;
+  const href = `/briefs/view?id=${brief.id}`;
   if (db.notifications.some((n) => n.userId === designerId && n.href === href && n.text.includes("taklif qildi"))) {
     return { ok: false, message: `${designer.name} bu briefga allaqachon taklif qilingan` };
   }
@@ -215,6 +218,5 @@ export async function inviteToBrief(_prev: ActionResult | null, fd: FormData): P
     });
   });
 
-  revalidatePath("/", "layout");
   return { ok: true, message: `Taklif yuborildi: ${designer.name}` };
 }

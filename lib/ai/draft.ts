@@ -3,7 +3,7 @@ import { CATEGORIES, SKILL_LABEL, STYLE_LABEL } from "../labels";
 import type { BriefDraft } from "./types";
 
 // Pure helpers for the Smart Brief draft: options, defaults, market estimate,
-// sanitising and validation. Safe on server and client (no server-only imports).
+// sanitising and validation. Pure: runs anywhere.
 
 export const SKILL_KEYS = Object.keys(SKILL_LABEL) as [Skill, ...Skill[]];
 export const STYLE_KEYS = Object.keys(STYLE_LABEL) as [Style, ...Style[]];

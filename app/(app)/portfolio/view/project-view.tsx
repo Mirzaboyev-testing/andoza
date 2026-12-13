@@ -1,13 +1,13 @@
-import type { Metadata } from "next";
-import crypto from "node:crypto";
+"use client";
+
 import Link from "next/link";
-import { notFound } from "next/navigation";
-import { readDB } from "@/lib/db";
-import { requireUser } from "@/lib/session";
+import { useSearchParams } from "next/navigation";
+import { useDB } from "@/lib/db";
+import { useUser } from "@/lib/session";
 import { getDesigner, stagesOf } from "@/lib/queries";
-import { isImage } from "@/lib/uploads";
+import { sha256Sync } from "@/lib/sha256";
 import { LEVEL_LABEL, STAGE_FORMATS, STAGE_LABEL, STAGE_ORDER } from "@/lib/labels";
-import { cn, dayMonth, shortHash, stamp } from "@/lib/format";
+import { cn, dayMonth, isImage, shortHash, stamp } from "@/lib/format";
 import type { Stage, StageType } from "@/lib/types";
 import { Art, StageThumb } from "@/components/art/art";
 import { Avatar, ButtonLink, Card, Chip } from "@/components/ui/primitives";
@@ -16,24 +16,24 @@ import { StageUploadButton } from "@/components/portfolio/stage-upload";
 import { CopyHash, SealVerifier, type SealEntry, type SealSample } from "@/components/portfolio/seal-verifier";
 import { STAGE_HINT } from "@/components/portfolio/options";
 
-export async function generateMetadata(props: PageProps<"/portfolio/[id]">): Promise<Metadata> {
-  const { id } = await props.params;
-  const project = readDB().projects.find((p) => p.id === id);
-  return { title: project ? `${project.title} · Jarayon kartasi` : "Karta topilmadi" };
-}
-
 const num = (t: StageType) => String(STAGE_ORDER.indexOf(t) + 1).padStart(2, "0");
 const seedText = (s: Stage) => `andoza:${s.id}`;
-const isSeedSeal = (s: Stage) => !s.fileUrl && crypto.createHash("sha256").update(seedText(s)).digest("hex") === s.sha256;
+const isSeedSeal = (s: Stage) => !s.fileUrl && sha256Sync(new TextEncoder().encode(seedText(s))) === s.sha256;
+/** Uploaded images are kept as a downscaled JPEG preview; other files as the original bytes. */
+const isPreview = (s: Stage) => isImage(s.fileType, s.fileName) && !/svg/i.test(s.fileType ?? "") && !/\.svg$/i.test(s.fileName ?? "");
+const hasOriginal = (s: Stage) => Boolean(s.fileUrl) && !isPreview(s);
+function downloadName(s: Stage): string {
+  const name = s.fileName ?? `${s.type}`;
+  return isPreview(s) && !/\.jpe?g$/i.test(name) ? `${name.replace(/\.[^.]+$/, "")}-nusxa.jpg` : name;
+}
 
-export default async function ProcessCardPage(props: PageProps<"/portfolio/[id]">) {
-  const { id } = await props.params;
-  const viewer = await requireUser();
-  const db = readDB();
-  const project = db.projects.find((p) => p.id === id);
-  if (!project) notFound();
-  const d = getDesigner(project.designerId, db);
-  if (!d) notFound();
+export function ProcessCardView() {
+  const sp = useSearchParams();
+  const viewer = useUser();
+  const db = useDB();
+  const project = db.projects.find((p) => p.id === (sp.get("id") ?? ""));
+  const d = project ? getDesigner(project.designerId, db) : undefined;
+  if (!project || !d) return <ProjectMissing />;
 
   const isOwner = viewer.id === project.designerId;
   const isCompany = viewer.role === "company";
@@ -47,8 +47,8 @@ export default async function ProcessCardPage(props: PageProps<"/portfolio/[id]"
   const missing = STAGE_ORDER.filter((t) => !byType.has(t));
 
   const seals: SealEntry[] = stages.map((s) => ({ label: STAGE_LABEL[s.type], num: num(s.type), sha256: s.sha256, when: stamp(s.createdAt) }));
-  // A known original for the "try it" buttons: the newest uploaded file, else a seeded seal.
-  const sampleStage = [...stages].reverse().find((s) => s.fileUrl) ?? [...stages].reverse().find(isSeedSeal);
+  // A known original for the "try it" buttons: the newest file kept byte-for-byte, else a seeded seal.
+  const sampleStage = [...stages].reverse().find(hasOriginal) ?? [...stages].reverse().find(isSeedSeal);
   const sample: SealSample | undefined = sampleStage
     ? {
         label: STAGE_LABEL[sampleStage.type],
@@ -58,12 +58,13 @@ export default async function ProcessCardPage(props: PageProps<"/portfolio/[id]"
 
   return (
     <div className="rise">
+      <title>{`${project.title} · Jarayon kartasi · ANDOZA`}</title>
       <nav aria-label="Yo‘l" className="mb-5 flex min-w-0 items-center gap-2 text-[13px] text-muted">
         <Link href="/designers" className="hover:text-ink">
           Dizaynerlar
         </Link>
         <span aria-hidden>/</span>
-        <Link href={`/designers/${d.user.slug}`} className="min-w-0 truncate hover:text-ink">
+        <Link href={`/designers/view?slug=${d.user.slug}`} className="min-w-0 truncate hover:text-ink">
           {d.user.name}
         </Link>
         <span aria-hidden>/</span>
@@ -117,7 +118,7 @@ export default async function ProcessCardPage(props: PageProps<"/portfolio/[id]"
 
           <div className="mt-auto pt-7">
             <Link
-              href={`/designers/${d.user.slug}`}
+              href={`/designers/view?slug=${d.user.slug}`}
               className="flex items-center gap-3 rounded-2xl border border-rule bg-sheet p-3 pr-4 transition hover:border-ink/30"
             >
               <Avatar name={d.user.name} hue={d.user.hue} size={44} />
@@ -132,7 +133,7 @@ export default async function ProcessCardPage(props: PageProps<"/portfolio/[id]"
               </span>
             </Link>
             {isCompany && (
-              <ButtonLink href={`/designers/${d.user.slug}`} className="mt-3 w-full sm:w-auto">
+              <ButtonLink href={`/designers/view?slug=${d.user.slug}`} className="mt-3 w-full sm:w-auto">
                 Shu dizaynerga buyurtma berish
               </ButtonLink>
             )}
@@ -290,9 +291,16 @@ export default async function ProcessCardPage(props: PageProps<"/portfolio/[id]"
                       </div>
                       <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-2 text-[13px]">
                         {s.fileUrl ? (
-                          <a href={s.fileUrl} target="_blank" rel="noopener" className="font-semibold text-accent hover:underline">
-                            Faylni ochish ↗
+                          <a
+                            href={s.fileUrl}
+                            download={downloadName(s)}
+                            title={isPreview(s) ? "Brauzerda kichraytirilgan nusxa. Muhr asl fayldan olingan." : undefined}
+                            className="font-semibold text-accent hover:underline"
+                          >
+                            {isPreview(s) ? "Ko‘rish nusxasi ↓" : "Faylni yuklab olish ↓"}
                           </a>
+                        ) : s.fileName ? (
+                          <span className="text-muted">Fayl katta — brauzerda faqat muhri saqlangan</span>
                         ) : (
                           <span className="text-muted">Demo bosqich · fayl namunasi</span>
                         )}
@@ -350,6 +358,24 @@ export default async function ProcessCardPage(props: PageProps<"/portfolio/[id]"
           </div>
         ))}
       </section>
+    </div>
+  );
+}
+
+/** Unknown id (was not-found.tsx in the server build). */
+function ProjectMissing() {
+  return (
+    <div className="rise mx-auto grid max-w-xl justify-items-center gap-5 py-10 text-center">
+      <title>Karta topilmadi · ANDOZA</title>
+      <div className="grid w-full max-w-sm grid-cols-3 gap-2">
+        <StageThumb type="sketch" className="aspect-[3/4]" />
+        <div className="pattern-paper aspect-[3/4] rounded-xl border-[1.5px] border-dashed border-rule" />
+        <div className="pattern-paper aspect-[3/4] rounded-xl border-[1.5px] border-dashed border-rule" />
+      </div>
+      <p className="label text-accent!">404 · Jarayon kartasi</p>
+      <h1 className="display text-[38px] leading-tight">Bu karta topilmadi</h1>
+      <p className="max-w-sm text-[15px] text-muted">Loyiha o‘chirilgan yoki havola noto‘g‘ri. Dizaynerlar profilidan boshqa kartalarni ko‘ring.</p>
+      <ButtonLink href="/designers">Dizaynerlar katalogi</ButtonLink>
     </div>
   );
 }

@@ -1,23 +1,19 @@
-import type { Metadata } from "next";
+"use client";
+
 import Link from "next/link";
-import { notFound } from "next/navigation";
-import { readDB } from "@/lib/db";
-import { requireUser } from "@/lib/session";
+import { useSearchParams } from "next/navigation";
+import { useDB } from "@/lib/db";
+import { useUser } from "@/lib/session";
 import { getDesigner } from "@/lib/queries";
 import { LICENSE_LABEL, PRODUCT_TYPE_LABEL, SKILL_LABEL } from "@/lib/labels";
-import { dateUz, som, somShort, stamp, timeAgo } from "@/lib/format";
+import { dateUz, shortHash, som, somShort, stamp, timeAgo } from "@/lib/format";
 import type { ArtVariant, Product, ProductType, StageType } from "@/lib/types";
 import { Art, StageThumb } from "@/components/art/art";
 import { Avatar, Chip } from "@/components/ui/primitives";
+import { NotFoundView } from "@/components/ui/page-states";
 import { ProductVisual } from "@/components/shop/product-visual";
 import { PreorderMeter, ProductCard, fromPrice, licensesOf, ratingText } from "@/components/shop/product-card";
 import { BuyBox } from "@/components/shop/buy-box";
-
-export async function generateMetadata(props: PageProps<"/shop/[id]">): Promise<Metadata> {
-  const { id } = await props.params;
-  const p = readDB().products.find((x) => x.id === id);
-  return { title: p ? p.title : "Mahsulot" };
-}
 
 type Detail = { stage?: StageType; art?: ArtVariant; label: string; sub: string };
 const DETAILS: Record<ProductType, [Detail, Detail]> = {
@@ -43,12 +39,12 @@ const DETAILS: Record<ProductType, [Detail, Detail]> = {
   ],
 };
 
-export default async function ProductPage(props: PageProps<"/shop/[id]">) {
-  const user = await requireUser();
-  const { id } = await props.params;
-  const db = readDB();
+export function ProductView() {
+  const user = useUser();
+  const id = useSearchParams().get("id") ?? "";
+  const db = useDB();
   const p = db.products.find((x) => x.id === id);
-  if (!p) notFound();
+  if (!p) return <NotFoundView title="Mahsulot topilmadi" text="Havola eskirgan yoki mahsulot do‘kondan olingan." href="/shop" cta="Do‘konga" />;
 
   const designer = getDesigner(p.designerId, db);
   const author = designer?.user ?? db.users.find((u) => u.id === p.designerId);
@@ -71,10 +67,10 @@ export default async function ProductPage(props: PageProps<"/shop/[id]">) {
     .filter((x) => live(x) && x.designerId !== p.designerId && x.type === p.type)
     .concat(db.products.filter((x) => live(x) && x.designerId !== p.designerId && x.type !== p.type).sort((a, b) => b.sales - a.sales))
     .slice(0, 3);
-  const sealHash = p.sha256 ?? p.fileUrl?.split("/").pop()?.split(".")[0];
 
   return (
     <div className="rise">
+      <title>{`${p.title} · ANDOZA`}</title>
       <nav aria-label="Yo‘l" className="mb-5 flex min-w-0 items-center gap-2 font-mono text-[11.5px] uppercase tracking-[0.06em] text-muted">
         <Link href="/shop" className="hover:text-ink">
           Do‘kon
@@ -134,7 +130,7 @@ export default async function ProductPage(props: PageProps<"/shop/[id]">) {
           </div>
 
           {author && (
-            <Link href={`/designers/${author.slug}`} className="lift flex items-center gap-3 rounded-2xl border border-rule bg-sheet p-3.5">
+            <Link href={`/designers/view?slug=${author.slug}`} className="lift flex items-center gap-3 rounded-2xl border border-rule bg-sheet p-3.5">
               <Avatar name={author.name} hue={author.hue} size={46} />
               <span className="min-w-0 flex-1">
                 <span className="label block">Muallif</span>
@@ -226,6 +222,7 @@ export default async function ProductPage(props: PageProps<"/shop/[id]">) {
                   preorder={Boolean(p.preorder)}
                   fileUrl={p.fileUrl}
                   fileName={p.fileName}
+                  sha256={p.sha256}
                   designerName={author?.name ?? "Dizayner"}
                   buyerName={user.name}
                 />
@@ -245,7 +242,7 @@ export default async function ProductPage(props: PageProps<"/shop/[id]">) {
             </span>
             <span className="font-mono">{stamp(p.createdAt)}</span>
             <span className="truncate">{author?.name}</span>
-            {sealHash && <span className="font-mono">SHA-256 {sealHash.slice(0, 8)}…</span>}
+            {p.sha256 && <span className="font-mono">SHA-256 {shortHash(p.sha256)}</span>}
           </div>
         </section>
       </div>
@@ -257,7 +254,7 @@ export default async function ProductPage(props: PageProps<"/shop/[id]">) {
               {author?.name.split(" ")[0]}dan <em className="font-normal">yana</em>
             </h2>
             {author && (
-              <Link href={`/designers/${author.slug}`} className="text-[13.5px] font-semibold text-accent">
+              <Link href={`/designers/view?slug=${author.slug}`} className="text-[13.5px] font-semibold text-accent">
                 Profil →
               </Link>
             )}

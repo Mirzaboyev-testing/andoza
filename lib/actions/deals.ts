@@ -1,6 +1,3 @@
-"use server";
-
-import { revalidatePath } from "next/cache";
 import { mutate, newId, nowIso, readDB } from "@/lib/db";
 import { getCurrentUser } from "@/lib/session";
 import { saveUpload, type SavedFile } from "@/lib/uploads";
@@ -10,8 +7,9 @@ import type { ActionResult, DB, Notification, User } from "@/lib/types";
 import { plainName, splitTotal } from "@/components/deal/plan";
 
 // Kelishuv: proposals → contract with escrow → milestones → review.
-// Every action re-checks the role and the party on the server, inside mutate(),
-// so a stale page or a hand-made request can never move money it should not.
+// Static build: these are plain async functions over the browser store.
+// Every action still re-checks the role and the party inside mutate(),
+// so a stale page or a second tab can never move money it should not.
 
 class DealError extends Error {}
 
@@ -52,11 +50,6 @@ function run<T>(fn: (db: DB) => T): T | ActionResult {
   }
 }
 
-function revalidateDeal(paths: string[]): void {
-  for (const p of paths) revalidatePath(p);
-  revalidatePath("/", "layout");
-}
-
 /* ------------------------------------------------------------------ */
 /* Designer → proposal                                                 */
 /* ------------------------------------------------------------------ */
@@ -94,12 +87,11 @@ export async function sendProposal(_prev: ActionResult | null, fd: FormData): Pr
       status: "pending",
       createdAt: nowIso(),
     });
-    notify(db, brief.companyId, `${user.name} «${brief.title}» briefiga taklif yubordi: ${som(price)}, ${days} kun`, `/briefs/${brief.id}`);
+    notify(db, brief.companyId, `${user.name} «${brief.title}» briefiga taklif yubordi: ${som(price)}, ${days} kun`, `/briefs/view?id=${brief.id}`);
     return brief.id;
   });
   if (typeof r !== "string") return r;
 
-  revalidateDeal([`/briefs/${r}`, "/briefs", "/dashboard"]);
   return { ok: true, message: "Taklif yuborildi. Buyurtmachi javobini bildirishnomada ko‘rasiz" };
 }
 
@@ -123,7 +115,7 @@ export async function acceptProposal(_prev: ActionResult | null, fd: FormData): 
     if (db.contracts.some((c) => c.briefId === brief.id)) throw new DealError("Bu brief bo‘yicha shartnoma bor");
 
     const company = db.companies.find((c) => c.userId === user.id);
-    if (!company) throw new DealError("Kompaniya profili topilmadi");
+    if (!company) throw new DealError("Buyurtmachi profili topilmadi");
     const designer = db.users.find((u) => u.id === proposal.designerId && u.role === "designer");
     if (!designer) throw new DealError("Dizayner topilmadi");
 
@@ -182,17 +174,16 @@ export async function acceptProposal(_prev: ActionResult | null, fd: FormData): 
       db,
       designer.id,
       `${plainName(user.name)} sizni tanladi: «${brief.title}». ${som(total)} escrow’ga tushdi, NDA imzolandi`,
-      `/contracts/${contractId}`,
+      `/contracts/view?id=${contractId}`,
     );
     return { contractId, briefId: brief.id, total };
   });
   if (!("contractId" in r)) return r;
 
-  revalidateDeal([`/briefs/${r.briefId}`, "/briefs", "/contracts", `/contracts/${r.contractId}`, "/dashboard"]);
   return {
     ok: true,
     message: `Shartnoma tuzildi. ${som(r.total)} escrow’da`,
-    redirectTo: `/contracts/${r.contractId}`,
+    redirectTo: `/contracts/view?id=${r.contractId}`,
   };
 }
 
@@ -216,7 +207,7 @@ export async function inviteDesigner(_prev: ActionResult | null, fd: FormData): 
     if (db.proposals.some((p) => p.briefId === brief.id && p.designerId === designer.id))
       throw new DealError(`${designer.name} allaqachon taklif yuborgan`);
 
-    const href = `/briefs/${brief.id}`;
+    const href = `/briefs/view?id=${brief.id}`;
     const already = db.notifications.some((n) => n.userId === designer.id && n.href === href && n.text.includes("briefiga taklif qildi"));
     if (already) return { name: designer.name, again: true };
 
@@ -225,7 +216,6 @@ export async function inviteDesigner(_prev: ActionResult | null, fd: FormData): 
   });
   if (!("name" in r)) return r;
 
-  revalidateDeal([`/briefs/${briefId}`]);
   return { ok: true, message: r.again ? `${r.name} allaqachon taklif qilingan` : `${r.name}ga taklif yuborildi` };
 }
 
@@ -271,25 +261,25 @@ export async function submitMilestone(_prev: ActionResult | null, fd: FormData):
     if (earlierOpen) throw new DealError("Avval oldingi bosqich qabul qilinishi kerak");
 
     m.status = "submitted";
-    m.fileUrl = upload.url;
+    m.fileUrl = upload.url || undefined; // "" = too large to keep in the browser; name + seal remain
     m.fileName = upload.name;
     m.sha256 = upload.sha256;
     m.note = note || undefined;
     m.submittedAt = nowIso();
     m.paidAt = undefined;
+    m.changeNote = undefined;
 
     const brief = db.briefs.find((b) => b.id === contract.briefId);
     notify(
       db,
       contract.companyId,
       `${user.name} «${m.title}» bosqichini topshirdi${brief ? ` (${brief.title})` : ""}. Tekshirib, qabul qiling`,
-      `/contracts/${contract.id}`,
+      `/contracts/view?id=${contract.id}`,
     );
     return { contractId: contract.id, title: m.title };
   });
   if (!("contractId" in r)) return r;
 
-  revalidateDeal([`/contracts/${r.contractId}`, "/contracts", "/dashboard"]);
   return { ok: true, message: `«${r.title}» topshirildi va muhrlandi` };
 }
 
@@ -314,7 +304,7 @@ export async function approveMilestone(_prev: ActionResult | null, fd: FormData)
     // escrow → designer
     m.status = "paid";
     m.paidAt = nowIso();
-    notify(db, contract.designerId, `«${m.title}» bosqichi uchun ${som(m.amount)} o‘tkazildi`, `/contracts/${contract.id}`);
+    notify(db, contract.designerId, `«${m.title}» bosqichi uchun ${som(m.amount)} o‘tkazildi`, `/contracts/view?id=${contract.id}`);
 
     // Tikuv izi: today's cell gets one shade darker
     const designer = db.designers.find((d) => d.userId === contract.designerId);
@@ -347,24 +337,16 @@ export async function approveMilestone(_prev: ActionResult | null, fd: FormData)
           fresh.length
             ? `Pasportingizga yangi belgi: ${earned.join(", ")}`
             : `Shartnoma yakunlandi. ${confirmed} yana bir qabul qilingan ish bilan tasdiqlandi`,
-          designerUser ? `/designers/${designerUser.slug}` : `/contracts/${contract.id}`,
+          designerUser ? `/designers/view?slug=${designerUser.slug}` : `/contracts/view?id=${contract.id}`,
         );
       }
-      notify(db, user.id, `«${brief?.title ?? "Shartnoma"}» yakunlandi. Dizaynerga sharh qoldiring`, `/contracts/${contract.id}`);
+      notify(db, user.id, `«${brief?.title ?? "Shartnoma"}» yakunlandi. Dizaynerga sharh qoldiring`, `/contracts/view?id=${contract.id}`);
     }
 
     return { contractId: contract.id, amount: m.amount, completed, earned, briefId: contract.briefId, slug: designerUser?.slug };
   });
   if (!("contractId" in r)) return r;
 
-  revalidateDeal([
-    `/contracts/${r.contractId}`,
-    "/contracts",
-    "/dashboard",
-    `/briefs/${r.briefId}`,
-    "/briefs",
-    ...(r.slug ? [`/designers/${r.slug}`] : []),
-  ]);
   return {
     ok: true,
     message: r.completed
@@ -394,17 +376,15 @@ export async function requestChanges(_prev: ActionResult | null, fd: FormData): 
     if (contract.status !== "active") throw new DealError("Shartnoma yakunlangan");
     if (m.status !== "submitted") throw new DealError("Faqat tekshiruvdagi bosqichni qaytarish mumkin");
 
-    // Money stays in escrow. The previous file and seal remain visible; the note now holds the company's comment.
+    // Money stays in escrow. The previous file, seal and designer note remain visible; the comment goes to changeNote.
     m.status = "held";
-    m.note = note;
     m.changeNote = note;
     m.returnedAt = nowIso();
-    notify(db, contract.designerId, `«${m.title}» izoh bilan qaytarildi: ${note.length > 90 ? `${note.slice(0, 90)}…` : note}`, `/contracts/${contract.id}`);
+    notify(db, contract.designerId, `«${m.title}» izoh bilan qaytarildi: ${note.length > 90 ? `${note.slice(0, 90)}…` : note}`, `/contracts/view?id=${contract.id}`);
     return { contractId: contract.id, title: m.title };
   });
   if (!("contractId" in r)) return r;
 
-  revalidateDeal([`/contracts/${r.contractId}`, "/contracts"]);
   return { ok: true, message: `«${r.title}» izoh bilan qaytarildi. Pul escrow’da qoladi` };
 }
 
@@ -439,11 +419,10 @@ export async function leaveReview(_prev: ActionResult | null, fd: FormData): Pro
       createdAt: nowIso(),
     });
     const designerUser = db.users.find((u) => u.id === contract.designerId);
-    notify(db, contract.designerId, `${plainName(user.name)} sizga ${"★".repeat(rating)} sharh qoldirdi`, designerUser ? `/designers/${designerUser.slug}?tab=sharhlar` : `/contracts/${contract.id}`);
+    notify(db, contract.designerId, `${plainName(user.name)} sizga ${"★".repeat(rating)} sharh qoldirdi`, designerUser ? `/designers/view?slug=${designerUser.slug}&tab=sharhlar` : `/contracts/view?id=${contract.id}`);
     return { contractId: contract.id, slug: designerUser?.slug };
   });
   if (!("contractId" in r)) return r;
 
-  revalidateDeal([`/contracts/${r.contractId}`, ...(r.slug ? [`/designers/${r.slug}`] : [])]);
   return { ok: true, message: "Rahmat! Sharh dizayner profiliga qo‘shildi" };
 }

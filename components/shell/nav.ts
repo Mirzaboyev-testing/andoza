@@ -10,7 +10,7 @@ export function sidebarFor(role: Role, slug: string): { title: string; items: Na
         title: "Ish joyi",
         items: [
           { href: "/dashboard", label: "Umumiy ko‘rinish", icon: "home" },
-          { href: `/designers/${slug}`, label: "Mening portfolim", icon: "portfolio", match: `/designers/${slug}` },
+          { href: `/designers/view?slug=${slug}`, label: "Mening portfolim", icon: "portfolio", match: "/designers/view" },
           { href: "/briefs", label: "Sizga mos brieflar", icon: "brief", match: "/briefs" },
           { href: "/contracts", label: "Shartnomalar", icon: "contract" },
         ],
@@ -31,7 +31,7 @@ export function sidebarFor(role: Role, slug: string): { title: string; items: Na
       items: [
         { href: "/dashboard", label: "Umumiy ko‘rinish", icon: "home" },
         { href: "/briefs/new", label: "Yangi brief (AI)", icon: "spark", match: "/briefs/new" },
-        { href: "/briefs", label: "Mening brieflarim", icon: "brief", match: "/briefs$|/briefs/b_" },
+        { href: "/briefs", label: "Mening brieflarim", icon: "brief", match: "/briefs$|/briefs/view" },
         { href: "/contracts", label: "Shartnomalar", icon: "contract" },
       ],
     },

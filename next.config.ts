@@ -1,12 +1,17 @@
 import type { NextConfig } from "next";
 
-// ANDOZA MVP: classic dynamic rendering (no Cache Components) because every
-// app page reads the signed-in user from a cookie and the local JSON database.
+// ANDOZA — static export for GitHub Pages.
+// The whole app runs in the browser (data in localStorage), so there is no server.
+// PAGES_BASE_PATH is "/andoza" in the GitHub Actions build and empty locally.
+const basePath = process.env.PAGES_BASE_PATH ?? "";
+
 const nextConfig: NextConfig = {
+  output: "export",
+  basePath,
+  trailingSlash: true,
+  images: { unoptimized: true },
+  env: { NEXT_PUBLIC_BASE_PATH: basePath },
   cacheComponents: false,
-  experimental: {
-    serverActions: { bodySizeLimit: "12mb" },
-  },
   turbopack: {
     rules: {
       "*.css": {

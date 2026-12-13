@@ -1,6 +1,6 @@
 import type { ArtVariant, Skill, Style } from "../types";
 
-// Smart Brief (Aqlli brief) contract shared by the parser, the server actions
+// Smart Brief (Aqlli brief) contract shared by the parser, the actions
 // and the client form. Pure types: safe to import anywhere.
 
 /** Everything the company can edit before publishing. Mirrors Brief minus ids/status. */
@@ -52,7 +52,8 @@ export interface ParsedBrief {
   estimated: DraftField[];
   questions: BriefQuestion[];
   evidence: Evidence[];
-  source: "claude" | "heuristic";
+  /** always the offline parser in the static build (no server to keep an API key) */
+  source: "heuristic";
   ms: number;
 }
 

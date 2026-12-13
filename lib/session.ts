@@ -1,31 +1,85 @@
-import "server-only";
-import { cookies } from "next/headers";
-import { redirect } from "next/navigation";
-import { readDB } from "./db";
+import { createContext, useContext, useEffect, useSyncExternalStore } from "react";
+import { useRouter } from "next/navigation";
+import { readDB, useDB } from "./db";
 import type { Role, User } from "./types";
 
-// Demo session: the signed-in user id lives in an httpOnly cookie.
-// No passwords in the MVP — the login page lets judges pick a persona in one click.
+// Demo session for the static build: the signed-in user id lives in localStorage.
+// No passwords — the login page lets judges pick a persona in one click.
 
-export const SESSION_COOKIE = "andoza_uid";
+const KEY = "andoza:uid";
+const EVENT = "andoza-session";
 
+export function getSessionId(): string | null {
+  if (typeof window === "undefined") return null;
+  try {
+    return window.localStorage.getItem(KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function setSessionId(id: string | null): void {
+  try {
+    if (id) window.localStorage.setItem(KEY, id);
+    else window.localStorage.removeItem(KEY);
+  } catch {
+    /* storage blocked */
+  }
+  window.dispatchEvent(new Event(EVENT));
+}
+
+function subscribe(cb: () => void) {
+  window.addEventListener(EVENT, cb);
+  window.addEventListener("storage", cb);
+  return () => {
+    window.removeEventListener(EVENT, cb);
+    window.removeEventListener("storage", cb);
+  };
+}
+
+/** Session id; `undefined` while the page is still the static (pre-hydration) shell. */
+export function useSessionId(): string | null | undefined {
+  return useSyncExternalStore<string | null | undefined>(subscribe, getSessionId, () => undefined);
+}
+
+/** For actions (plain functions): the signed-in user or null. Kept async like the server version. */
 export async function getCurrentUser(): Promise<User | null> {
-  const jar = await cookies();
-  const id = jar.get(SESSION_COOKIE)?.value;
+  return currentUserSync();
+}
+
+export function currentUserSync(): User | null {
+  const id = getSessionId();
   if (!id) return null;
   return readDB().users.find((u) => u.id === id) ?? null;
 }
 
-/** Use in pages/layouts/actions that need a signed-in user. Redirects to /login otherwise. */
-export async function requireUser(): Promise<User> {
-  const user = await getCurrentUser();
-  if (!user) redirect("/login");
-  return user;
+/** Hook: the signed-in user (null when signed out, undefined before hydration). */
+export function useSessionUser(): User | null | undefined {
+  const id = useSessionId();
+  const db = useDB();
+  if (id === undefined) return undefined;
+  if (!id) return null;
+  return db.users.find((u) => u.id === id) ?? null;
 }
 
-/** Same as requireUser, but also checks the role. Wrong role → /dashboard. */
-export async function requireRole(role: Role): Promise<User> {
-  const user = await requireUser();
-  if (user.role !== role) redirect("/dashboard");
-  return user;
+/* ---------- inside the (app) area the user is guaranteed ---------- */
+
+export const UserContext = createContext<User | null>(null);
+
+/** The signed-in user. Only use inside app/(app) — the layout renders pages only when signed in. */
+export function useUser(): User {
+  const u = useContext(UserContext);
+  if (!u) throw new Error("useUser() must be used inside the signed-in app layout");
+  return u;
+}
+
+/** Role guard for pages: returns the user, or null (and redirects to /dashboard) for the wrong role. */
+export function useRole(role: Role): User | null {
+  const u = useUser();
+  const router = useRouter();
+  const ok = u.role === role;
+  useEffect(() => {
+    if (!ok) router.replace("/dashboard");
+  }, [ok, router]);
+  return ok ? u : null;
 }

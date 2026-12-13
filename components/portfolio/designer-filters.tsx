@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState, useTransition } from "react";
 import { cn } from "@/lib/format";
 import { Icon } from "@/components/shell/icons";
 
-// Filter bar for /designers. Server reads searchParams; this only edits the URL.
+// Filter bar for /designers. The view reads the URL (useSearchParams); this only edits it.
 
 export type FilterState = {
   q: string;

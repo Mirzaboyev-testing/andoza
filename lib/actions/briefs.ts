@@ -1,17 +1,15 @@
-"use server";
-
-import { revalidatePath } from "next/cache";
 import { mutate, newId, nowIso, readDB } from "@/lib/db";
 import { getCurrentUser } from "@/lib/session";
 import { rankDesigners } from "@/lib/match";
 import { LEVEL_LABEL, SKILL_LABEL } from "@/lib/labels";
 import type { ActionResult, Brief, DB } from "@/lib/types";
-import { parseBrief } from "@/lib/ai/parse-brief";
+import { parseBriefHeuristic } from "@/lib/ai/heuristic";
 import { sanitizeDraft, validateDraft } from "@/lib/ai/draft";
 import type { BriefDraft, MatchPreview, ParsedBrief } from "@/lib/ai/types";
 
-// Smart Brief server functions: parse a sentence, preview matching designers
-// for a draft, publish the brief.
+// Smart Brief actions (browser-only static build): parse a sentence with the
+// offline Uzbek parser, preview matching designers for a draft, publish the brief.
+// There is no server, so no AI API key can be kept secret: parsing is fully local.
 
 const MAX_TEXT = 600;
 
@@ -21,14 +19,14 @@ async function requireCompany() {
   return user;
 }
 
-/** One sentence → structured draft (Claude, or the offline Uzbek parser). */
+/** One sentence → structured draft, parsed in the browser by the offline Uzbek parser. */
 export async function parseBriefAction(text: string): Promise<ParsedBrief> {
   await requireCompany();
   const clean = String(text ?? "").replace(/\s+/g, " ").trim().slice(0, MAX_TEXT);
   if (clean.length < 3) {
     return { fields: {}, filled: [], estimated: [], questions: [], evidence: [], source: "heuristic", ms: 0 };
   }
-  return parseBrief(clean);
+  return parseBriefHeuristic(clean);
 }
 
 function draftToBrief(d: BriefDraft, companyId: string): Brief {
@@ -137,7 +135,7 @@ export async function createBrief(_prev: ActionResult | null, fd: FormData): Pro
         id: newId("n"),
         userId: t.designerId,
         text: `Yangi brief sizga ${t.match.score}% mos: «${brief.title}»`,
-        href: `/briefs/${brief.id}`,
+        href: `/briefs/view?id=${brief.id}`,
         read: false,
         createdAt: nowIso(),
       });
@@ -145,12 +143,9 @@ export async function createBrief(_prev: ActionResult | null, fd: FormData): Pro
     return { id: brief.id, notified: top.length };
   });
 
-  revalidatePath("/briefs");
-  revalidatePath("/dashboard");
-  revalidatePath("/", "layout");
   return {
     ok: true,
     message: notified ? `Brief e’lon qilindi. ${notified} ta eng mos dizaynerga xabar yuborildi.` : "Brief e’lon qilindi.",
-    redirectTo: `/briefs/${id}`,
+    redirectTo: `/briefs/view?id=${id}`,
   };
 }

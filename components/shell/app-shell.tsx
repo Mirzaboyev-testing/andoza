@@ -1,5 +1,7 @@
+"use client";
+
 import Link from "next/link";
-import { readDB } from "@/lib/db";
+import { useDB } from "@/lib/db";
 import { getCompany, getDesigner } from "@/lib/queries";
 import { COMPANY_KIND_LABEL, LEVEL_LABEL } from "@/lib/labels";
 import { somShort } from "@/lib/format";
@@ -12,6 +14,11 @@ import { Icon } from "./icons";
 // App frame: top bar + left sidebar (desktop) + bottom tabs (mobile).
 // Layout idea from the FORM prototype, visual system from ANDOZA.
 
+const gutter = {
+  paddingLeft: "max(16px, env(safe-area-inset-left, 0px))",
+  paddingRight: "max(16px, env(safe-area-inset-right, 0px))",
+};
+
 export function Logo() {
   return (
     <Link href="/dashboard" className="flex items-baseline gap-1.5" aria-label="ANDOZA bosh sahifa">
@@ -21,8 +28,27 @@ export function Logo() {
   );
 }
 
+/** Shown in the static HTML and while the session is read from the browser. */
+export function ShellLoading() {
+  return (
+    <div className="min-h-screen" aria-busy="true">
+      <header className="border-b border-rule bg-sheet/90">
+        <div className="mx-auto flex h-16 max-w-[1440px] items-center" style={gutter}>
+          <span className="display text-[26px] font-semibold leading-none tracking-[-0.02em]">ANDOZA</span>
+          <span className="ml-1.5 h-1.5 w-1.5 rounded-full bg-rose" aria-hidden />
+        </div>
+      </header>
+      <div className="mx-auto grid max-w-[1440px] gap-4 pt-10" style={gutter}>
+        <span className="h-3 w-40 animate-pulse rounded-full bg-rule" />
+        <span className="h-10 w-80 max-w-full animate-pulse rounded-xl bg-rule/70" />
+        <span className="mt-4 h-48 w-full animate-pulse rounded-3xl bg-rule/50" />
+      </div>
+    </div>
+  );
+}
+
 export function AppShell({ user, children }: { user: User; children: React.ReactNode }) {
-  const db = readDB();
+  const db = useDB();
   const notifications = db.notifications
     .filter((n) => n.userId === user.id)
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
@@ -33,24 +59,14 @@ export function AppShell({ user, children }: { user: User; children: React.React
     : company
       ? `${COMPANY_KIND_LABEL[company.profile.kind]} · balans ${somShort(company.profile.balance)}`
       : user.city;
-  const profileHref = user.role === "designer" ? `/designers/${user.slug}` : "/briefs";
+  const profileHref = user.role === "designer" ? `/designers/view?slug=${user.slug}` : "/briefs";
 
   return (
     <div className="min-h-screen">
       <IkatDefs />
-      <div
-        aria-hidden
-        className="fixed inset-x-0 top-0 z-50 bg-sheet"
-        style={{ height: "env(safe-area-inset-top, 0px)" }}
-      />
-      <header
-        className="sticky z-40 border-b border-rule bg-sheet/90 backdrop-blur"
-        style={{ top: "env(safe-area-inset-top, 0px)" }}
-      >
-        <div
-          className="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-4"
-          style={{ paddingLeft: "max(16px, env(safe-area-inset-left, 0px))", paddingRight: "max(16px, env(safe-area-inset-right, 0px))" }}
-        >
+      <div aria-hidden className="fixed inset-x-0 top-0 z-50 bg-sheet" style={{ height: "env(safe-area-inset-top, 0px)" }} />
+      <header className="sticky z-40 border-b border-rule bg-sheet/90 backdrop-blur" style={{ top: "env(safe-area-inset-top, 0px)" }}>
+        <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-4" style={gutter}>
           <div className="flex items-center gap-8">
             <Logo />
             <TopNav items={TOP_NAV} />
@@ -71,10 +87,7 @@ export function AppShell({ user, children }: { user: User; children: React.React
         </div>
       </header>
 
-      <div
-        className="mx-auto grid max-w-[1440px] gap-8 lg:grid-cols-[240px_minmax(0,1fr)]"
-        style={{ paddingLeft: "max(16px, env(safe-area-inset-left, 0px))", paddingRight: "max(16px, env(safe-area-inset-right, 0px))" }}
-      >
+      <div className="mx-auto grid max-w-[1440px] gap-8 lg:grid-cols-[240px_minmax(0,1fr)]" style={gutter}>
         <aside className="sticky top-20 hidden h-[calc(100vh-6rem)] flex-col gap-6 py-6 lg:flex">
           <SideNav groups={sidebarFor(user.role, user.slug)} />
           <div className="mt-auto overflow-hidden rounded-2xl bg-ink p-4 text-sheet">

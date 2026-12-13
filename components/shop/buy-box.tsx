@@ -3,7 +3,7 @@
 import { useState } from "react";
 import type { License } from "@/lib/types";
 import { LICENSE_LABEL, LICENSE_RULE } from "@/lib/labels";
-import { cn, som, stamp } from "@/lib/format";
+import { cn, shortHash, som, stamp } from "@/lib/format";
 import { buyProduct } from "@/lib/actions/shop";
 import { ActionForm, SubmitButton } from "@/components/ui/action-form";
 
@@ -20,6 +20,7 @@ export function BuyBox({
   preorder,
   fileUrl,
   fileName,
+  sha256,
   designerName,
   buyerName,
 }: {
@@ -29,6 +30,7 @@ export function BuyBox({
   preorder: boolean;
   fileUrl?: string;
   fileName?: string;
+  sha256?: string;
   designerName: string;
   buyerName: string;
 }) {
@@ -79,9 +81,16 @@ export function BuyBox({
             </a>
           ) : (
             <p className="mt-4 rounded-xl border border-rule bg-sheet px-3 py-2 text-[12.5px] text-muted">
-              {preorder
-                ? "Partiya to‘lgach tikuv boshlanadi, yetkazib berish haqida xabar keladi."
-                : "Bu demo mahsulotga fayl biriktirilmagan. Fayli bor mahsulotlarda shu yerda «Yuklab olish» chiqadi."}
+              {fileName ? (
+                <>
+                  <span className="font-mono text-ink">{fileName}</span> muhrlangan
+                  {sha256 ? ` (SHA-256 ${shortHash(sha256)})` : ""}, lekin brauzer demo nusxasiga sig‘madi. Asl faylni muallif yuboradi.
+                </>
+              ) : preorder ? (
+                "Partiya to‘lgach tikuv boshlanadi, yetkazib berish haqida xabar keladi."
+              ) : (
+                "Bu demo mahsulotga fayl biriktirilmagan. Fayli bor mahsulotlarda shu yerda «Yuklab olish» chiqadi."
+              )}
             </p>
           )}
           <p className="mt-3 text-[12px] text-muted">
