@@ -1,0 +1,276 @@
+"use client";
+
+import { useState } from "react";
+import { ActionForm, SubmitButton } from "@/components/ui/action-form";
+import { Modal, useCloseModal } from "@/components/ui/modal";
+import { Avatar, Button, Field, Ring, inputClass } from "@/components/ui/primitives";
+import { acceptProposal, requestChanges, submitMilestone } from "@/lib/actions/deals";
+import { cn, som } from "@/lib/format";
+import { splitTotal } from "./plan";
+import { PlanTape } from "./visuals";
+
+// Client-side modals of the deal flow. Every action re-validates on the server.
+
+/* ---------------- Tanlash: choose a proposal, fund escrow ---------------- */
+
+export function ChooseProposalModal(props: {
+  proposalId: string;
+  designerName: string;
+  designerHue: number;
+  designerMeta: string;
+  score: number;
+  price: number;
+  days: number;
+  balance: number;
+  others: number;
+}) {
+  const first = props.designerName.split(" ")[0];
+  return (
+    <Modal
+      title="Dizaynerni tanlash"
+      description="Tasdiqlasangiz, shartnoma tuziladi va pul bosqichlarga bo‘linib escrow’ga tushadi."
+      trigger={(open) => (
+        <Button onClick={open} size="md" className="min-w-28">
+          Tanlash
+        </Button>
+      )}
+    >
+      <ChooseBody {...props} first={first} />
+    </Modal>
+  );
+}
+
+function ChooseBody({
+  proposalId,
+  designerName,
+  designerHue,
+  designerMeta,
+  score,
+  price,
+  days,
+  balance,
+  others,
+  first,
+}: Parameters<typeof ChooseProposalModal>[0] & { first: string }) {
+  const close = useCloseModal();
+  const plan = splitTotal(price);
+  const after = balance - price;
+  const short = after < 0;
+
+  return (
+    <ActionForm action={acceptProposal} onSuccess={close} className="grid gap-5">
+      <input type="hidden" name="proposalId" value={proposalId} />
+
+      <div className="flex items-center gap-3">
+        <Avatar name={designerName} hue={designerHue} size={46} />
+        <div className="min-w-0 flex-1">
+          <p className="display truncate text-[21px] leading-tight">{designerName}</p>
+          <p className="truncate text-[12.5px] text-muted">
+            {designerMeta} · {days} kun
+          </p>
+        </div>
+        <Ring value={score} size="sm" />
+      </div>
+
+      <div className="pattern-paper rounded-2xl border border-rule p-4">
+        <p className="label">Shartnoma summasi</p>
+        <p className="display mt-1.5 text-[36px] leading-none [font-variant-numeric:lining-nums_tabular-nums] sm:text-[42px]">
+          {som(price).replace(" so‘m", "")} <span className="font-sans text-[15px] font-medium text-muted">so‘m</span>
+        </p>
+        <div className="mt-4">
+          <PlanTape items={plan.map((m) => ({ id: `p${m.order}`, title: m.title, pct: m.pct, status: "held" as const }))} />
+        </div>
+        <ol className="mt-3 grid gap-1.5">
+          {plan.map((m) => (
+            <li key={m.order} className="flex items-baseline gap-2 text-[13.5px]">
+              <span className="font-mono text-[11px] text-muted">0{m.order}</span>
+              <span className="min-w-0 truncate font-medium">{m.title}</span>
+              <span aria-hidden className="seam mx-1 min-w-4 flex-1 translate-y-[-3px]" />
+              <span className="font-mono text-[12px] text-muted">{m.pct}%</span>
+              <b className="flex-none text-right font-mono text-[12.5px] font-semibold [font-variant-numeric:tabular-nums]">{som(m.amount).replace(" so‘m", "")}</b>
+            </li>
+          ))}
+        </ol>
+      </div>
+
+      <ul className="grid gap-2 text-[13.5px]">
+        <li className="flex gap-2.5">
+          <span aria-hidden className="text-ok">✓</span>
+          <span>
+            <b className="font-semibold">NDA avtomatik imzolanadi.</b> <span className="text-muted">Fayllar faqat ikki tomon o‘rtasida qoladi.</span>
+          </span>
+        </li>
+        <li className="flex gap-2.5">
+          <span aria-hidden className="text-ok">✓</span>
+          <span className="text-muted">Har bir bosqichni qabul qilganingizda o‘sha qism {first}ga o‘tadi. Qolgani escrow’da turadi.</span>
+        </li>
+        {others > 0 && (
+          <li className="flex gap-2.5">
+            <span aria-hidden className="text-muted">○</span>
+            <span className="text-muted">Qolgan {others} ta taklif muloyim xabar bilan yopiladi.</span>
+          </li>
+        )}
+      </ul>
+
+      <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 rounded-2xl border border-rule p-3.5">
+        <div className="min-w-0">
+          <p className="label">Balans hozir</p>
+          <p className="mt-1 truncate font-mono text-[13.5px] font-semibold [font-variant-numeric:tabular-nums]">{som(balance)}</p>
+        </div>
+        <span aria-hidden className="text-muted">
+          →
+        </span>
+        <div className="min-w-0 text-right">
+          <p className="label">Tasdiqlangach</p>
+          <p className={cn("mt-1 truncate font-mono text-[13.5px] font-semibold [font-variant-numeric:tabular-nums]", short ? "text-rose" : "text-ink")}>
+            {short ? "yetmaydi" : som(after)}
+          </p>
+        </div>
+      </div>
+
+      {short && (
+        <p role="alert" className="rounded-2xl bg-rose-soft px-4 py-3 text-[13.5px] text-rose">
+          Balansingiz yetarli emas: yana <b>{som(-after)}</b> kerak. Hisobni to‘ldiring yoki boshqa taklifni ko‘rib chiqing.
+        </p>
+      )}
+
+      <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+        <Button type="button" variant="ghost" onClick={close}>
+          Bekor qilish
+        </Button>
+        {short ? (
+          <Button type="button" disabled>
+            Balans yetarli emas
+          </Button>
+        ) : (
+          <SubmitButton pendingText="Shartnoma tuzilmoqda…">Tasdiqlash · escrow’ga o‘tkazish</SubmitButton>
+        )}
+      </div>
+    </ActionForm>
+  );
+}
+
+/* ---------------- Topshirish: designer delivers a milestone ---------------- */
+
+export function SubmitMilestoneModal({
+  milestoneId,
+  title,
+  amount,
+  resubmit = false,
+}: {
+  milestoneId: string;
+  title: string;
+  amount: number;
+  resubmit?: boolean;
+}) {
+  return (
+    <Modal
+      title={resubmit ? "Qayta topshirish" : "Bosqichni topshirish"}
+      description={`«${title}» · qabul qilinsa ${som(amount)} sizga o‘tadi`}
+      trigger={(open) => (
+        <Button onClick={open} variant="solid">
+          {resubmit ? "↺ Qayta topshirish" : "Topshirish"}
+        </Button>
+      )}
+    >
+      <SubmitBody milestoneId={milestoneId} />
+    </Modal>
+  );
+}
+
+function SubmitBody({ milestoneId }: { milestoneId: string }) {
+  const close = useCloseModal();
+  const [file, setFile] = useState<{ name: string; size: number } | null>(null);
+  const fileId = `file-${milestoneId}`;
+  const noteId = `note-${milestoneId}`;
+
+  return (
+    <ActionForm action={submitMilestone} onSuccess={close} className="grid gap-4">
+      <input type="hidden" name="milestoneId" value={milestoneId} />
+      <div className="grid gap-1.5">
+        <span className="label">Fayl</span>
+        <label
+          htmlFor={fileId}
+          className={cn(
+            "pattern-paper grid cursor-pointer place-items-center gap-1 rounded-2xl border border-dashed px-4 py-7 text-center transition focus-within:border-accent hover:border-ink/40",
+            file ? "border-accent" : "border-rule",
+          )}
+        >
+          <input
+            id={fileId}
+            name="file"
+            type="file"
+            required
+            accept="image/*,.pdf,.dxf,.zprj,.ai,.svg,.dst,.xlsx,.zip"
+            className="sr-only"
+            onChange={(e) => {
+              const f = e.currentTarget.files?.[0];
+              setFile(f ? { name: f.name, size: f.size } : null);
+            }}
+          />
+          {file ? (
+            <>
+              <span className="max-w-full truncate font-mono text-[13px] font-semibold">{file.name}</span>
+              <span className="text-[12px] text-muted">{(file.size / 1024 / 1024).toFixed(2).replace(".", ",")} MB · boshqasini tanlash</span>
+            </>
+          ) : (
+            <>
+              <span className="display text-[19px]">Faylni tanlang</span>
+              <span className="text-[12.5px] text-muted">PNG, JPG, PDF, DXF, AI, ZPRJ · 10 MB gacha</span>
+            </>
+          )}
+        </label>
+      </div>
+      <Field label="Izoh (ixtiyoriy)">
+        <textarea id={noteId} name="note" rows={3} maxLength={800} className={inputClass} placeholder="Nima topshirilyapti, nimaga e’tibor berish kerak" />
+      </Field>
+      <p className="flex gap-2.5 rounded-2xl bg-accent-soft px-4 py-3 text-[13px] text-accent">
+        <span aria-hidden>◆</span>
+        <span>Fayl yuklanganda SHA-256 bilan muhrlanadi. Muhr va vaqt sizning mualliflik isbotingiz bo‘ladi.</span>
+      </p>
+      <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+        <Button type="button" variant="ghost" onClick={close}>
+          Bekor qilish
+        </Button>
+        <SubmitButton pendingText="Muhrlanmoqda…">Topshirish va muhrlash</SubmitButton>
+      </div>
+    </ActionForm>
+  );
+}
+
+/* ---------------- Izoh bilan qaytarish: company sends a milestone back ---------------- */
+
+export function RequestChangesModal({ milestoneId, title }: { milestoneId: string; title: string }) {
+  return (
+    <Modal
+      title="Izoh bilan qaytarish"
+      description={`«${title}» dizaynerga qaytadi. Pul escrow’da qoladi.`}
+      trigger={(open) => (
+        <Button onClick={open} variant="ghost">
+          Izoh bilan qaytarish
+        </Button>
+      )}
+    >
+      <ChangesBody milestoneId={milestoneId} />
+    </Modal>
+  );
+}
+
+function ChangesBody({ milestoneId }: { milestoneId: string }) {
+  const close = useCloseModal();
+  const id = `changes-${milestoneId}`;
+  return (
+    <ActionForm action={requestChanges} onSuccess={close} className="grid gap-4">
+      <input type="hidden" name="milestoneId" value={milestoneId} />
+      <Field label="Nimani o‘zgartirish kerak" hint="Aniq yozing: o‘lcham, detal, fayl formati.">
+        <textarea id={id} name="note" rows={4} required minLength={5} maxLength={800} className={inputClass} placeholder="Masalan: yoqa balandligini 1 sm ga kamaytiring, XL o‘lchamini qayta tekshiring" />
+      </Field>
+      <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+        <Button type="button" variant="ghost" onClick={close}>
+          Bekor qilish
+        </Button>
+        <SubmitButton pendingText="Yuborilmoqda…">Qaytarish</SubmitButton>
+      </div>
+    </ActionForm>
+  );
+}

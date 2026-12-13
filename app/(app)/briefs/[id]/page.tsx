@@ -1,0 +1,164 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { readDB } from "@/lib/db";
+import { requireUser } from "@/lib/session";
+import { getCompany, getDesigner, type DesignerView } from "@/lib/queries";
+import { matchScore, rankDesigners } from "@/lib/match";
+import { SectionHead } from "@/components/ui/primitives";
+import {
+  BriefFacts,
+  BriefHero,
+  BriefScope,
+  MatchCard,
+  MyProposal,
+  OwnerSummary,
+  ProposalForm,
+  ProposalRanking,
+  Recommendations,
+  VisitorNote,
+  type RankedProposal,
+} from "@/components/deal/brief-parts";
+
+export async function generateMetadata(props: PageProps<"/briefs/[id]">): Promise<Metadata> {
+  const { id } = await props.params;
+  const brief = readDB().briefs.find((b) => b.id === id);
+  return { title: brief?.title ?? "Brief" };
+}
+
+export default async function BriefPage(props: PageProps<"/briefs/[id]">) {
+  const { id } = await props.params;
+  const user = await requireUser();
+  const db = readDB();
+  const brief = db.briefs.find((b) => b.id === id);
+  if (!brief) notFound();
+
+  const company = getCompany(brief.companyId, db);
+  const proposals = db.proposals.filter((p) => p.briefId === brief.id);
+  const contract = db.contracts.find((c) => c.briefId === brief.id);
+
+  const back = (
+    <Link href="/briefs" className="label mb-4 inline-flex items-center gap-1.5 hover:text-ink">
+      ← Brieflar
+    </Link>
+  );
+
+  /* ---------------- designer ---------------- */
+  if (user.role === "designer") {
+    const me = getDesigner(user.id, db);
+    if (!me) notFound();
+    const match = matchScore(brief, me.profile, db);
+    const mine = proposals.find((p) => p.designerId === user.id);
+    const myContract = mine && contract?.proposalId === mine.id ? contract.id : undefined;
+
+    return (
+      <div>
+        {back}
+        <BriefHero brief={brief} company={company} proposals={proposals.length} />
+        <div className="mt-6 grid gap-5 lg:grid-cols-[minmax(0,1fr)_380px] lg:grid-rows-[auto_1fr] lg:items-start">
+          <div className="lg:col-start-2 lg:row-start-1">
+            <MatchCard match={match} />
+          </div>
+          <div className="grid gap-5 lg:col-start-1 lg:row-span-2 lg:row-start-1">
+            <BriefFacts brief={brief} />
+            <BriefScope brief={brief} designer={me.profile} />
+          </div>
+          <div className="lg:col-start-2 lg:row-start-2">
+            {mine ? (
+              <MyProposal proposal={mine} contractId={myContract} />
+            ) : brief.status === "open" ? (
+              <ProposalForm brief={brief} />
+            ) : (
+              <div className="rounded-2xl border border-dashed border-rule p-5 text-[13.5px] text-muted">
+                Bu brief bo‘yicha dizayner tanlangan. Takliflar qabul qilinmaydi.{" "}
+                <Link href="/briefs" className="font-semibold text-accent underline-offset-4 hover:underline">
+                  Ochiq brieflar →
+                </Link>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  /* ---------------- owner company ---------------- */
+  if (brief.companyId === user.id) {
+    const balance = company?.profile.balance ?? 0;
+    const ranked: RankedProposal[] = proposals
+      .map((p) => {
+        const d = getDesigner(p.designerId, db);
+        return d ? { proposal: p, designer: d, match: matchScore(brief, d.profile, db) } : null;
+      })
+      .filter((x): x is RankedProposal => x !== null)
+      .sort((a, b) => {
+        const order = { accepted: 0, pending: 1, rejected: 2 } as const;
+        return order[a.proposal.status] - order[b.proposal.status] || b.match.score - a.match.score;
+      });
+
+    const proposed = new Set(proposals.map((p) => p.designerId));
+    const recs = rankDesigners(brief, db)
+      .filter((r) => !proposed.has(r.designerId))
+      .map((r) => ({ designer: getDesigner(r.designerId, db), match: r.match }))
+      .filter((x): x is { designer: DesignerView; match: typeof x.match } => Boolean(x.designer))
+      .slice(0, 3);
+    const invited = new Set(
+      db.notifications
+        .filter((n) => n.href === `/briefs/${brief.id}` && n.text.includes("briefiga taklif qildi"))
+        .map((n) => n.userId),
+    );
+    const top = ranked.find((x) => x.proposal.status === "pending");
+    const contractDesigner = contract ? db.users.find((u) => u.id === contract.designerId) : undefined;
+
+    return (
+      <div>
+        {back}
+        <BriefHero brief={brief} company={company} proposals={proposals.length} />
+        <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
+          <div className="min-w-0">
+            <SectionHead
+              className="mt-0!"
+              title="Takliflar"
+              action={<span className="label">Moslik bo‘yicha saralangan</span>}
+            />
+            <ProposalRanking brief={brief} items={ranked} balance={balance} contractId={contract?.id} />
+
+            {brief.status === "open" && (
+              <>
+                <SectionHead title="AI tavsiya qiladi" action={<span className="label">Hali taklif yubormagan</span>} />
+                <p className="-mt-1.5 mb-4 text-[14px] text-muted">Brief talablariga eng mos, lekin hali taklif yubormagan dizaynerlar. Bir bosishda taklif qiling.</p>
+                <Recommendations brief={brief} items={recs} invited={invited} />
+              </>
+            )}
+          </div>
+          <aside className="grid gap-5">
+            <OwnerSummary
+              brief={brief}
+              balance={balance}
+              proposals={proposals.length}
+              best={top ? { name: top.designer.user.name, score: top.match.score } : undefined}
+              contract={contract && contractDesigner ? { id: contract.id, designer: contractDesigner, done: contract.status === "completed" } : undefined}
+            />
+            <BriefFacts brief={brief} compact />
+            <BriefScope brief={brief} compact />
+          </aside>
+        </div>
+      </div>
+    );
+  }
+
+  /* ---------------- other companies: read-only ---------------- */
+  return (
+    <div>
+      {back}
+      <BriefHero brief={brief} company={company} proposals={proposals.length} />
+      <div className="mt-6 grid gap-5 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
+        <div className="grid gap-5">
+          <BriefFacts brief={brief} />
+          <BriefScope brief={brief} />
+        </div>
+        <VisitorNote company={company} proposals={proposals.length} />
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,332 @@
+// ANDOZA MVP — shared domain types. This file is the contract between modules.
+// Owned by the foundation. Modules add their own local types in their own files.
+
+export type Role = "designer" | "company";
+export type Level = "talaba" | "junior" | "middle" | "senior" | "art-direktor";
+export type Specialty =
+  | "fashion"
+  | "konstruktor"
+  | "texnik"
+  | "print"
+  | "3d"
+  | "stilist"
+  | "kashta"
+  | "trikotaj";
+export type Skill =
+  | "tech-pack"
+  | "andoza-dxf"
+  | "clo-3d"
+  | "grading"
+  | "illustrator"
+  | "eskiz"
+  | "print-dizayn"
+  | "trikotaj"
+  | "kashta"
+  | "stilistika"
+  | "gerber";
+export type Style =
+  | "minimalizm"
+  | "milliy"
+  | "streetwear"
+  | "klassika"
+  | "avangard"
+  | "romantik"
+  | "sport";
+
+/** Generated "photograph" visuals (CSS fabrics + SVG silhouettes). See components/art. */
+export type ArtVariant =
+  | "studio"
+  | "ikat"
+  | "ikatDress"
+  | "pleat"
+  | "weave"
+  | "paper"
+  | "silk"
+  | "knit"
+  | "look"
+  | "linen"
+  | "denim"
+  | "trio";
+
+/** The 7 stages of a Process Card (Jarayon kartasi), in order. */
+export type StageType =
+  | "moodboard"
+  | "sketch"
+  | "flat"
+  | "techpack"
+  | "pattern"
+  | "sample"
+  | "lookbook";
+
+export interface User {
+  id: string;
+  role: Role;
+  name: string;
+  slug: string;
+  city: string;
+  /** 0–360, used to tint the avatar gradient */
+  hue: number;
+  bio?: string;
+  createdAt: string;
+}
+
+export interface StyleShare {
+  style: Style;
+  pct: number;
+}
+
+export interface DesignerProfile {
+  userId: string;
+  title: string; // e.g. "Texnik dizayner · Konstruktor-modelyer"
+  specialties: Specialty[];
+  skills: Skill[];
+  /** Badges in the Skill Passport. Only granted by accepted work, a challenge or a checked certificate. */
+  verifiedSkills: Skill[];
+  styleDna: StyleShare[];
+  level: Level;
+  /** typical project price range, so‘m */
+  rateFrom: number;
+  rateTo: number;
+  available: boolean;
+  views: number;
+  /** % of milestones delivered on time */
+  onTime: number;
+  /** 26 weeks × 7 days of activity levels 0–4 ("Tikuv izi") */
+  activity: number[];
+  covers: ArtVariant[];
+}
+
+export type CompanyKind = "fabrika" | "brend" | "dokon" | "shaxsiy" | "teatr";
+
+export interface CompanyProfile {
+  userId: string;
+  kind: CompanyKind;
+  about: string;
+  /** demo wallet, so‘m. Funding a contract moves money from here into escrow. */
+  balance: number;
+}
+
+export interface Project {
+  id: string;
+  designerId: string;
+  title: string;
+  season: string; // "AW26", "SS27"
+  category: string; // "Ayollar ko‘ylagi", "Ustki kiyim"...
+  fabric?: string;
+  client?: string;
+  summary?: string;
+  cover: ArtVariant;
+  createdAt: string;
+}
+
+export interface Stage {
+  id: string;
+  projectId: string;
+  type: StageType;
+  note?: string;
+  /** uploaded file served from /api/files/<name> */
+  fileUrl?: string;
+  fileName?: string;
+  fileType?: string;
+  /** visual used when there is no uploaded image */
+  art?: ArtVariant;
+  /** Authorship seal (Mualliflik muhri): SHA-256 of the file (or of seed content) */
+  sha256: string;
+  createdAt: string;
+  approvedBy?: string; // company name that accepted it
+}
+
+export type BriefStatus = "open" | "in_progress" | "closed";
+
+export interface Brief {
+  id: string;
+  companyId: string;
+  title: string;
+  rawText?: string; // what the company typed before AI structured it
+  category: string;
+  season: string;
+  fabric: string;
+  quantity: number;
+  sizes: string[];
+  deadline: string; // ISO date
+  deliverables: string[];
+  budgetFrom: number;
+  budgetTo: number;
+  skills: Skill[];
+  styles: Style[];
+  sampleBy: "company" | "partner";
+  status: BriefStatus;
+  cover: ArtVariant;
+  aiFilled: boolean;
+  createdAt: string;
+}
+
+export type ProposalStatus = "pending" | "accepted" | "rejected";
+
+export interface Proposal {
+  id: string;
+  briefId: string;
+  designerId: string;
+  price: number;
+  days: number;
+  message: string;
+  status: ProposalStatus;
+  createdAt: string;
+}
+
+export interface Contract {
+  id: string;
+  briefId: string;
+  proposalId: string;
+  designerId: string;
+  companyId: string;
+  total: number;
+  status: "active" | "completed";
+  ndaSigned: boolean;
+  createdAt: string;
+}
+
+/** held = money sits in escrow; submitted = designer delivered, waiting for approval; paid = released */
+export type MilestoneStatus = "held" | "submitted" | "paid";
+
+export interface Milestone {
+  id: string;
+  contractId: string;
+  order: number;
+  title: string;
+  pct: number;
+  amount: number;
+  status: MilestoneStatus;
+  fileUrl?: string;
+  fileName?: string;
+  sha256?: string;
+  note?: string;
+  /** company comment when a milestone is sent back */
+  changeNote?: string;
+  returnedAt?: string;
+  submittedAt?: string;
+  paidAt?: string;
+}
+
+export interface Review {
+  id: string;
+  contractId: string;
+  designerId: string;
+  companyId: string;
+  rating: number; // 1–5
+  text: string;
+  createdAt: string;
+}
+
+export type ProductType = "andoza" | "print" | "techpack-shablon" | "kapsula" | "3d";
+export type License = "shaxsiy" | "tijorat" | "eksklyuziv";
+
+export interface Product {
+  id: string;
+  designerId: string;
+  title: string;
+  type: ProductType;
+  description: string;
+  formats: string[]; // ["PDF", "DXF"]
+  sizes?: string; // "XS–XL"
+  prices: Partial<Record<License, number>>;
+  cover: ArtVariant;
+  sales: number;
+  rating: number;
+  preorder?: { target: number; current: number; endsAt: string };
+  fileUrl?: string;
+  fileName?: string;
+  sha256?: string;
+  exclusiveSold?: boolean;
+  createdAt: string;
+}
+
+export interface Order {
+  id: string;
+  productId: string;
+  buyerId: string;
+  license: License;
+  price: number;
+  createdAt: string;
+}
+
+export type JobType = "doimiy" | "amaliyot" | "yarim-stavka" | "masofaviy";
+
+export interface Job {
+  id: string;
+  companyId: string;
+  title: string;
+  type: JobType;
+  city: string;
+  salary: string;
+  description: string;
+  skills: Skill[];
+  createdAt: string;
+}
+
+export interface Application {
+  id: string;
+  jobId: string;
+  designerId: string;
+  note?: string;
+  createdAt: string;
+}
+
+export interface Challenge {
+  id: string;
+  kind: "sinov" | "tanlov"; // skill test or open competition
+  title: string;
+  skill: Skill;
+  minutes?: number;
+  description: string;
+  companyId?: string;
+  prize?: string;
+  deadline?: string;
+}
+
+export interface ChallengeEntry {
+  id: string;
+  challengeId: string;
+  designerId: string;
+  fileUrl?: string;
+  sha256?: string;
+  createdAt: string;
+}
+
+export interface Notification {
+  id: string;
+  userId: string;
+  text: string;
+  href?: string;
+  read: boolean;
+  createdAt: string;
+}
+
+export interface DB {
+  users: User[];
+  designers: DesignerProfile[];
+  companies: CompanyProfile[];
+  projects: Project[];
+  stages: Stage[];
+  briefs: Brief[];
+  proposals: Proposal[];
+  contracts: Contract[];
+  milestones: Milestone[];
+  reviews: Review[];
+  products: Product[];
+  orders: Order[];
+  jobs: Job[];
+  applications: Application[];
+  challenges: Challenge[];
+  challengeEntries: ChallengeEntry[];
+  notifications: Notification[];
+}
+
+/** Standard return shape for server actions used with <ActionForm>. */
+export interface ActionResult {
+  ok: boolean;
+  message?: string;
+  /** optional redirect performed client-side after the toast */
+  redirectTo?: string;
+  data?: unknown;
+}
