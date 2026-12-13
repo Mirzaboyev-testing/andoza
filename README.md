@@ -9,6 +9,7 @@ Fashion dizaynerlarni ularga muhtoj odamlar va kompaniyalar bilan bog‘laydigan
 </p>
 
 **Sayt:** https://mirzaboyev-testing.github.io/andoza/
+**Dev (sinov) versiyasi:** https://mirzaboyev-testing.github.io/andoza/dev/ — `dev` branch’dan, ma’lumotlari asosiy saytdan alohida.
 
 [![ANDOZA landing](docs/screenshots/landing.png)](https://mirzaboyev-testing.github.io/andoza/)
 
@@ -85,7 +86,7 @@ Statik build (`out/` papka):
 npm run build
 ```
 
-`main` branch’ga har push’da `.github/workflows/pages.yml` saytni avtomatik qayta chiqaradi.
+Ish tartibi: o‘zgarishlar avval `dev` branch’ga push qilinadi va https://mirzaboyev-testing.github.io/andoza/dev/ da tekshiriladi, tayyor bo‘lgach `main`ga qo‘shiladi. `.github/workflows/pages.yml` har push’da ikkala branch’ni yig‘ib, bitta Pages saytiga joylaydi: `main` → `/andoza/`, `dev` → `/andoza/dev/`.
 
 ## Tuzilma
 

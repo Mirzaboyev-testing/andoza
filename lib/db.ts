@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from "react";
 import type { DB } from "./types";
 import { buildSeed } from "./seed";
+import { STORAGE_NS } from "./env";
 
 // Browser database for the static (GitHub Pages) build.
 // The whole DB lives in memory and is saved to localStorage, so every visitor
@@ -10,8 +11,8 @@ import { buildSeed } from "./seed";
 //   useDB()   — React hook: re-renders the component when data changes
 // During the static build (no window) everything reads the seed data.
 
-const KEY = "andoza:db:v2";
-const OLD_KEYS = ["andoza:db:v1"];
+const KEY = `${STORAGE_NS}:db:v2`;
+const OLD_KEYS = [`${STORAGE_NS}:db:v1`];
 
 let seedCache: DB | null = null;
 function seed(): DB {

@@ -1,9 +1,12 @@
 name: GitHub Pages
 
-# Builds the static export (out/) and publishes it to GitHub Pages on every push to main.
+# One Pages site, two versions:
+#   main → https://<owner>.github.io/<repo>/
+#   dev  → https://<owner>.github.io/<repo>/dev/
+# A push to either branch rebuilds both and publishes them together.
 on:
   push:
-    branches: [main]
+    branches: [main, dev]
   workflow_dispatch:
 
 permissions:
@@ -19,20 +22,46 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - name: Checkout main
+        uses: actions/checkout@v7
+        with:
+          ref: main
+          path: main
+      - name: Checkout dev
+        uses: actions/checkout@v7
+        with:
+          ref: dev
+          path: dev
       - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
-      - run: npm ci
-      - name: Build static site
-        run: npm run build
+          cache-dependency-path: |
+            main/package-lock.json
+            dev/package-lock.json
+
+      - name: Build main
+        working-directory: main
+        run: npm ci && npm run build
         env:
           PAGES_BASE_PATH: /${{ github.event.repository.name }}
-      - run: touch out/.nojekyll
+
+      - name: Build dev
+        working-directory: dev
+        run: npm ci && npm run build
+        env:
+          PAGES_BASE_PATH: /${{ github.event.repository.name }}/dev
+
+      - name: Assemble site
+        run: |
+          mkdir -p site/dev
+          cp -r main/out/. site/
+          cp -r dev/out/. site/dev/
+          touch site/.nojekyll
+
       - uses: actions/upload-pages-artifact@v5
         with:
-          path: out
+          path: site
 
   deploy:
     needs: build

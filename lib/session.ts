@@ -2,11 +2,12 @@ import { createContext, useContext, useEffect, useSyncExternalStore } from "reac
 import { useRouter } from "next/navigation";
 import { readDB, useDB } from "./db";
 import type { Role, User } from "./types";
+import { STORAGE_NS } from "./env";
 
 // Demo session for the static build: the signed-in user id lives in localStorage.
 // No passwords — the login page lets judges pick a persona in one click.
 
-const KEY = "andoza:uid";
+const KEY = `${STORAGE_NS}:uid`;
 const EVENT = "andoza-session";
 
 export function getSessionId(): string | null {

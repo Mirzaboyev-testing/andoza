@@ -145,12 +145,11 @@ export function LoginView() {
             ) : (
               <div className="grid gap-4">
                 <h1 className="sr-only">Ro‘yxatdan o‘tish</h1>
-                <RegisterWizard initialRole={roleParam} next={next} onSignIn={() => switchMode("signin")} />
+                <RegisterWizard initialRole={roleParam} onSignIn={() => switchMode("signin")} />
               </div>
             )}
           </div>
 
-          <p className="mt-10 text-center text-[12px] text-muted">Demo rejimi: hisoblar va ma’lumotlar faqat shu brauzerda saqlanadi.</p>
         </div>
       </section>
     </div>
