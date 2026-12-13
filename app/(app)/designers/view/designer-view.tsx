@@ -23,7 +23,8 @@ import { StitchGrid, StyleDna } from "@/components/ui/data-viz";
 import { Avatar, Bar, ButtonLink, Card, Chip, Empty, Ring, Stat } from "@/components/ui/primitives";
 import { EditProfileButton, InviteButton, MessageButton, type InviteBrief } from "@/components/portfolio/profile-actions";
 import { NewProjectTile, ProjectCard } from "@/components/portfolio/seal";
-import { NEXT_LEVEL_TARGET } from "@/components/portfolio/options";
+import { NEXT_LEVEL_TARGET, defaultPackages } from "@/components/portfolio/options";
+import { ServicePackages } from "@/components/portfolio/packages";
 
 const TABS = [
   { key: "loyihalar", label: "Loyihalar" },
@@ -84,6 +85,8 @@ export function DesignerProfileView() {
         .sort((a, b) => b.score - a.score)
     : [];
   const best = inviteBriefs[0];
+  const packages = profile.packages ?? [];
+  const balance = isCompany ? (db.companies.find((c) => c.userId === viewer.id)?.balance ?? 0) : 0;
 
   // Cover mosaic: a tile links to the project that uses the same visual, if any.
   const tiles = profile.covers.slice(0, 5).map((variant) => ({ variant, project: projects.find((x) => x.p.cover === variant)?.p }));
@@ -155,6 +158,7 @@ export function DesignerProfileView() {
                     available: profile.available,
                     skills: profile.skills,
                     verifiedSkills: profile.verifiedSkills,
+                    packages: packages.length ? packages : defaultPackages(user.id, profile.rateFrom),
                   }}
                 />
                 <ButtonLink href="/portfolio/new">+ Jarayon kartasi</ButtonLink>
@@ -274,6 +278,33 @@ export function DesignerProfileView() {
         <Stat label="Muddatida" value={`${profile.onTime}%`} hint="bosqichlar o‘z vaqtida" tone={profile.onTime >= 90 ? "ok" : undefined} />
         <Stat label="Do‘kon sotuvlari" value={sales.toLocaleString("ru-RU")} hint={`${products.length} ta mahsulot`} tone="accent" />
       </div>
+
+      {/* ---------- service packages ---------- */}
+      {(packages.length > 0 || isOwner) && (
+        <section aria-labelledby="packages-title" className="mt-10">
+          <div className="mb-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-2 md:mb-8">
+            <div>
+              <p className="label text-accent!">Belgilangan narx</p>
+              <h2 id="packages-title" className="display mt-1.5 text-[26px] leading-tight">
+                Xizmat paketlari
+              </h2>
+            </div>
+            <p className="max-w-sm text-[13px] leading-snug text-muted">
+              Narx va muddat oldindan ma’lum. Pul escrow’da turadi va har bosqich qabul qilinganda dizaynerga o‘tadi.
+            </p>
+          </div>
+          {packages.length > 0 ? (
+            <ServicePackages
+              packages={packages}
+              designer={{ id: user.id, name: user.name, hue: user.hue, available: profile.available }}
+              mode={isCompany ? "customer" : isOwner ? "owner" : "visitor"}
+              balance={balance}
+            />
+          ) : (
+            <Empty title="Paketlar hali yo‘q">«Profilni tahrirlash» orqali 3 ta paketning narxi va muddatini belgilang — buyurtmachilar bir bosishda buyurtma qiladi.</Empty>
+          )}
+        </section>
+      )}
 
       {/* ---------- tabs ---------- */}
       <nav aria-label="Profil bo‘limlari" className="mt-10 flex gap-1 border-b border-rule">

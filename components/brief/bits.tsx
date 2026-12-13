@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
 import { cn } from "@/lib/format";
 import type { DraftField } from "@/lib/ai/types";
+import type { CompanyTrust } from "@/lib/queries";
+import { PROPOSAL_LIMIT } from "@/lib/rules";
 
 // Small presentational pieces for the brief module (no hooks).
 
@@ -18,6 +20,7 @@ export const FIELD_LABEL: Record<DraftField, string> = {
   skills: "Ko‘nikmalar",
   styles: "Uslub",
   sampleBy: "Namuna",
+  ipOwner: "Mualliflik",
   cover: "Muqova",
 };
 
@@ -79,5 +82,33 @@ export function StatusChip({ status, className }: { status: "open" | "in_progres
   const text = { open: "● Ochiq", in_progress: "Jarayonda", closed: "Yopilgan" } as const;
   return (
     <span className={cn("inline-flex h-7 items-center rounded-full px-2.5 text-[12.5px] font-semibold", map[status], className)}>{text[status]}</span>
+  );
+}
+
+/** Customer payment-discipline chip, from companyTrust(). */
+export function TrustChip({ trust, className }: { trust: CompanyTrust; className?: string }) {
+  const base = "inline-flex h-7 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 text-[12px] font-semibold";
+  if (trust.payOnTimePct === null)
+    return <span className={cn(base, "border border-rule font-medium text-muted", className)}>Yangi buyurtmachi</span>;
+  const good = trust.payOnTimePct >= 90;
+  return (
+    <span className={cn(base, good ? "bg-ok-soft text-ok" : "bg-warn-soft text-warn", className)} title={`${trust.paidMilestones} ta bosqich to‘langan`}>
+      {good ? "✓ " : ""}To‘lov intizomi {trust.payOnTimePct}%
+    </span>
+  );
+}
+
+/** "3 / 5 taklif" with five ticks; a brief closes for proposals at PROPOSAL_LIMIT. */
+export function ProposalMeter({ count, className }: { count: number; className?: string }) {
+  const full = count >= PROPOSAL_LIMIT;
+  return (
+    <span className={cn("inline-flex items-center gap-2 font-mono text-[11.5px]", full ? "text-rose" : "text-muted", className)}>
+      <span aria-hidden className="flex gap-[3px]">
+        {Array.from({ length: PROPOSAL_LIMIT }, (_, i) => (
+          <i key={i} className={cn("h-2.5 w-1.5 rounded-[2px]", i < count ? (full ? "bg-rose" : "bg-ink") : "bg-rule")} />
+        ))}
+      </span>
+      {full ? "Takliflar to‘ldi" : `${Math.min(count, PROPOSAL_LIMIT)} / ${PROPOSAL_LIMIT} taklif`}
+    </span>
   );
 }

@@ -3,12 +3,14 @@ import { getCurrentUser } from "@/lib/session";
 import { saveUpload, type SavedFile } from "@/lib/uploads";
 import { JOB_TYPE_LABEL, SKILL_LABEL } from "@/lib/labels";
 import { dayMonth, shortHash } from "@/lib/format";
-import type { ActionResult, JobType, Skill, User } from "@/lib/types";
+import type { ActionResult, JobType, Level, Skill, User } from "@/lib/types";
 
-// Karyera: skill tests, open competitions, vacancies.
+// Karyera: lessons, mentor reviews, skill tests, open competitions, vacancies.
 
 const JOB_TYPES = Object.keys(JOB_TYPE_LABEL) as JobType[];
 const SKILLS = Object.keys(SKILL_LABEL) as Skill[];
+/** Levels allowed to review other designers' process cards. */
+export const MENTOR_LEVELS: Level[] = ["senior", "art-direktor"];
 
 type Gate = { ok: true; user: User } | { ok: false; error: ActionResult };
 
@@ -165,4 +167,65 @@ export async function createJob(_prev: ActionResult | null, formData: FormData):
   });
 
   return { ok: true, message: "Vakansiya e’lon qilindi" };
+}
+
+/** O‘quv markazi: mark a mini-lesson as read (once per designer). */
+export async function completeLesson(_prev: ActionResult | null, formData: FormData): Promise<ActionResult> {
+  const gate = await designerOnly();
+  if (!gate.ok) return gate.error;
+  const user = gate.user;
+
+  const lessonId = String(formData.get("lessonId") ?? "");
+  return mutate((db): ActionResult => {
+    const lesson = db.lessons.find((l) => l.id === lessonId);
+    if (!lesson) return { ok: false, message: "Dars topilmadi" };
+    if (db.lessonProgress.some((p) => p.lessonId === lessonId && p.designerId === user.id)) {
+      return { ok: false, message: "Bu dars allaqachon o‘qilgan" };
+    }
+    db.lessonProgress.push({ id: newId("lp"), lessonId, designerId: user.id, completedAt: nowIso() });
+
+    const profile = db.designers.find((p) => p.userId === user.id);
+    if (profile) {
+      const last = profile.activity.length - 1;
+      if (last >= 0) profile.activity[last] = Math.min(4, (profile.activity[last] ?? 0) + 1);
+    }
+    const test = lesson.challengeId ? db.challenges.find((c) => c.id === lesson.challengeId) : undefined;
+    return { ok: true, message: test ? `Dars o‘qildi. Endi «${test.title}» sinovidan o‘ting` : "Dars o‘qildi" };
+  });
+}
+
+/** Mentor ko‘rigi: a senior / art-director answers another designer's request. */
+export async function submitMentorReview(_prev: ActionResult | null, formData: FormData): Promise<ActionResult> {
+  const gate = await designerOnly();
+  if (!gate.ok) return gate.error;
+  const user = gate.user;
+
+  const reviewId = String(formData.get("reviewId") ?? "");
+  const text = String(formData.get("text") ?? "").trim().slice(0, 2000);
+  if (text.length < 20) return { ok: false, message: "Izoh kamida 20 belgidan iborat bo‘lsin" };
+
+  return mutate((db): ActionResult => {
+    const me = db.designers.find((d) => d.userId === user.id);
+    if (!me || !MENTOR_LEVELS.includes(me.level)) return { ok: false, message: "Mentor ko‘rigini Senior va Art-direktor yozadi" };
+    const review = db.mentorReviews.find((r) => r.id === reviewId);
+    if (!review) return { ok: false, message: "So‘rov topilmadi" };
+    if (review.designerId === user.id) return { ok: false, message: "O‘z so‘rovingizga javob bera olmaysiz" };
+    if (review.status === "done") return { ok: false, message: "Bu so‘rovga allaqachon javob berilgan" };
+
+    review.status = "done";
+    review.mentorId = user.id;
+    review.text = text;
+    review.doneAt = nowIso();
+
+    const project = review.projectId ? db.projects.find((p) => p.id === review.projectId) : undefined;
+    db.notifications.push({
+      id: newId("n"),
+      userId: review.designerId,
+      text: `Mentor ko‘rigi tayyor: ${user.name} «${project?.title ?? "jarayon kartasi"}» bo‘yicha izoh yozdi`,
+      href: project ? `/portfolio/view?id=${project.id}` : "/jobs#mentor",
+      read: false,
+      createdAt: nowIso(),
+    });
+    return { ok: true, message: "Izoh yuborildi. Rahmat, ustoz!" };
+  });
 }

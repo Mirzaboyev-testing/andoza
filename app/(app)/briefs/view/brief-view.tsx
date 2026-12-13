@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useDB } from "@/lib/db";
 import { useUser } from "@/lib/session";
-import { getCompany, getDesigner, type DesignerView } from "@/lib/queries";
+import { companyTrust, getCompany, getDesigner, type DesignerView } from "@/lib/queries";
+import { PROPOSAL_LIMIT } from "@/lib/rules";
 import { matchScore, rankDesigners } from "@/lib/match";
 import { SectionHead } from "@/components/ui/primitives";
 import { NotFoundView } from "@/components/ui/page-states";
@@ -17,7 +18,10 @@ import {
   OwnerSummary,
   ProposalForm,
   ProposalRanking,
+  ProposalSlots,
+  ProposalsFull,
   Recommendations,
+  TrustCard,
   VisitorNote,
   type RankedProposal,
 } from "@/components/deal/brief-parts";
@@ -34,6 +38,8 @@ export function BriefView() {
   const company = getCompany(brief.companyId, db);
   const proposals = db.proposals.filter((p) => p.briefId === brief.id);
   const contract = db.contracts.find((c) => c.briefId === brief.id);
+  const full = proposals.length >= PROPOSAL_LIMIT;
+  const trust = company ? companyTrust(company.user.id, db) : undefined;
   const title = <title>{`${brief.title} · ANDOZA`}</title>;
 
   const back = (
@@ -63,9 +69,13 @@ export function BriefView() {
             <BriefFacts brief={brief} kind={company?.profile.kind} />
             <BriefScope brief={brief} designer={me.profile} />
           </div>
-          <div className="lg:col-start-2 lg:row-start-2">
+          <div className="grid gap-5 lg:col-start-2 lg:row-start-2">
+            {company && trust && <TrustCard company={company} trust={trust} />}
+            {brief.status === "open" && !full && <ProposalSlots count={proposals.length} />}
             {mine ? (
               <MyProposal proposal={mine} contractId={myContract} />
+            ) : brief.status === "open" && full ? (
+              <ProposalsFull />
             ) : brief.status === "open" ? (
               <ProposalForm brief={brief} />
             ) : (
@@ -117,10 +127,11 @@ export function BriefView() {
         <BriefHero brief={brief} company={company} proposals={proposals.length} />
         <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
           <div className="min-w-0">
-            <SectionHead className="mt-0!" title="Takliflar" action={<span className="label">Moslik bo‘yicha saralangan</span>} />
+            <SectionHead className="mt-0!" title="Takliflar" action={<ProposalSlots count={proposals.length} />} />
+            <p className="-mt-1.5 mb-4 text-[13px] text-muted">Moslik bo‘yicha saralangan. Har bir briefga {PROPOSAL_LIMIT} tagacha taklif qabul qilinadi.</p>
             <ProposalRanking brief={brief} items={ranked} balance={balance} contractId={contract?.id} />
 
-            {brief.status === "open" && (
+            {brief.status === "open" && !full && (
               <>
                 <SectionHead title="AI tavsiya qiladi" action={<span className="label">Hali taklif yubormagan</span>} />
                 <p className="-mt-1.5 mb-4 text-[14px] text-muted">Brief talablariga eng mos, lekin hali taklif yubormagan dizaynerlar. Bir bosishda taklif qiling.</p>
@@ -136,6 +147,7 @@ export function BriefView() {
               best={top ? { name: top.designer.user.name, score: top.match.score } : undefined}
               contract={contract && contractDesigner ? { id: contract.id, designer: contractDesigner, done: contract.status === "completed" } : undefined}
             />
+            {company && trust && <TrustCard company={company} trust={trust} own />}
             <BriefFacts brief={brief} compact kind={company?.profile.kind} />
             <BriefScope brief={brief} compact />
           </aside>
@@ -155,7 +167,10 @@ export function BriefView() {
           <BriefFacts brief={brief} kind={company?.profile.kind} />
           <BriefScope brief={brief} />
         </div>
-        <VisitorNote company={company} proposals={proposals.length} />
+        <div className="grid gap-5">
+          <VisitorNote company={company} proposals={proposals.length} />
+          {company && trust && <TrustCard company={company} trust={trust} />}
+        </div>
       </div>
     </div>
   );

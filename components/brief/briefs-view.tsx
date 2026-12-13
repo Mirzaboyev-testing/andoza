@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useDB } from "@/lib/db";
 import { useUser } from "@/lib/session";
-import { briefsOfCompany, getDesigner, openBriefs } from "@/lib/queries";
+import { briefsOfCompany, companyTrust, getDesigner, openBriefs, type CompanyTrust } from "@/lib/queries";
 import { matchScore, rankDesigners } from "@/lib/match";
 import { CATEGORIES, SKILL_LABEL } from "@/lib/labels";
 import { cn } from "@/lib/format";
@@ -51,6 +51,12 @@ function DesignerFeed({ user, db, sp, now }: { user: User; db: DB; sp: SP; now: 
       (!needle || normalizeUz(`${b.title} ${b.category} ${b.fabric} ${company?.name ?? ""} ${b.skills.map((s) => SKILL_LABEL[s]).join(" ")}`).includes(needle)),
   );
   const proposedIds = new Set(db.proposals.filter((p) => p.designerId === user.id).map((p) => p.briefId));
+  const trustCache = new Map<string, CompanyTrust>();
+  const trustOf = (companyId: string) => {
+    let t = trustCache.get(companyId);
+    if (!t) trustCache.set(companyId, (t = companyTrust(companyId, db)));
+    return t;
+  };
 
   return (
     <div className="rise">
@@ -88,6 +94,8 @@ function DesignerFeed({ user, db, sp, now }: { user: User; db: DB; sp: SP; now: 
               proposed={proposedIds.has(b.id)}
               isNew={now.getTime() - new Date(b.createdAt).getTime() < 3 * 86400000}
               now={now}
+              proposals={db.proposals.filter((p) => p.briefId === b.id).length}
+              trust={trustOf(b.companyId)}
             />
           ))}
         </div>
@@ -152,7 +160,14 @@ function CompanyBriefs({ user, db, sp }: { user: User; db: DB; sp: SP }) {
         eyebrow="Buyurtmachi"
         title="Mening brieflarim"
         description="Har bir brief uchun takliflar moslik foizi bo‘yicha saralanadi. Tanlaganingizda pul escrow’ga tushadi."
-        actions={<ButtonLink href="/briefs/new">✦ Yangi brief</ButtonLink>}
+        actions={
+          <>
+            <ButtonLink href={`/companies/view?slug=${user.slug}`} variant="ghost">
+              Ochiq profilim
+            </ButtonLink>
+            <ButtonLink href="/briefs/new">✦ Yangi brief</ButtonLink>
+          </>
+        }
       />
 
       <div className="grid grid-cols-3 gap-3">

@@ -200,10 +200,20 @@ export function Seal({ at, sha, className }: { at: string; sha: string; classNam
 }
 
 /** 1–5 stars as real radio buttons (works without JS). Checked star and every lower one fill. */
-export function StarInput({ name = "rating", defaultValue = 5, idPrefix }: { name?: string; defaultValue?: number; idPrefix: string }) {
+export function StarInput({
+  name = "rating",
+  defaultValue = 5,
+  idPrefix,
+  legend = "Baho",
+}: {
+  name?: string;
+  defaultValue?: number;
+  idPrefix: string;
+  legend?: string;
+}) {
   return (
     <fieldset>
-      <legend className="label mb-1.5">Baho</legend>
+      <legend className="label mb-1.5">{legend}</legend>
       <div className="flex flex-row-reverse justify-end gap-0.5 [&>input:checked~label]:text-warn [&>input:focus-visible+label]:outline-2 [&>input:focus-visible+label]:outline-offset-2 [&>input:focus-visible+label]:outline-accent [&>label:hover]:text-warn [&>label:hover~label]:text-warn">
         {[5, 4, 3, 2, 1].map((n) => [
           <input key={`i${n}`} type="radio" id={`${idPrefix}-${n}`} name={name} value={n} defaultChecked={n === defaultValue} className="sr-only" />,
@@ -222,7 +232,7 @@ export function StarInput({ name = "rating", defaultValue = 5, idPrefix }: { nam
 }
 
 /** "Kutilmoqda / Tekshiruvda / To‘landi / Qaytarildi" pill. */
-export function MilestoneStatus({ status, returned }: { status: Milestone["status"]; returned?: boolean }) {
+export function MilestoneStatus({ status, returned, auto }: { status: Milestone["status"]; returned?: boolean; auto?: boolean }) {
   const cls =
     status === "paid"
       ? "bg-ok-soft text-ok"
@@ -231,6 +241,6 @@ export function MilestoneStatus({ status, returned }: { status: Milestone["statu
         : returned
           ? "bg-rose-soft text-rose"
           : "border border-rule text-muted";
-  const text = status === "paid" ? "✓ To‘landi" : status === "submitted" ? "● Tekshiruvda" : returned ? "↺ Qaytarildi" : "○ Escrow’da";
+  const text = status === "paid" ? (auto ? "✓ Avtomatik to‘landi" : "✓ To‘landi") : status === "submitted" ? "● Tekshiruvda" : returned ? "↺ Qaytarildi" : "○ Escrow’da";
   return <span className={cn("inline-flex h-7 items-center whitespace-nowrap rounded-full px-2.5 text-[12.5px] font-semibold leading-none", cls)}>{text}</span>;
 }

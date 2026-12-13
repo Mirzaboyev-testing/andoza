@@ -6,7 +6,8 @@ import { Modal, useCloseModal } from "@/components/ui/modal";
 import { Avatar, Button, Field, Ring, inputClass } from "@/components/ui/primitives";
 import { acceptProposal, requestChanges, submitMilestone } from "@/lib/actions/deals";
 import { cn, som } from "@/lib/format";
-import { splitTotal } from "./plan";
+import { AUTO_RELEASE_HOURS } from "@/lib/rules";
+import { planFor, splitTotal } from "./plan";
 import { PlanTape } from "./visuals";
 
 // Client-side modals of the deal flow. Every action re-validates on the server.
@@ -23,6 +24,8 @@ export function ChooseProposalModal(props: {
   days: number;
   balance: number;
   others: number;
+  /** IP_OWNER_LABEL of the brief */
+  ipLabel: string;
 }) {
   const first = props.designerName.split(" ")[0];
   return (
@@ -50,6 +53,7 @@ function ChooseBody({
   days,
   balance,
   others,
+  ipLabel,
   first,
 }: Parameters<typeof ChooseProposalModal>[0] & { first: string }) {
   const close = useCloseModal();
@@ -80,16 +84,26 @@ function ChooseBody({
         <div className="mt-4">
           <PlanTape items={plan.map((m) => ({ id: `p${m.order}`, title: m.title, pct: m.pct, status: "held" as const }))} />
         </div>
-        <ol className="mt-3 grid gap-1.5">
-          {plan.map((m) => (
-            <li key={m.order} className="flex items-baseline gap-2 text-[13.5px]">
-              <span className="font-mono text-[11px] text-muted">0{m.order}</span>
-              <span className="min-w-0 truncate font-medium">{m.title}</span>
-              <span aria-hidden className="seam mx-1 min-w-4 flex-1 translate-y-[-3px]" />
-              <span className="font-mono text-[12px] text-muted">{m.pct}%</span>
-              <b className="flex-none text-right font-mono text-[12.5px] font-semibold [font-variant-numeric:tabular-nums]">{som(m.amount).replace(" so‘m", "")}</b>
-            </li>
-          ))}
+        <ol className="mt-3 grid gap-3">
+          {plan.map((m) => {
+            const step = planFor(m);
+            return (
+              <li key={m.order} className="grid gap-1">
+                <div className="flex items-baseline gap-2 text-[13.5px]">
+                  <span className="font-mono text-[11px] text-muted">0{m.order}</span>
+                  <span className="min-w-0 truncate font-medium">{m.title}</span>
+                  <span aria-hidden className="seam mx-1 min-w-4 flex-1 translate-y-[-3px]" />
+                  <span className="font-mono text-[12px] text-muted">{m.pct}%</span>
+                  <b className="flex-none text-right font-mono text-[12.5px] font-semibold [font-variant-numeric:tabular-nums]">{som(m.amount).replace(" so‘m", "")}</b>
+                </div>
+                {step && (
+                  <p className="pl-6 text-[12px] leading-snug text-muted">
+                    {step.checklist.join(" · ")} <span className="font-mono text-[11px]">· {step.formats.join("/")}</span>
+                  </p>
+                )}
+              </li>
+            );
+          })}
         </ol>
       </div>
 
@@ -102,7 +116,19 @@ function ChooseBody({
         </li>
         <li className="flex gap-2.5">
           <span aria-hidden className="text-ok">✓</span>
-          <span className="text-muted">Har bir bosqichni qabul qilganingizda o‘sha qism {first}ga o‘tadi. Qolgani escrow’da turadi.</span>
+          <span className="text-muted">Har bir bosqichni qabul qilganingizda o‘sha qism {first}ga o‘tadi va asl fayl ochiladi. Qolgani escrow’da turadi.</span>
+        </li>
+        <li className="flex gap-2.5">
+          <span aria-hidden className="text-ok">✓</span>
+          <span className="text-muted">
+            Topshirilgan bosqichni {AUTO_RELEASE_HOURS} soat ichida qabul qiling yoki izoh bilan qaytaring, aks holda to‘lov avtomatik o‘tadi.
+          </span>
+        </li>
+        <li className="flex gap-2.5">
+          <span aria-hidden className="text-ok">©</span>
+          <span>
+            <b className="font-semibold">Mualliflik huquqi:</b> <span className="text-muted">{ipLabel}.</span>
+          </span>
         </li>
         {others > 0 && (
           <li className="flex gap-2.5">
@@ -157,11 +183,15 @@ export function SubmitMilestoneModal({
   title,
   amount,
   resubmit = false,
+  checklist,
+  formats,
 }: {
   milestoneId: string;
   title: string;
   amount: number;
   resubmit?: boolean;
+  checklist: string[];
+  formats: string[];
 }) {
   return (
     <Modal
@@ -173,14 +203,16 @@ export function SubmitMilestoneModal({
         </Button>
       )}
     >
-      <SubmitBody milestoneId={milestoneId} />
+      <SubmitBody milestoneId={milestoneId} checklist={checklist} formats={formats} />
     </Modal>
   );
 }
 
-function SubmitBody({ milestoneId }: { milestoneId: string }) {
+function SubmitBody({ milestoneId, checklist, formats }: { milestoneId: string; checklist: string[]; formats: string[] }) {
   const close = useCloseModal();
   const [file, setFile] = useState<{ name: string; size: number } | null>(null);
+  const [ticked, setTicked] = useState<boolean[]>(() => checklist.map(() => false));
+  const allTicked = ticked.every(Boolean);
   const fileId = `file-${milestoneId}`;
   const noteId = `note-${milestoneId}`;
 
@@ -216,23 +248,58 @@ function SubmitBody({ milestoneId }: { milestoneId: string }) {
           ) : (
             <>
               <span className="display text-[19px]">Faylni tanlang</span>
-              <span className="text-[12.5px] text-muted">PNG, JPG, PDF, DXF, AI, ZPRJ · 10 MB gacha</span>
+              <span className="text-[12.5px] text-muted">
+                {formats.length ? `Kutilgan format: ${formats.join(" · ")}` : "PNG, JPG, PDF, DXF, AI, ZPRJ"} · 10 MB gacha
+              </span>
             </>
           )}
         </label>
       </div>
+      {checklist.length > 0 && (
+        <fieldset className="grid gap-2 rounded-2xl border border-rule p-3.5">
+          <legend className="label px-1">Bosqich tarkibi · hammasini belgilang</legend>
+          {checklist.map((c, i) => {
+            const id = `chk-${milestoneId}-${i}`;
+            return (
+              <label key={c} htmlFor={id} className="flex cursor-pointer items-start gap-2.5 text-[13.5px]">
+                <input
+                  id={id}
+                  type="checkbox"
+                  name="check"
+                  value={String(i)}
+                  checked={ticked[i] ?? false}
+                  onChange={(e) => {
+                    const on = e.currentTarget.checked;
+                    setTicked((xs) => xs.map((x, j) => (j === i ? on : x)));
+                  }}
+                  className="mt-0.5 h-4 w-4 flex-none accent-accent"
+                />
+                <span className={ticked[i] ? "text-ink" : "text-muted"}>{c}</span>
+              </label>
+            );
+          })}
+        </fieldset>
+      )}
       <Field label="Izoh (ixtiyoriy)">
         <textarea id={noteId} name="note" rows={3} maxLength={800} className={inputClass} placeholder="Nima topshirilyapti, nimaga e’tibor berish kerak" />
       </Field>
       <p className="flex gap-2.5 rounded-2xl bg-accent-soft px-4 py-3 text-[13px] text-accent">
         <span aria-hidden>◆</span>
-        <span>Fayl yuklanganda SHA-256 bilan muhrlanadi. Muhr va vaqt sizning mualliflik isbotingiz bo‘ladi.</span>
+        <span>
+          Fayl SHA-256 bilan muhrlanadi. Buyurtmachi to‘lovgacha uni faqat suv belgili ko‘rinishda ko‘radi; {AUTO_RELEASE_HOURS} soatda javob bo‘lmasa, pul sizga avtomatik o‘tadi.
+        </span>
       </p>
       <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
         <Button type="button" variant="ghost" onClick={close}>
           Bekor qilish
         </Button>
-        <SubmitButton pendingText="Muhrlanmoqda…">Topshirish va muhrlash</SubmitButton>
+        {allTicked ? (
+          <SubmitButton pendingText="Muhrlanmoqda…">Topshirish va muhrlash</SubmitButton>
+        ) : (
+          <Button type="button" disabled title="Avval ro‘yxatdagi barcha bandlarni belgilang">
+            Topshirish va muhrlash
+          </Button>
+        )}
       </div>
     </ActionForm>
   );

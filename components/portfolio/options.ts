@@ -1,4 +1,4 @@
-import type { ArtVariant, Level, StageType } from "@/lib/types";
+import type { ArtVariant, Level, ServicePackage, StageType } from "@/lib/types";
 
 // Shared constants for the Ko‘rsat module (portfolio, profile, process card).
 // Plain module: safe to import from server actions, server and client components.
@@ -65,3 +65,33 @@ export const MAX_UPLOAD_MB = 10;
 export function normalizeUz(s: string): string {
   return s.toLowerCase().replace(/[‘’ʻʼ'`´]/g, "'").trim();
 }
+
+/* ---------------- Xizmat paketlari ---------------- */
+
+export const PACKAGE_TIERS: ServicePackage["tier"][] = ["asosiy", "standart", "pro"];
+
+export const TIER_LABEL: Record<ServicePackage["tier"], string> = {
+  asosiy: "Asosiy",
+  standart: "Standart",
+  pro: "Pro",
+};
+
+/** Starter packages (same shape as the seed) for designers who have none yet. */
+export function defaultPackages(userId: string, rateFrom: number): ServicePackage[] {
+  const round = (n: number) => Math.max(100_000, Math.round(n / 100_000) * 100_000);
+  return [
+    { id: `${userId}_pk1`, tier: "asosiy", title: "Eskiz + texnik chizma", price: round(rateFrom * 0.25), days: 4, deliverables: ["2 ta rangli eskiz", "Old/orqa flat", "1 marta tahrir"] },
+    { id: `${userId}_pk2`, tier: "standart", title: "To‘liq tech pack", price: round(rateFrom * 0.6), days: 7, deliverables: ["Eskiz va flat", "BOM: mato va furnitura", "POM: o‘lcham jadvali", "2 marta tahrir"] },
+    { id: `${userId}_pk3`, tier: "pro", title: "Tech pack + andoza + grading", price: round(rateFrom), days: 12, deliverables: ["To‘liq tech pack", "DXF andoza", "Grading S–XL", "Namuna nazorati"] },
+  ];
+}
+
+/** Season code for a delivery date: Mar–Aug → SS, Sep–Feb → AW. */
+export function seasonFor(date: Date): string {
+  const m = date.getMonth();
+  const yy = date.getFullYear() % 100;
+  if (m >= 2 && m <= 7) return `SS${yy}`;
+  return m >= 8 ? `AW${yy}` : `AW${yy - 1}`;
+}
+
+export const DAY_MS = 86_400_000;

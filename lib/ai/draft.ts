@@ -205,6 +205,7 @@ export function emptyDraft(now: Date = new Date()): BriefDraft {
     skills: [],
     styles: [],
     sampleBy: "partner",
+    ipOwner: "buyurtmachi",
     cover: "paper",
   };
 }
@@ -235,6 +236,7 @@ export function sanitizeDraft(input: Partial<BriefDraft>, now: Date = new Date()
     skills: uniq((input.skills ?? []).filter((s): s is Skill => SKILL_KEYS.includes(s as Skill))),
     styles: uniq((input.styles ?? []).filter((s): s is Style => STYLE_KEYS.includes(s as Style))),
     sampleBy: input.sampleBy === "company" ? "company" : "partner",
+    ipOwner: input.ipOwner === "dizayner" ? "dizayner" : "buyurtmachi",
     cover: COVER_OPTIONS.includes(input.cover as ArtVariant) ? (input.cover as ArtVariant) : pickCover(category, clean(input.fabric, 60)),
   };
 }

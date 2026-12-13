@@ -9,8 +9,10 @@ import { JOB_TYPE_LABEL, LEVEL_LABEL, LEVEL_ORDER, LEVEL_RULE, SKILL_LABEL } fro
 import { cn, dateUz, daysLeft, timeAgo } from "@/lib/format";
 import type { ArtVariant, DB, Job, JobType, Skill, StageType, User } from "@/lib/types";
 import { Art, StageThumb } from "@/components/art/art";
-import { Avatar, Card, Chip, Empty, Stat } from "@/components/ui/primitives";
-import { ApplyJob, ChallengeStart, CreateJob, JoinCompetition } from "@/components/career/career-actions";
+import { LEVEL_PERKS } from "@/lib/rules";
+import { MENTOR_LEVELS } from "@/lib/actions/career";
+import { Avatar, Bar, Card, Chip, Empty, Stat } from "@/components/ui/primitives";
+import { ApplyJob, ChallengeStart, CreateJob, JoinCompetition, LessonOpen, MentorReply } from "@/components/career/career-actions";
 
 const SKILL_STAGE: Partial<Record<Skill, StageType>> = {
   "tech-pack": "techpack",
@@ -63,6 +65,15 @@ function DesignerCareer({ user, db, type }: { user: User; db: DB; type: "all" | 
   const tests = db.challenges.filter((c) => c.kind === "sinov");
   const contests = db.challenges.filter((c) => c.kind === "tanlov");
   const applied = new Set(db.applications.filter((a) => a.designerId === user.id).map((a) => a.jobId));
+  const lessons = db.lessons;
+  const read = new Map(db.lessonProgress.filter((p) => p.designerId === user.id).map((p) => [p.lessonId, p.completedAt]));
+  const readCount = lessons.filter((l) => read.has(l.id)).length;
+  const isMentor = MENTOR_LEVELS.includes(me.profile.level);
+  const byNewest = (a: { createdAt: string }, b: { createdAt: string }) => b.createdAt.localeCompare(a.createdAt);
+  const openRequests = db.mentorReviews.filter((r) => r.status === "requested" && r.designerId !== user.id).sort(byNewest);
+  const myRequests = db.mentorReviews.filter((r) => r.designerId === user.id).sort(byNewest);
+  const answered = db.mentorReviews.filter((r) => r.mentorId === user.id && r.status === "done").length;
+  const projectById = new Map(db.projects.map((p) => [p.id, p]));
   const jobs = db.jobs
     .filter((j) => type === "all" || j.type === type)
     .map((j) => ({ j, fit: j.skills.filter((s) => verified.has(s)).length }))
@@ -76,7 +87,8 @@ function DesignerCareer({ user, db, type }: { user: User; db: DB; type: "all" | 
           O‘sish, <em className="font-normal">isbot bilan</em>
         </h1>
         <p className="mt-3 text-[15px] text-muted">
-          Sinovdan o‘ting va belgi pasportingizga tushadi. Tanlovda qatnashing, vakansiyaga profil bilan ariza yuboring.
+          Qisqa darsni o‘qing, sinovdan o‘ting va belgi pasportingizga tushadi. Senior dizayner ishingizni ko‘rib beradi, vakansiyaga profil bilan
+          ariza yuborasiz.
         </p>
       </header>
 
@@ -135,6 +147,12 @@ function DesignerCareer({ user, db, type }: { user: User; db: DB; type: "all" | 
                 </span>
                 <span className={cn("display text-[21px] leading-tight", state === "next" && "text-muted")}>{LEVEL_LABEL[l]}</span>
                 <span className={cn("text-[12.5px] leading-snug", state === "now" ? "opacity-75" : "text-muted")}>{LEVEL_RULE[l]}</span>
+                <span className={cn("mt-1.5 grid gap-0.5 border-t border-dashed pt-2", state === "now" ? "border-sheet/30" : "border-rule")}>
+                  <span className={cn("font-mono text-[10px] uppercase tracking-[0.08em]", state === "now" ? "opacity-70" : state === "done" ? "text-ok" : "text-muted")}>
+                    {state === "next" ? "Ochiladi" : "✦ Sizda"}
+                  </span>
+                  <span className={cn("text-[12.5px] leading-snug", state === "next" && "text-muted")}>{LEVEL_PERKS[l]}</span>
+                </span>
                 {state === "now" && <span className="absolute inset-x-0 top-0 h-[3px] bg-rose" aria-hidden />}
               </li>
             );
@@ -142,8 +160,68 @@ function DesignerCareer({ user, db, type }: { user: User; db: DB; type: "all" | 
         </ol>
       </Card>
 
+      {/* learning centre */}
+      <Section
+        id="dars"
+        kicker="O‘quv markazi"
+        title={
+          <>
+            Mini-darslar, <em className="font-normal">5 daqiqada</em>
+          </>
+        }
+        aside={
+          <div className="grid w-44 gap-1.5">
+            <span className="flex justify-between font-mono text-[11.5px]">
+              <span>
+                <b className="font-semibold">{readCount}</b> / {lessons.length} dars
+              </span>
+              <span className="text-muted">{lessons.length ? Math.round((readCount / lessons.length) * 100) : 0}%</span>
+            </span>
+            <Bar pct={lessons.length ? (readCount / lessons.length) * 100 : 0} tone="ok" />
+          </div>
+        }
+      >
+        <p className="-mt-1 mb-5 max-w-2xl text-[14px] text-muted">
+          Fabrika so‘raydigan bilim: qisqa, o‘zbekcha, misollar bilan. Darsdan keyin sinov, sinovdan keyin pasportda belgi.
+        </p>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {lessons.map((l, i) => {
+            const doneAt = read.get(l.id);
+            const test = l.challengeId ? db.challenges.find((c) => c.id === l.challengeId) : undefined;
+            const passed = test ? verified.has(test.skill) || myEntries.has(test.id) : false;
+            return (
+              <article key={l.id} className={cn("grid content-start gap-2.5 rounded-2xl border bg-sheet p-4", doneAt ? "border-ok/40" : "border-rule")}>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-mono text-[11px] text-muted">
+                    Dars 0{i + 1} · {l.minutes} daqiqa
+                  </span>
+                  {doneAt && (
+                    <Chip tone="ok" className="h-6! text-[11.5px]!">
+                      ✓ O‘qildi
+                    </Chip>
+                  )}
+                </div>
+                <h3 className="display text-[20px] leading-tight">{l.title}</h3>
+                <p className="line-clamp-2 text-[13px] leading-relaxed text-muted">{l.summary}</p>
+                <div className="mt-1 flex flex-wrap items-center justify-between gap-2 border-t border-rule pt-3">
+                  <Chip tone={l.skill && verified.has(l.skill) ? "ok" : "outline"} className="h-6! text-[11.5px]!">
+                    {l.skill ? `${verified.has(l.skill) ? "✓ " : ""}${SKILL_LABEL[l.skill]}` : "Umumiy"}
+                  </Chip>
+                  <LessonOpen lesson={l} doneAt={doneAt} test={test ? { title: test.title, passed } : undefined} />
+                </div>
+                {doneAt && test && !passed && (
+                  <a href="#sinov" className="text-[13px] font-semibold text-accent">
+                    Keyingi qadam: «{test.title}» sinovi →
+                  </a>
+                )}
+              </article>
+            );
+          })}
+        </div>
+      </Section>
+
       {/* skill tests */}
-      <Section kicker="Mahorat sinovlari" title={<>Belgini <em className="font-normal">isbot bilan</em> oling</>}>
+      <Section id="sinov" kicker="Mahorat sinovlari" title={<>Belgini <em className="font-normal">isbot bilan</em> oling</>}>
         <div className="grid gap-4 md:grid-cols-2">
           {tests.map((c) => {
             const has = verified.has(c.skill);
@@ -157,6 +235,14 @@ function DesignerCareer({ user, db, type }: { user: User; db: DB; type: "all" | 
                   </p>
                   <h3 className="display text-[21px] leading-tight">{c.title}</h3>
                   <p className="text-[13.5px] leading-relaxed text-muted">{c.description}</p>
+                  {(() => {
+                    const prep = lessons.find((l) => l.challengeId === c.id);
+                    return prep ? (
+                      <a href="#dars" className={cn("font-mono text-[11px]", read.has(prep.id) ? "text-ok" : "text-muted hover:text-ink")}>
+                        {read.has(prep.id) ? "✓" : "○"} Tayyorlov darsi: {prep.title}
+                      </a>
+                    ) : null;
+                  })()}
                   <div className="mt-1 flex flex-wrap items-center gap-2">
                     {done ? (
                       <Chip tone="ok">✓ Topshirildi · belgi berildi</Chip>
@@ -170,6 +256,124 @@ function DesignerCareer({ user, db, type }: { user: User; db: DB; type: "all" | 
               </Card>
             );
           })}
+        </div>
+      </Section>
+
+      {/* mentor reviews */}
+      <Section
+        id="mentor"
+        kicker="Mentor ko‘rigi"
+        title={
+          isMentor ? (
+            <>
+              Tajribangizni <em className="font-normal">ulashing</em>
+            </>
+          ) : (
+            <>
+              Senior dizayner <em className="font-normal">ko‘rib beradi</em>
+            </>
+          )
+        }
+        aside={isMentor ? <span className="font-mono text-[12px] text-muted">{answered} ta izoh yozgansiz</span> : undefined}
+      >
+        <div className={cn("grid gap-4", isMentor && "lg:grid-cols-2")}>
+          {isMentor && (
+            <Card className="overflow-hidden">
+              <div className="flex items-baseline justify-between gap-3 border-b border-rule px-4 py-3 sm:px-5">
+                <p className="font-semibold">Ko‘rik so‘rovlari</p>
+                <span className="font-mono text-[11.5px] text-muted">{openRequests.length} ta ochiq</span>
+              </div>
+              {openRequests.length ? (
+                <ul className="divide-y divide-rule">
+                  {openRequests.map((r) => {
+                    const u = users.get(r.designerId);
+                    const d = db.designers.find((x) => x.userId === r.designerId);
+                    const project = r.projectId ? projectById.get(r.projectId) : undefined;
+                    return (
+                      <li key={r.id} className="grid gap-2.5 px-4 py-4 sm:px-5">
+                        <div className="flex items-center gap-3">
+                          <Avatar name={u?.name ?? "?"} hue={u?.hue} size={36} />
+                          <div className="min-w-0 flex-1">
+                            {u ? (
+                              <Link href={`/designers/view?slug=${u.slug}`} className="block truncate font-semibold hover:text-accent">
+                                {u.name}
+                              </Link>
+                            ) : (
+                              <span className="font-semibold">Dizayner</span>
+                            )}
+                            <span className="block truncate text-[12px] text-muted">
+                              {d ? LEVEL_LABEL[d.level] : ""} · {timeAgo(r.createdAt)}
+                            </span>
+                          </div>
+                          <MentorReply reviewId={r.id} designer={u?.name ?? "Dizayner"} project={project?.title} />
+                        </div>
+                        <p className="text-[14px] leading-relaxed">«{r.request}»</p>
+                        {project && (
+                          <Link
+                            href={`/portfolio/view?id=${project.id}`}
+                            className="inline-block h-8 w-fit max-w-full truncate rounded-full border border-rule px-3 text-[12.5px] font-semibold leading-[30px] hover:border-ink/40"
+                          >
+                            Jarayon kartasi: {project.title} →
+                          </Link>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              ) : (
+                <p className="px-5 py-6 text-[13.5px] text-muted">Hozircha ochiq so‘rov yo‘q. Yangi so‘rov kelsa, bildirishnoma keladi.</p>
+              )}
+            </Card>
+          )}
+
+          <Card className="overflow-hidden">
+            <div className="flex items-baseline justify-between gap-3 border-b border-rule px-4 py-3 sm:px-5">
+              <p className="font-semibold">Mening mentor ko‘riklarim</p>
+              <span className="font-mono text-[11.5px] text-muted">{myRequests.length} ta</span>
+            </div>
+            {myRequests.length ? (
+              <ul className="divide-y divide-rule">
+                {myRequests.map((r) => {
+                  const mentor = r.mentorId ? users.get(r.mentorId) : undefined;
+                  const project = r.projectId ? projectById.get(r.projectId) : undefined;
+                  return (
+                    <li key={r.id} className="grid gap-2.5 px-4 py-4 sm:px-5">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        {project ? (
+                          <Link href={`/portfolio/view?id=${project.id}`} className="min-w-0 truncate text-[14px] font-semibold hover:text-accent">
+                            {project.title}
+                          </Link>
+                        ) : (
+                          <span className="text-[14px] font-semibold">Jarayon kartasi</span>
+                        )}
+                        {r.status === "done" ? <Chip tone="ok">✓ Javob berildi</Chip> : <Chip tone="warn">Kutilmoqda</Chip>}
+                      </div>
+                      <p className="text-[13.5px] text-muted">
+                        «{r.request}» · {timeAgo(r.createdAt)}
+                      </p>
+                      {r.status === "done" && r.text && (
+                        <div className="rounded-xl bg-paper p-3.5">
+                          <p className="flex items-center gap-2 text-[12.5px]">
+                            <Avatar name={mentor?.name ?? "?"} hue={mentor?.hue} size={24} />
+                            <b className="font-semibold">{mentor?.name ?? "Mentor"}</b>
+                            <span className="text-muted">· {r.doneAt ? dateUz(r.doneAt) : ""}</span>
+                          </p>
+                          <p className="mt-2 text-[14px] leading-relaxed">{r.text}</p>
+                        </div>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : (
+              <div className="px-5 py-6 text-[13.5px] text-muted">
+                <p>Hali so‘rov yo‘q. Jarayon kartangizdan mentor ko‘rigini so‘rang: Senior dizayner nima kuchli va nimani tuzatish kerakligini yozadi.</p>
+                <Link href={`/designers/view?slug=${user.slug}`} className="mt-3 inline-block font-semibold text-accent">
+                  Jarayon kartalarim →
+                </Link>
+              </div>
+            )}
+          </Card>
         </div>
       </Section>
 

@@ -1,13 +1,17 @@
 import Link from "next/link";
 import type { Brief, DesignerProfile, User } from "@/lib/types";
 import type { MatchResult } from "@/lib/match";
+import type { CompanyTrust } from "@/lib/queries";
 import { SKILL_LABEL } from "@/lib/labels";
 import { dayMonth, daysLeft, somRange } from "@/lib/format";
 import { formatQty } from "@/lib/ai/draft";
 import { Art } from "@/components/art/art";
 import { Chip, Ring } from "@/components/ui/primitives";
+import { ProposalMeter, TrustChip } from "./bits";
 
-// Designer feed card: match ring, top reasons, budget / deadline / volume.
+// Designer feed card: match ring, top reasons, budget / deadline / volume,
+// customer trust and proposal slots. The title link stretches over the card,
+// so the customer name can be its own link (no nested <a>).
 
 export function FeedCard({
   brief,
@@ -17,6 +21,8 @@ export function FeedCard({
   proposed,
   isNew,
   now,
+  proposals,
+  trust,
 }: {
   brief: Brief;
   company?: User;
@@ -25,10 +31,12 @@ export function FeedCard({
   proposed: boolean;
   isNew: boolean;
   now: Date;
+  proposals: number;
+  trust: CompanyTrust;
 }) {
   const left = daysLeft(brief.deadline, now);
   return (
-    <Link href={`/briefs/view?id=${brief.id}`} className="lift group flex min-w-0 flex-col rounded-2xl border border-rule bg-sheet p-4 sm:p-5">
+    <article className="lift group relative flex min-w-0 flex-col rounded-2xl border border-rule bg-sheet p-4 sm:p-5">
       <div className="flex items-start gap-3.5">
         <Art variant={brief.cover} className="h-16 w-16 flex-none rounded-xl sm:h-[72px] sm:w-[72px]" />
         <div className="min-w-0 flex-1">
@@ -47,9 +55,23 @@ export function FeedCard({
               {brief.aiFilled && <span className="label self-center text-accent!">✦ AI brief</span>}
             </div>
           )}
-          <p className="display text-[19px] leading-[1.15] group-hover:underline sm:text-[21px]">{brief.title}</p>
+          <h3 className="display text-[19px] leading-[1.15] sm:text-[21px]">
+            <Link
+              href={`/briefs/view?id=${brief.id}`}
+              className="underline-offset-4 after:absolute after:inset-0 after:rounded-2xl after:content-[''] group-hover:underline"
+            >
+              {brief.title}
+            </Link>
+          </h3>
           <p className="mt-1 truncate text-[12.5px] text-muted">
-            {company?.name ?? "Buyurtmachi"} · {brief.category} · {brief.season}
+            {company ? (
+              <Link href={`/companies/view?slug=${company.slug}`} className="relative z-10 font-medium text-ink underline-offset-2 hover:underline">
+                {company.name}
+              </Link>
+            ) : (
+              "Buyurtmachi"
+            )}{" "}
+            · {brief.category} · {brief.season}
           </p>
         </div>
         <Ring value={match.score} />
@@ -104,6 +126,10 @@ export function FeedCard({
           </dd>
         </div>
       </dl>
-    </Link>
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+        <TrustChip trust={trust} />
+        <ProposalMeter count={proposals} />
+      </div>
+    </article>
   );
 }

@@ -7,12 +7,13 @@ import { useUser } from "@/lib/session";
 import { getDesigner, stagesOf } from "@/lib/queries";
 import { sha256Sync } from "@/lib/sha256";
 import { LEVEL_LABEL, STAGE_FORMATS, STAGE_LABEL, STAGE_ORDER } from "@/lib/labels";
-import { cn, dayMonth, isImage, shortHash, stamp } from "@/lib/format";
-import type { Stage, StageType } from "@/lib/types";
+import { cn, dateUz, dayMonth, isImage, shortHash, stamp } from "@/lib/format";
+import type { DB, MentorReview, Stage, StageType } from "@/lib/types";
 import { Art, StageThumb } from "@/components/art/art";
 import { Avatar, ButtonLink, Card, Chip } from "@/components/ui/primitives";
 import { SealStamp } from "@/components/portfolio/seal";
 import { StageUploadButton } from "@/components/portfolio/stage-upload";
+import { MentorRequestButton } from "@/components/portfolio/mentor-request";
 import { CopyHash, SealVerifier, type SealEntry, type SealSample } from "@/components/portfolio/seal-verifier";
 import { STAGE_HINT } from "@/components/portfolio/options";
 
@@ -45,6 +46,11 @@ export function ProcessCardView() {
   const approved = stages.find((s) => s.approvedBy);
   const heroImage = [...stages].reverse().find((s) => s.fileUrl && isImage(s.fileType, s.fileName));
   const missing = STAGE_ORDER.filter((t) => !byType.has(t));
+  const mentorNotes = (db.mentorReviews ?? []).filter((m) => m.projectId === project.id);
+  const doneNotes = mentorNotes
+    .filter((m) => m.status === "done" && m.text)
+    .sort((a, b) => (b.doneAt ?? b.createdAt).localeCompare(a.doneAt ?? a.createdAt));
+  const pendingNote = mentorNotes.find((m) => m.status === "requested");
 
   const seals: SealEntry[] = stages.map((s) => ({ label: STAGE_LABEL[s.type], num: num(s.type), sha256: s.sha256, when: stamp(s.createdAt) }));
   // A known original for the "try it" buttons: the newest file kept byte-for-byte, else a seeded seal.
@@ -256,6 +262,48 @@ export function ProcessCardView() {
         )}
       </Card>
 
+      {/* ---------- mentor review ---------- */}
+      {(doneNotes.length > 0 || isOwner) && (
+        <section aria-labelledby="mentor-title" className="mt-10">
+          <div className="mb-3.5 flex flex-wrap items-center justify-between gap-3">
+            <h2 id="mentor-title" className="display text-[24px] leading-tight">
+              Mentor izohi
+            </h2>
+            {isOwner && !pendingNote && doneNotes.length > 0 && <MentorRequestButton projectId={project.id} projectTitle={project.title} />}
+          </div>
+          <div className="grid gap-3">
+            {doneNotes.map((m) => (
+              <MentorNote key={m.id} note={m} db={db} />
+            ))}
+            {isOwner && pendingNote && (
+              <div className="pattern-paper flex items-start gap-4 rounded-2xl border border-dashed border-rule p-5">
+                <span aria-hidden className="grid h-11 w-11 flex-none place-items-center rounded-full border border-dashed border-accent/50 bg-sheet">
+                  <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-accent" />
+                </span>
+                <div className="min-w-0">
+                  <p className="text-[15px] font-semibold">Mentor ko‘rigi kutilmoqda</p>
+                  <p className="mt-1 text-[13.5px] leading-snug text-muted">
+                    Savolingiz: «{pendingNote.request}» · yuborildi {dayMonth(pendingNote.createdAt)}. Odatda 2–3 kun ichida javob keladi.
+                  </p>
+                </div>
+              </div>
+            )}
+            {isOwner && !pendingNote && doneNotes.length === 0 && (
+              <div className="flex flex-col gap-4 rounded-2xl border border-rule bg-sheet p-5 sm:flex-row sm:items-center sm:justify-between">
+                <div className="min-w-0">
+                  <p className="text-[15px] font-semibold">Senior dizayner ko‘zi bilan tekshiring</p>
+                  <p className="mt-1 max-w-xl text-[13.5px] leading-snug text-muted">
+                    Mentor kartangizni ko‘rib, fabrikaga tayyorligini baholaydi. Izoh shu yerda chiqadi va kompaniyalarga ishonch beradi.
+                    {d.profile.level === "talaba" ? " Talabalarga oyiga 1 ta ko‘rik bepul." : ""}
+                  </p>
+                </div>
+                <MentorRequestButton projectId={project.id} projectTitle={project.title} />
+              </div>
+            )}
+          </div>
+        </section>
+      )}
+
       {/* ---------- ledger + verifier ---------- */}
       <div className="mt-10 grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px] xl:grid-cols-[minmax(0,1fr)_400px]">
         <section aria-labelledby="ledger-title" className="min-w-0">
@@ -377,5 +425,43 @@ function ProjectMissing() {
       <p className="max-w-sm text-[15px] text-muted">Loyiha o‘chirilgan yoki havola noto‘g‘ri. Dizaynerlar profilidan boshqa kartalarni ko‘ring.</p>
       <ButtonLink href="/designers">Dizaynerlar katalogi</ButtonLink>
     </div>
+  );
+}
+
+/** A senior's written review of this card. */
+function MentorNote({ note, db }: { note: MentorReview; db: DB }) {
+  const mentor = note.mentorId ? getDesigner(note.mentorId, db) : undefined;
+  const name = mentor?.user.name ?? "ANDOZA mentori";
+  return (
+    <Card className="p-5 sm:p-6">
+      <div className="flex flex-col gap-4 sm:flex-row sm:gap-6">
+        <div className="flex items-center gap-3 sm:w-[210px] sm:flex-none sm:flex-col sm:items-start">
+          <Avatar name={name} hue={mentor?.user.hue ?? 230} size={52} />
+          <div className="min-w-0">
+            {mentor ? (
+              <Link href={`/designers/view?slug=${mentor.user.slug}`} className="block truncate font-semibold hover:underline">
+                {name}
+              </Link>
+            ) : (
+              <p className="truncate font-semibold">{name}</p>
+            )}
+            {mentor && <p className="truncate text-[12.5px] text-muted">{mentor.profile.title}</p>}
+            {mentor && (
+              <Chip tone="accent" className="mt-2">
+                {LEVEL_LABEL[mentor.profile.level]} · mentor
+              </Chip>
+            )}
+          </div>
+        </div>
+        <div className="min-w-0 flex-1 sm:border-l sm:border-rule sm:pl-6">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <p className="label text-accent!">✓ Mentor ko‘rigi</p>
+            <span className="font-mono text-[11.5px] text-muted">{dateUz(note.doneAt ?? note.createdAt)}</span>
+          </div>
+          <p className="mt-2 text-[13px] leading-snug text-muted">Savol: «{note.request}»</p>
+          <blockquote className="display mt-3 text-[20px] italic leading-snug sm:text-[22px]">«{note.text}»</blockquote>
+        </div>
+      </div>
+    </Card>
   );
 }

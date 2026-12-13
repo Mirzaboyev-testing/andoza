@@ -1,13 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import type { Milestone, Product, Project, Stage, User } from "@/lib/types";
+import type { Product, Project, Stage, User } from "@/lib/types";
 import { STAGE_FORMATS, STAGE_LABEL } from "@/lib/labels";
 import { cn, dayMonth, shortHash, stamp } from "@/lib/format";
 import { loginAs } from "@/lib/actions/auth";
 import { Art, StageThumb } from "@/components/art/art";
-import { Avatar, ButtonLink, Chip } from "@/components/ui/primitives";
-import { EscrowTape } from "@/components/ui/data-viz";
+import { AUTO_RELEASE_HOURS } from "@/lib/rules";
+import { Avatar, Bar, ButtonLink, Chip } from "@/components/ui/primitives";
 import { ThemeToggle } from "@/components/shell/shell-client";
 import { ProductVisual } from "@/components/shop/product-visual";
 import { ProductCard } from "@/components/shop/product-card";
@@ -58,6 +58,9 @@ export function LandingHeader({ user }: { user: User | null | undefined }) {
           </a>
           <a href="#qanday" className="transition hover:text-ink">
             Qanday ishlaydi
+          </a>
+          <a href="#ishonch" className="transition hover:text-ink">
+            Ishonch
           </a>
           <a href="#dokon" className="transition hover:text-ink">
             Do‘kon
@@ -284,7 +287,7 @@ const PILLARS = [
     n: "04",
     title: "O‘s",
     tag: "Karyera",
-    line: "Mahorat sinovlari, tanlov va vakansiyalar. Belgi faqat isbot bilan beriladi.",
+    line: "Mini-darslar, mentor ko‘rigi va mahorat sinovi. Belgi faqat isbot bilan beriladi.",
   },
 ];
 
@@ -428,11 +431,11 @@ const STEPS = [
   ["Buyurtmachi bir jumla yozadi", "«Yozgi ayollar ko‘ylagi, paxtadan, 500 dona, may oxirigacha.»"],
   ["AI briefni to‘ldiradi", "Mato, o‘lcham, muddat, byudjet. Mos dizaynerlar foiz bilan chiqadi."],
   ["Taklif va escrow", "Buyurtmachi dizaynerni tanlaydi, pul escrow’ga tushadi, NDA avtomatik."],
-  ["Bosqich fayl bilan", "Har topshiriq muhrlanadi. Qabul qilinsa, 30% darhol o‘tadi."],
+  ["Bosqich fayl bilan", "Fayl muhrlanadi va qulflanadi. Qabul qilinsa yoki 72 soat javob bo‘lmasa, pul o‘tadi."],
   ["Sharh va yangi belgi", "Yakunda sharh va Mahorat pasportiga tasdiqlangan belgi."],
 ];
 
-export function HowItWorks({ contract }: { contract?: { title: string; parties: string; total: number; milestones: Milestone[] } }) {
+export function HowItWorks() {
   return (
     <section id="qanday" className="scroll-mt-16">
       <Wrap className="py-16 sm:py-24">
@@ -457,16 +460,165 @@ export function HowItWorks({ contract }: { contract?: { title: string; parties: 
           </ol>
         </div>
 
-        {contract && (
-          <div className="mt-14 grid gap-5 rounded-3xl border border-rule bg-sheet p-5 sm:p-7 lg:grid-cols-[minmax(0,0.7fr)_minmax(0,1.3fr)] lg:items-center lg:gap-10">
-            <div>
-              <p className="label text-ok!">● Jonli misol · bazadan</p>
-              <p className="display mt-2 text-[26px] leading-tight sm:text-[30px]">{contract.title}</p>
-              <p className="mt-1.5 text-[13.5px] text-muted">{contract.parties}</p>
-            </div>
-            <EscrowTape milestones={contract.milestones} total={contract.total} />
+      </Wrap>
+    </section>
+  );
+}
+
+/* ---------------- trust ---------------- */
+
+function Lock({ size = 14 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 16 16" aria-hidden>
+      <rect x="3" y="7" width="10" height="7.5" rx="1.6" fill="currentColor" />
+      <path d="M5.3 7V5.3a2.7 2.7 0 0 1 5.4 0V7" fill="none" stroke="currentColor" strokeWidth="1.6" />
+    </svg>
+  );
+}
+
+function TrustVisual() {
+  const segs = [
+    { pct: 30, bg: "rgba(34,113,74,.32)", label: <>30% ✓</> },
+    {
+      pct: 40,
+      bg: "repeating-linear-gradient(135deg, rgba(43,57,144,.2) 0 6px, transparent 6px 12px)",
+      label: (
+        <span className="inline-flex items-center gap-1">
+          <Lock size={11} /> {AUTO_RELEASE_HOURS} soat
+        </span>
+      ),
+    },
+    { pct: 30, bg: undefined, label: <>30%</> },
+  ];
+  let left = 0;
+  return (
+    <div className="min-w-0 rounded-3xl border border-rule bg-paper p-4 shadow-card sm:p-6" role="img" aria-label="Bosqichli to‘lov: birinchi bosqich to‘langan, ikkinchisi tekshiruvda va fayli qulflangan, uchinchisi escrow’da">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <p className="label">Bosqichli to‘lov · escrow</p>
+        <p className="font-mono text-[13px] font-semibold">8 500 000 so‘m</p>
+      </div>
+      <p className="display mt-1.5 text-[24px] leading-tight">Erkaklar ko‘ylagi, 3 bosqich</p>
+
+      <div className="tape mt-5 h-12">
+        {segs.map((sg, i) => {
+          const el = (
+            <span
+              key={i}
+              className="absolute inset-y-0 flex items-end justify-center pb-1.5 font-mono text-[11px] font-semibold"
+              style={{ left: `${left}%`, width: `${sg.pct}%`, background: sg.bg }}
+            >
+              {sg.label}
+            </span>
+          );
+          const cut = i > 0 ? <span key={`c${i}`} className="absolute -inset-y-1 w-0.5 bg-on-tape" style={{ left: `calc(${left}% - 1px)` }} /> : null;
+          left += sg.pct;
+          return [cut, el];
+        })}
+      </div>
+      <div className="mt-2.5 grid grid-cols-3 gap-2 text-[11.5px] leading-snug">
+        <span className="text-ok">✓ Eskizlar · to‘landi</span>
+        <span className="text-accent">● Tech pack · tekshiruvda</span>
+        <span className="text-muted">○ Namuna · escrow’da</span>
+      </div>
+
+      <div className="seam my-5" />
+
+      <div className="grid grid-cols-[68px_minmax(0,1fr)] gap-4">
+        <div className="relative">
+          <StageThumb type="techpack" className="aspect-[3/4] w-full" />
+          <span aria-hidden className="pointer-events-none absolute inset-0 grid place-content-center gap-2 overflow-hidden rounded-xl">
+            {[0, 1, 2].map((k) => (
+              <span key={k} className="-rotate-[28deg] whitespace-nowrap font-mono text-[8px] font-semibold tracking-[0.18em] text-rose/60">
+                ANDOZA · ANDOZA
+              </span>
+            ))}
+          </span>
+          <span className="absolute -bottom-1.5 -right-1.5 grid h-7 w-7 place-items-center rounded-full bg-ink text-sheet ring-2 ring-paper">
+            <Lock size={13} />
+          </span>
+        </div>
+        <div className="grid min-w-0 content-start gap-1">
+          <p className="truncate font-mono text-[12.5px] font-semibold">tech_pack_v3.pdf</p>
+          <p className="text-[13px] leading-snug text-muted">Buyurtmachi suv belgili ko‘rinishni ko‘radi. Asl fayl bosqich to‘langach ochiladi.</p>
+          <p className="font-mono text-[11px] text-muted">SHA-256 89de…17e0 · muhrlangan</p>
+        </div>
+      </div>
+
+      <div className="mt-5 rounded-2xl bg-sheet p-3.5">
+        <div className="flex items-baseline justify-between gap-2 text-[12.5px]">
+          <span className="font-semibold">Buyurtmachi javobi</span>
+          <span className="font-mono text-muted">41 soat qoldi</span>
+        </div>
+        <div className="mt-2">
+          <Bar pct={43} />
+        </div>
+        <p className="mt-2 text-[12px] leading-snug text-muted">
+          Javob bo‘lmasa, {AUTO_RELEASE_HOURS} soat to‘lganda 3 400 000 so‘m dizaynerga o‘zi o‘tadi.
+        </p>
+      </div>
+    </div>
+  );
+}
+
+export function Trust() {
+  const rules = [
+    {
+      t: "Pul ish boshlanishidan oldin escrow’da",
+      d: "Buyurtmachi to‘liq summani oldindan platformaga qo‘yadi. Dizayner pul borligini ko‘rib ishni boshlaydi.",
+    },
+    {
+      t: "Asl fayl to‘lovgacha qulflangan",
+      d: "Buyurtmachi faqat suv belgili ko‘rinishni ko‘radi. DXF va tech pack bosqich to‘langandan keyin ochiladi.",
+    },
+    {
+      t: `${AUTO_RELEASE_HOURS} soat jim tursa, pul o‘tadi`,
+      d: `Buyurtmachi ${AUTO_RELEASE_HOURS} soat ichida qabul ham qilmasa, izoh bilan qaytarmasa ham, bosqich puli dizaynerga avtomatik o‘tadi.`,
+    },
+  ];
+  return (
+    <section id="ishonch" className="scroll-mt-16 border-y border-rule bg-sheet">
+      <Wrap className="py-16 sm:py-24">
+        <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.95fr)] lg:items-center lg:gap-14">
+          <div>
+            <Kicker>Ishonch</Kicker>
+            <h2 className="display mt-3 text-[40px] leading-[1.02] sm:text-[56px]">
+              Ish topshirildi, <em className="font-normal">pul albatta o‘tadi</em>
+            </h2>
+            <p className="mt-4 max-w-lg text-[15.5px] leading-relaxed text-muted">
+              Dizaynerning eng katta xavfi: ish topshirilgach buyurtmachi g‘oyib bo‘ladi. Shu sabab kompaniyalar ham dizaynerga ishonmay qolgan.
+              ANDOZA’da uchta qoida buni imkonsiz qiladi.
+            </p>
+            <ol className="mt-8 grid gap-5">
+              {rules.map((r, i) => (
+                <li key={r.t} className="grid grid-cols-[44px_minmax(0,1fr)] gap-3 border-t border-rule pt-4">
+                  <span className="display text-[30px] italic leading-none text-accent">0{i + 1}</span>
+                  <span>
+                    <b className="block text-[16.5px] font-semibold leading-snug">{r.t}</b>
+                    <span className="mt-1 block text-[14px] leading-relaxed text-muted">{r.d}</span>
+                  </span>
+                </li>
+              ))}
+            </ol>
           </div>
-        )}
+          <TrustVisual />
+        </div>
+
+        <div className="mt-12 grid gap-px overflow-hidden rounded-2xl border border-rule bg-rule sm:grid-cols-2">
+          <div className="bg-paper p-5 sm:p-6">
+            <p className="label">Ikki tomonlama reyting</p>
+            <p className="display mt-2 text-[24px] leading-tight">Dizaynerlar ham buyurtmachini baholaydi</p>
+            <p className="mt-2 text-[14px] leading-relaxed text-muted">
+              Har shartnomadan keyin buyurtmachi ham baho oladi: to‘lov tezligi, aniq brief, muloqot. Kim qanday to‘lashini hamma oldindan ko‘radi.
+            </p>
+          </div>
+          <div className="bg-paper p-5 sm:p-6">
+            <p className="label">Bilim va tajriba</p>
+            <p className="display mt-2 text-[24px] leading-tight">Tajriba ham shu yerda to‘planadi</p>
+            <p className="mt-2 text-[14px] leading-relaxed text-muted">
+              Mini-darslar, Senior dizaynerdan mentor ko‘rigi va mahorat sinovi. Talaba birinchi buyurtmasiga isbotli portfolio bilan keladi.
+            </p>
+          </div>
+        </div>
       </Wrap>
     </section>
   );

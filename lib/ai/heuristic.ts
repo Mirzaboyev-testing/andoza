@@ -495,6 +495,15 @@ export function parseBriefHeuristic(text: string, now: Date = new Date()): Parse
     cite("sampleBy", sample.hit, sample.v === "company" ? "O‘z sexida" : "ANDOZA hamkor sexi");
   }
 
+  // design ownership (only when the company says so; the form defaults to the customer)
+  const ipDesigner = r.find(new RegExp(`huquq${W}\\s+dizayner${W}|dizaynerda\\s+qol${W}|\\blitsenziya${W}`));
+  const ipCustomer = r.find(new RegExp(`huquq${W}\\s+(?:biz|bizda|bizga|bizniki|buyurtmachi)${W}|to'liq\\s+huquq${W}|\\beksklyuziv${W}`));
+  if (ipDesigner || ipCustomer) {
+    const owner = ipDesigner ? "dizayner" : "buyurtmachi";
+    set("ipOwner", owner);
+    cite("ipOwner", (ipDesigner ?? ipCustomer)!, owner === "dizayner" ? "Dizaynerda qoladi" : "Buyurtmachiga o‘tadi");
+  }
+
   // budget (stated, or a market estimate)
   const budget = detectBudget(r);
   const market = estimateBudget(category, fields.deliverables ?? [], qty);

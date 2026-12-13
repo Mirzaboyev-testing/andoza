@@ -4,6 +4,7 @@ import { dayMonth, somRange } from "@/lib/format";
 import { formatQty } from "@/lib/ai/draft";
 import { Art } from "@/components/art/art";
 import { Avatar, Ring } from "@/components/ui/primitives";
+import { PROPOSAL_LIMIT } from "@/lib/rules";
 import { StatusChip } from "./bits";
 
 // Company "Mening brieflarim" card: status, proposals, best candidate.
@@ -43,7 +44,10 @@ export function CompanyBriefCard({
           <div className="flex-none">
             <p className="label">Takliflar</p>
             <p className="mt-1 flex items-baseline gap-1.5">
-              <span className="display text-[28px] leading-none">{proposals}</span>
+              <span className="display text-[28px] leading-none">
+                {proposals}
+                <span className="text-[16px] text-muted">/{PROPOSAL_LIMIT}</span>
+              </span>
               {pending > 0 && <span className="text-[12px] font-semibold text-rose">{pending} yangi</span>}
             </p>
           </div>

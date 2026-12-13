@@ -2,18 +2,21 @@ import Link from "next/link";
 import type { Brief, Contract, Milestone, Proposal, Review, StageType } from "@/lib/types";
 import type { CompanyView, DesignerView } from "@/lib/queries";
 import { SKILL_LABEL } from "@/lib/labels";
+import { AUTO_RELEASE_HOURS } from "@/lib/rules";
 import { cn, dateUz, dayMonth, shortHash, som, stamp } from "@/lib/format";
-import { approveMilestone, leaveReview } from "@/lib/actions/deals";
+import { approveMilestone, leaveReview, reviewCustomer } from "@/lib/actions/deals";
 import { StageThumb } from "@/components/art/art";
 import { ActionForm, SubmitButton } from "@/components/ui/action-form";
 import { Avatar, Card, Field, inputClass } from "@/components/ui/primitives";
-import { isReturned } from "./plan";
+import { fileExt, formatMatches, isReturned, planFor, type PlanStep } from "./plan";
 import { MilestoneStatus, Seal, StarInput } from "./visuals";
 import { RequestChangesModal, SubmitMilestoneModal } from "./modals";
+import { AutoReleaseCountdown } from "./live";
 
-// Server sections of /contracts/[id].
+// Sections of /contracts/view (rendered inside the client view).
 
 const THUMB: Record<number, StageType> = { 1: "sketch", 2: "pattern", 3: "sample" };
+const WM = "ANDOZA · TO‘LOVGACHA QULFLANGAN";
 
 /* ---------------- milestone timeline ---------------- */
 
@@ -35,6 +38,10 @@ export function MilestoneItem({
   const returned = isReturned(m);
   const delivered = Boolean(m.sha256 && m.submittedAt);
   const focus = active && ((role === "designer" && isCurrent && m.status === "held") || (role === "company" && m.status === "submitted"));
+  // Source file lock: the customer sees the original only after this milestone is paid.
+  const locked = role === "company" && m.status !== "paid";
+  const step = planFor(m);
+  const type = THUMB[m.order] ?? "sketch";
 
   return (
     <li className="grid grid-cols-[36px_minmax(0,1fr)] gap-3 sm:gap-4">
@@ -71,11 +78,17 @@ export function MilestoneItem({
         </div>
 
         <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5">
-          <MilestoneStatus status={m.status} returned={returned} />
-          {m.status === "paid" && m.paidAt && <span className="font-mono text-[12px] text-muted">{dayMonth(m.paidAt)} dizaynerga o‘tdi</span>}
+          <MilestoneStatus status={m.status} returned={returned} auto={m.autoReleased} />
+          {m.status === "paid" && m.paidAt && (
+            <span className="font-mono text-[12px] text-muted">
+              {dayMonth(m.paidAt)} dizaynerga o‘tdi{m.autoReleased ? ` · ${AUTO_RELEASE_HOURS} soatda javob bo‘lmadi` : ""}
+            </span>
+          )}
           {m.status === "submitted" && m.submittedAt && <span className="font-mono text-[12px] text-muted">{dayMonth(m.submittedAt)} topshirildi</span>}
           {m.status === "held" && !returned && <span className="text-[12.5px] text-muted">Pul platformada saqlanmoqda</span>}
         </div>
+
+        {step && <Deliverables step={step} done={m.status === "paid"} />}
 
         {returned && (m.changeNote ?? m.note) && (
           <div className="mt-4 rounded-xl bg-rose-soft px-4 py-3 text-[13.5px] text-rose">
@@ -86,12 +99,19 @@ export function MilestoneItem({
           </div>
         )}
 
-        {delivered && (
+        {delivered && locked && (
+          <div className="mt-4 grid gap-3 border-t border-rule pt-4 sm:grid-cols-[170px_minmax(0,1fr)] sm:gap-4">
+            <LockedPreview m={m} image={image} />
+            <AutoCheck m={m} formats={step?.formats ?? []} returned={returned} />
+          </div>
+        )}
+
+        {delivered && !locked && (
           <div className="mt-4 grid gap-3 border-t border-rule pt-4 sm:grid-cols-[150px_minmax(0,1fr)] sm:gap-4">
             {m.fileUrl ? (
-              <StageThumb type={THUMB[m.order] ?? "sketch"} fileUrl={m.fileUrl} isImage={image} fileName={m.fileName} className="aspect-[4/3] w-full" />
+              <StageThumb type={type} fileUrl={m.fileUrl} isImage={image} fileName={m.fileName} className="aspect-[4/3] w-full" />
             ) : (
-              <StageThumb type={THUMB[m.order] ?? "sketch"} className="aspect-[4/3] w-full" />
+              <StageThumb type={type} className="aspect-[4/3] w-full" />
             )}
             <div className="grid min-w-0 content-start gap-2.5">
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -104,21 +124,155 @@ export function MilestoneItem({
                 ) : null}
               </div>
               {!m.fileUrl && <p className="text-[12px] text-muted">Faylning o‘zi bu demo nusxada saqlanmagan. Nomi, vaqti va muhri saqlangan.</p>}
+              {role === "designer" && m.status !== "paid" && (
+                <p className="text-[12px] text-muted">Buyurtmachi to‘lovgacha faylni faqat suv belgili, xira ko‘rinishda ko‘radi.</p>
+              )}
               {returned && <p className="label">Oldingi versiya</p>}
               {m.note && <p className="text-[13.5px] leading-relaxed text-muted">«{m.note}»</p>}
               {m.sha256 && m.submittedAt && <Seal at={m.submittedAt} sha={m.sha256} />}
-              {m.status === "paid" && <p className="text-[12.5px] font-semibold text-ok">✓ Buyurtmachi qabul qildi</p>}
+              {m.status === "paid" && (
+                <p className="text-[12.5px] font-semibold text-ok">
+                  {m.autoReleased ? "✓ Muddat o‘tgani uchun avtomatik to‘landi, asl fayl ochildi" : "✓ Buyurtmachi qabul qildi"}
+                </p>
+              )}
             </div>
           </div>
         )}
 
-        <Actions m={m} role={role} isCurrent={isCurrent} active={active} returned={returned} />
+        {active && m.status === "submitted" && m.autoReleaseAt && <AutoReleaseCountdown at={m.autoReleaseAt} role={role} />}
+
+        <Actions m={m} role={role} isCurrent={isCurrent} active={active} returned={returned} step={step} />
       </Card>
     </li>
   );
 }
 
-function Actions({ m, role, isCurrent, active, returned }: { m: Milestone; role: "designer" | "company"; isCurrent: boolean; active: boolean; returned: boolean }) {
+/** What this milestone must contain + expected formats. */
+function Deliverables({ step, done }: { step: PlanStep; done: boolean }) {
+  return (
+    <div className="mt-4 rounded-xl border border-rule px-3.5 py-3">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <p className="label">Topshiriladi</p>
+        <p className="font-mono text-[11px] text-muted">{step.formats.join(" · ")}</p>
+      </div>
+      <ul className="mt-2 grid gap-1.5 text-[13px] sm:grid-cols-2">
+        {step.checklist.map((c) => (
+          <li key={c} className="flex gap-2">
+            <span aria-hidden className={done ? "text-ok" : "text-muted"}>
+              {done ? "✓" : "○"}
+            </span>
+            <span className="min-w-0">{c}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/** Blurred, watermarked preview for images; a locked file card for everything else. */
+function LockedPreview({ m, image }: { m: Milestone; image: boolean }) {
+  if (image && m.fileUrl) {
+    return (
+      <div className="relative aspect-[4/3] w-full overflow-hidden rounded-xl border border-rule" onContextMenu={(e) => e.preventDefault()}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={m.fileUrl} alt="" draggable={false} className="absolute inset-0 h-full w-full scale-110 select-none object-cover blur-md" />
+        <Watermark />
+      </div>
+    );
+  }
+  return (
+    <div className="pattern-paper relative grid aspect-[4/3] w-full place-items-center overflow-hidden rounded-xl border border-dashed border-rule p-3 text-center">
+      <div className="grid justify-items-center gap-2">
+        <span aria-hidden className="grid h-9 w-9 place-items-center rounded-full bg-ink font-mono text-[14px] text-sheet">
+          ◆
+        </span>
+        <span className="rounded-md border border-rule bg-sheet px-2 py-1 font-mono text-[11px] font-semibold">.{fileExt(m.fileName) || "FAYL"}</span>
+        <span className="label">To‘lovgacha qulflangan</span>
+      </div>
+    </div>
+  );
+}
+
+function Watermark() {
+  return (
+    <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden" style={{ background: "color-mix(in srgb, var(--sw-indigo) 24%, transparent)" }}>
+      <div className="absolute left-1/2 top-1/2 grid w-[260%] -translate-x-1/2 -translate-y-1/2 rotate-[-28deg] gap-3.5">
+        {Array.from({ length: 10 }, (_, i) => (
+          <p
+            key={i}
+            className="whitespace-nowrap font-mono text-[9.5px] font-semibold tracking-[0.18em]"
+            style={{ color: "var(--sw-cream)", opacity: 0.88, paddingLeft: i % 2 ? "5em" : 0 }}
+          >
+            {`${WM} · ${WM} · ${WM}`}
+          </p>
+        ))}
+      </div>
+      <span
+        className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-full px-3 py-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.1em]"
+        style={{ background: "var(--sw-indigo)", color: "var(--sw-cream)" }}
+      >
+        ◆ Qulflangan
+      </span>
+    </div>
+  );
+}
+
+/** "Avtomatik tekshiruv": what the platform verified about the delivery, without revealing the file. */
+function AutoCheck({ m, formats, returned }: { m: Milestone; formats: readonly string[]; returned: boolean }) {
+  const ext = fileExt(m.fileName);
+  const ok = formatMatches(m.fileName, formats);
+  const row = "grid grid-cols-[88px_minmax(0,1fr)] items-baseline gap-2";
+  return (
+    <div className="grid min-w-0 content-start gap-2.5">
+      <p className="label text-accent!">Avtomatik tekshiruv{returned ? " · oldingi versiya" : ""}</p>
+      <dl className="grid gap-1.5 text-[12.5px]">
+        <div className={row}>
+          <dt className="text-muted">Fayl</dt>
+          <dd className="truncate font-mono font-semibold">{m.fileName ?? "—"}</dd>
+        </div>
+        <div className={row}>
+          <dt className="text-muted">Format</dt>
+          <dd className="font-mono">
+            {ext || "—"}{" "}
+            {formats.length > 0 &&
+              (ok ? <span className="text-ok">✓ kutilgan format</span> : <span className="text-warn">! kutilgan: {formats.join(" · ")}</span>)}
+          </dd>
+        </div>
+        <div className={row}>
+          <dt className="text-muted">SHA-256</dt>
+          <dd className="truncate font-mono" title={m.sha256}>
+            {m.sha256 ? shortHash(m.sha256) : "—"}
+          </dd>
+        </div>
+        <div className={row}>
+          <dt className="text-muted">Topshirildi</dt>
+          <dd className="font-mono">{m.submittedAt ? stamp(m.submittedAt) : "—"}</dd>
+        </div>
+      </dl>
+      {m.note && <p className="text-[13px] leading-relaxed text-muted">«{m.note}»</p>}
+      <p className="flex gap-2 rounded-lg bg-accent-soft px-3 py-2 text-[12.5px] text-accent">
+        <span aria-hidden>◆</span>
+        <span>Asl fayl bosqich to‘lovi tasdiqlangandan keyin ochiladi</span>
+      </p>
+    </div>
+  );
+}
+
+function Actions({
+  m,
+  role,
+  isCurrent,
+  active,
+  returned,
+  step,
+}: {
+  m: Milestone;
+  role: "designer" | "company";
+  isCurrent: boolean;
+  active: boolean;
+  returned: boolean;
+  step?: PlanStep;
+}) {
   if (!active || m.status === "paid") return null;
   const row = "mt-4 flex flex-wrap items-center gap-2 border-t border-rule pt-4";
 
@@ -127,7 +281,14 @@ function Actions({ m, role, isCurrent, active, returned }: { m: Milestone; role:
     if (!isCurrent) return <p className={cn(row, "text-[13px] text-muted")}>Oldingi bosqich qabul qilingach ochiladi.</p>;
     return (
       <div className={row}>
-        <SubmitMilestoneModal milestoneId={m.id} title={m.title} amount={m.amount} resubmit={returned} />
+        <SubmitMilestoneModal
+          milestoneId={m.id}
+          title={m.title}
+          amount={m.amount}
+          resubmit={returned}
+          checklist={[...(step?.checklist ?? [])]}
+          formats={[...(step?.formats ?? [])]}
+        />
         <span className="text-[12.5px] text-muted">{returned ? "Izohni hisobga olib, yangi faylni yuklang" : "Fayl yuklanganda muhrlanadi"}</span>
       </div>
     );
@@ -136,7 +297,7 @@ function Actions({ m, role, isCurrent, active, returned }: { m: Milestone; role:
   if (m.status === "submitted") {
     return (
       <div className={cn(row, "justify-between")}>
-        <p className="text-[12.5px] text-muted">Qabul qilsangiz, {som(m.amount)} escrow’dan dizaynerga o‘tadi.</p>
+        <p className="text-[12.5px] text-muted">Qabul qilsangiz, {som(m.amount)} escrow’dan dizaynerga o‘tadi va asl fayl ochiladi.</p>
         <div className="flex flex-wrap gap-2">
           <RequestChangesModal milestoneId={m.id} title={m.title} />
           <ActionForm action={approveMilestone}>
@@ -197,14 +358,14 @@ export function buildEvents({
   proposal,
   contract,
   milestones,
-  review,
+  reviews,
   designerName,
 }: {
   brief?: Brief;
   proposal?: Proposal;
   contract: Contract;
   milestones: Milestone[];
-  review?: Review;
+  reviews: Review[];
   designerName: string;
 }): Ev[] {
   const ev: Ev[] = [];
@@ -216,13 +377,25 @@ export function buildEvents({
     if (m.submittedAt)
       ev.push({ at: m.submittedAt, seq: seq++, title: `«${m.title}» topshirildi`, detail: m.sha256 ? `Muhr ${shortHash(m.sha256)}` : undefined, tone: "accent" });
     if (m.returnedAt) ev.push({ at: m.returnedAt, seq: seq++, title: `«${m.title}» qaytarildi`, detail: "Izoh bilan, pul escrow’da", tone: "rose" });
-    if (m.paidAt) ev.push({ at: m.paidAt, seq: seq++, title: `${som(m.amount)} o‘tkazildi`, detail: `«${m.title}» qabul qilindi`, tone: "ok" });
+    if (m.paidAt)
+      ev.push(
+        m.autoReleased
+          ? { at: m.paidAt, seq: seq++, title: `${som(m.amount)} avtomatik o‘tkazildi`, detail: `«${m.title}»: ${AUTO_RELEASE_HOURS} soatda javob bo‘lmadi`, tone: "ok" }
+          : { at: m.paidAt, seq: seq++, title: `${som(m.amount)} o‘tkazildi`, detail: `«${m.title}» qabul qilindi`, tone: "ok" },
+      );
   }
   if (contract.status === "completed") {
     const lastPaid = milestones.map((m) => m.paidAt ?? "").sort().pop();
-    if (lastPaid) ev.push({ at: lastPaid, seq: seq++, title: "Shartnoma yakunlandi", detail: "Mahorat pasportiga yozildi", tone: "ok" });
+    if (lastPaid) ev.push({ at: lastPaid, seq: seq++, title: "Shartnoma yakunlandi", detail: "Pasportga yozildi, jarayon kartasi portfolioga qo‘shildi", tone: "ok" });
   }
-  if (review) ev.push({ at: review.createdAt, seq: seq++, title: "Sharh qoldirildi", detail: "★".repeat(review.rating), tone: "ok" });
+  for (const r of reviews)
+    ev.push({
+      at: r.createdAt,
+      seq: seq++,
+      title: r.author === "designer" ? "Dizayner buyurtmachini baholadi" : "Buyurtmachi sharh qoldirdi",
+      detail: "★".repeat(r.rating),
+      tone: "ok",
+    });
   return ev.sort((a, b) => b.at.localeCompare(a.at) || b.seq - a.seq);
 }
 
@@ -259,15 +432,27 @@ export function EventTimeline({ events }: { events: Ev[] }) {
 
 /* ---------------- completion + review ---------------- */
 
-export function CompletedBanner({ total, skills, role, firstName }: { total: number; skills: Brief["skills"]; role: "designer" | "company"; firstName: string }) {
+export function CompletedBanner({
+  total,
+  skills,
+  role,
+  firstName,
+  projectHref,
+}: {
+  total: number;
+  skills: Brief["skills"];
+  role: "designer" | "company";
+  firstName: string;
+  projectHref?: string;
+}) {
   return (
     <section className="rise grid gap-3 overflow-hidden rounded-3xl bg-ink p-6 text-sheet sm:p-8">
       <p className="font-mono text-[11px] uppercase tracking-[0.1em] opacity-70">Shartnoma yakunlandi</p>
       <p className="display text-[30px] leading-[1.05] sm:text-[40px]">{som(total)} to‘liq to‘landi</p>
       <p className="max-w-xl text-[14.5px] opacity-80">
         {role === "designer"
-          ? "Qabul qilingan ish Mahorat pasportingizga yozildi. Bu belgilarni faqat tasdiqlangan ish beradi."
-          : `Ish ${firstName}ning Mahorat pasportiga tasdiqlangan ish sifatida yozildi.`}
+          ? "Qabul qilingan ish Mahorat pasportingizga yozildi va portfoliongizda buyurtmachi tasdiqlagan jarayon kartasi bo‘lib turibdi."
+          : `Ish ${firstName}ning portfoliosiga siz tasdiqlagan jarayon kartasi bo‘lib qo‘shildi. Barcha asl fayllar ochiq.`}
       </p>
       {skills.length > 0 && (
         <div className="flex flex-wrap gap-2">
@@ -278,44 +463,61 @@ export function CompletedBanner({ total, skills, role, firstName }: { total: num
           ))}
         </div>
       )}
+      {projectHref && (
+        <div>
+          <Link href={projectHref} className="mt-1 inline-flex h-10 items-center rounded-full bg-sheet px-4 text-[13.5px] font-semibold text-ink">
+            Jarayon kartasini ko‘rish →
+          </Link>
+        </div>
+      )}
     </section>
   );
 }
 
-export function ReviewForm({ contractId, firstName }: { contractId: string; firstName: string }) {
+export function ReviewForm({ contractId, name, mode }: { contractId: string; name: string; mode: "company" | "designer" }) {
+  const designerSide = mode === "designer";
+  const id = `review-text-${mode}`;
   return (
     <Card className="p-5 sm:p-6">
-      <p className="label text-accent!">Yakuniy qadam</p>
-      <h2 className="display mt-2 text-[26px] leading-tight">{firstName} bilan ishlash qanday bo‘ldi?</h2>
-      <p className="mt-1 text-[13.5px] text-muted">Sharh dizayner profilida chiqadi va keyingi brieflardagi moslik reytingiga ta’sir qiladi.</p>
-      <ActionForm action={leaveReview} className="mt-5 grid gap-4">
+      <p className="label text-accent!">{designerSide ? "Buyurtmachini baholang" : "Yakuniy qadam"}</p>
+      <h2 className="display mt-2 text-[26px] leading-tight">{name} bilan ishlash qanday bo‘ldi?</h2>
+      <p className="mt-1 text-[13.5px] text-muted">
+        {designerSide
+          ? "Baho buyurtmachi profilida chiqadi. Boshqa dizaynerlar kim o‘z vaqtida to‘lashini shundan biladi."
+          : "Sharh dizayner profilida chiqadi va keyingi brieflardagi moslik reytingiga ta’sir qiladi."}
+      </p>
+      <ActionForm action={designerSide ? reviewCustomer : leaveReview} className="mt-5 grid gap-4">
         <input type="hidden" name="contractId" value={contractId} />
-        <StarInput idPrefix={`rate-${contractId}`} />
-        <Field label="Sharh">
+        <StarInput idPrefix={`rate-${mode}-${contractId}`} legend={designerSide ? "To‘lov intizomi va brief aniqligi" : "Baho"} />
+        <Field label={designerSide ? "Izoh" : "Sharh"}>
           <textarea
-            id="review-text"
+            id={id}
             name="text"
             rows={4}
             required
             minLength={10}
             maxLength={1000}
             className={inputClass}
-            placeholder="Sifat, muddat, muloqot. Boshqa buyurtmachilarga nima foydali?"
+            placeholder={
+              designerSide
+                ? "Pul o‘z vaqtida tushdimi, brief aniqmidi, izohlar tushunarli keldimi?"
+                : "Sifat, muddat, muloqot. Boshqa buyurtmachilarga nima foydali?"
+            }
           />
         </Field>
         <div>
-          <SubmitButton>Sharhni yuborish</SubmitButton>
+          <SubmitButton>{designerSide ? "Bahoni yuborish" : "Sharhni yuborish"}</SubmitButton>
         </div>
       </ActionForm>
     </Card>
   );
 }
 
-export function ReviewCard({ review, companyName }: { review: Review; companyName: string }) {
+export function ReviewCard({ review, authorName }: { review: Review; authorName: string }) {
   return (
     <Card className="p-5 sm:p-6">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <p className="label">Buyurtmachi sharhi</p>
+        <p className="label">{review.author === "designer" ? "Dizayner bahosi · to‘lov intizomi va brief" : "Buyurtmachi sharhi"}</p>
         <span className="font-mono text-[11px] text-muted">{dateUz(review.createdAt)}</span>
       </div>
       <p className="mt-2 text-[22px] leading-none tracking-[0.08em] text-warn" aria-label={`${review.rating} yulduz`}>
@@ -323,7 +525,7 @@ export function ReviewCard({ review, companyName }: { review: Review; companyNam
         <span className="text-rule">{"★".repeat(5 - review.rating)}</span>
       </p>
       <blockquote className="display mt-3 text-[19px] italic leading-snug">«{review.text}»</blockquote>
-      <p className="mt-2 text-[13px] text-muted">— {companyName}</p>
+      <p className="mt-2 text-[13px] text-muted">— {authorName}</p>
     </Card>
   );
 }

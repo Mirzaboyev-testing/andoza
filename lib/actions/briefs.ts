@@ -46,6 +46,7 @@ function draftToBrief(d: BriefDraft, companyId: string): Brief {
     skills: d.skills,
     styles: d.styles,
     sampleBy: d.sampleBy,
+    ipOwner: d.ipOwner,
     status: "open",
     cover: d.cover,
     aiFilled: false,
@@ -109,6 +110,7 @@ export async function createBrief(_prev: ActionResult | null, fd: FormData): Pro
     skills: list(fd, "skills") as BriefDraft["skills"],
     styles: list(fd, "styles") as BriefDraft["styles"],
     sampleBy: fd.get("sampleBy") === "company" ? "company" : "partner",
+    ipOwner: fd.get("ipOwner") === "dizayner" ? "dizayner" : "buyurtmachi",
     cover: String(fd.get("cover") ?? "") as BriefDraft["cover"],
   });
   const error = validateDraft(draft);

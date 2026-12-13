@@ -1,14 +1,64 @@
-import type { Milestone } from "@/lib/types";
+import type { Milestone, StageType } from "@/lib/types";
 
-// Pure deal helpers shared by the server actions (lib/actions/deals.ts) and the UI.
-// No server-only imports here: the "Tanlash" modal computes the same split on the client.
+// Pure deal helpers shared by the actions (lib/actions/deals.ts) and the UI.
+// The "Tanlash" modal computes the same split and checklist on the client.
 
-/** Bosqichli to‘lov plan: 30% · 40% · 30%. */
-export const MILESTONE_PLAN = [
-  { order: 1, title: "Eskizlar", pct: 30 },
-  { order: 2, title: "Tech pack + andoza", pct: 40 },
-  { order: 3, title: "Namuna", pct: 30 },
-] as const;
+export type PlanStep = {
+  order: number;
+  title: string;
+  pct: number;
+  /** Jarayon kartasi stage this milestone becomes after the contract is completed */
+  stage: StageType;
+  /** what the designer must deliver: ticked in the submit modal, listed on cards */
+  checklist: readonly string[];
+  /** expected file formats (shown, and checked by "Avtomatik tekshiruv") */
+  formats: readonly string[];
+};
+
+/** Bosqichli to‘lov plan: 30% · 40% · 30%, each with a clear deliverable list. */
+export const MILESTONE_PLAN: readonly PlanStep[] = [
+  {
+    order: 1,
+    title: "Eskizlar",
+    pct: 30,
+    stage: "sketch",
+    checklist: ["3 ta rangli eskiz", "Mato va rang palitrasi (Pantone/TPX)"],
+    formats: ["JPG", "PNG", "PDF"],
+  },
+  {
+    order: 2,
+    title: "Tech pack + andoza",
+    pct: 40,
+    stage: "techpack",
+    checklist: ["Old/orqa texnik chizma (flat)", "BOM: mato va furnitura", "POM: o‘lcham jadvali", "DXF andoza + grading S–XL"],
+    formats: ["PDF", "DXF"],
+  },
+  {
+    order: 3,
+    title: "Namuna",
+    pct: 30,
+    stage: "sample",
+    checklist: ["Tikilgan namuna fotosi yoki CLO 3D fitting", "O‘lchamlar POM bilan solishtirilgan"],
+    formats: ["JPG", "ZPRJ"],
+  },
+];
+
+/** Plan step of a milestone (matched by title, then by order). */
+export function planFor(m: Pick<Milestone, "order" | "title">): PlanStep | undefined {
+  return MILESTONE_PLAN.find((p) => p.title === m.title) ?? MILESTONE_PLAN.find((p) => p.order === m.order);
+}
+
+/** "eskiz_v2.PNG" → "PNG" ("" when the name has no extension). */
+export function fileExt(name?: string): string {
+  const m = /\.([a-z0-9]+)$/i.exec(name ?? "");
+  return m ? m[1]!.toUpperCase() : "";
+}
+
+/** Does the file extension match the milestone's expected formats? (JPEG counts as JPG) */
+export function formatMatches(name: string | undefined, formats: readonly string[]): boolean {
+  const ext = fileExt(name).replace(/^JPEG$/, "JPG");
+  return Boolean(ext) && formats.includes(ext);
+}
 
 /**
  * Split a total into milestone amounts in whole so‘m.

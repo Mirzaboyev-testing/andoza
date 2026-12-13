@@ -29,6 +29,7 @@ import { ActionForm, SubmitButton } from "@/components/ui/action-form";
 import { useToast } from "@/components/ui/toast";
 import { Art } from "@/components/art/art";
 import { Button, Card, inputClass } from "@/components/ui/primitives";
+import { IP_OWNER_LABEL } from "@/lib/rules";
 import { AiBadge, ToggleChip } from "./bits";
 import { ParsedQuote } from "./parsed-quote";
 import { BriefPreview, MatchList, MatchStrip } from "./brief-preview";
@@ -69,6 +70,7 @@ const QUESTION_SHORT: Record<QuestionField, string> = {
   budgetTo: "Byudjet",
   skills: "Ko‘nikmalar",
   styles: "Uslub",
+  ipOwner: "Mualliflik",
   cover: "Muqova",
 };
 
@@ -696,8 +698,53 @@ export function SmartBrief({ companyName, today, initialText = "" }: { companyNa
                     </fieldset>
                   </Section>
 
-                  {/* 07 cover */}
-                  <Section n="07" title="Muqova" hint="Brief kartasidagi rasm">
+                  {/* 07 IP owner */}
+                  <Section n="07" title="Mualliflik huquqi" hint="Shartnomaga yoziladi">
+                    <fieldset className="grid gap-2 sm:grid-cols-2">
+                      <legend className="label mb-2 flex items-center gap-2">
+                        Dizayn kimga tegishli bo‘ladi?
+                        {isAi("ipOwner") && <AiBadge />}
+                      </legend>
+                      {(
+                        [
+                          ["buyurtmachi", "Buyurtmachiga o‘tadi"],
+                          ["dizayner", "Dizaynerda qoladi"],
+                        ] as const
+                      ).map(([v, t]) => (
+                        <label key={v} className="cursor-pointer">
+                          <input
+                            type="radio"
+                            name="ipOwner"
+                            value={v}
+                            checked={draft.ipOwner === v}
+                            onChange={() => update("ipOwner", v)}
+                            className="peer sr-only"
+                          />
+                          <span className="block h-full rounded-2xl border border-rule bg-paper p-4 transition peer-checked:border-ink peer-checked:bg-sheet peer-checked:shadow-soft peer-focus-visible:ring-2 peer-focus-visible:ring-accent">
+                            <span className="flex items-center justify-between gap-2 text-[14.5px] font-semibold text-ink">
+                              {t}
+                              <span
+                                aria-hidden
+                                className={cn(
+                                  "grid h-5 w-5 place-items-center rounded-full border text-[10px]",
+                                  draft.ipOwner === v ? "border-ink bg-ink text-sheet" : "border-rule",
+                                )}
+                              >
+                                {draft.ipOwner === v ? "✓" : ""}
+                              </span>
+                            </span>
+                            <span className="mt-1 block text-[12.5px] leading-snug text-muted">{IP_OWNER_LABEL[v]}</span>
+                          </span>
+                        </label>
+                      ))}
+                    </fieldset>
+                    <p className="-mt-1 text-[12.5px] leading-snug text-muted">
+                      Har bir topshirilgan fayl mualliflik muhri bilan saqlanadi, shuning uchun kelishuv keyin bahs bo‘lmaydi.
+                    </p>
+                  </Section>
+
+                  {/* 08 cover */}
+                  <Section n="08" title="Muqova" hint="Brief kartasidagi rasm">
                     <fieldset>
                       <legend className="sr-only">Muqova tanlang</legend>
                       <div className="grid grid-cols-4 gap-2 sm:grid-cols-6">

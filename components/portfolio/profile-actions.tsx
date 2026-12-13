@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import type { ArtVariant, Skill } from "@/lib/types";
+import type { ArtVariant, ServicePackage, Skill } from "@/lib/types";
 import { SKILL_LABEL } from "@/lib/labels";
 import { cn } from "@/lib/format";
 import { inviteToBrief, updateProfile } from "@/lib/actions/portfolio";
@@ -10,6 +10,7 @@ import { ActionForm, SubmitButton } from "@/components/ui/action-form";
 import { Modal, useCloseModal } from "@/components/ui/modal";
 import { useToast } from "@/components/ui/toast";
 import { Button, Field, Ring, buttonClass, inputClass } from "@/components/ui/primitives";
+import { PACKAGE_TIERS, TIER_LABEL } from "./options";
 
 /* ---------------- Buyurtma berish (company → invite to an open brief) ---------------- */
 
@@ -112,6 +113,8 @@ export type EditableProfile = {
   available: boolean;
   skills: Skill[];
   verifiedSkills: Skill[];
+  /** current packages, or starter ones when the designer has none yet */
+  packages: ServicePackage[];
 };
 
 const CITIES = ["Toshkent", "Samarqand", "Buxoro", "Namangan", "Andijon", "Farg‘ona", "Qo‘qon", "Xiva", "Nukus", "Qarshi"];
@@ -187,6 +190,55 @@ function EditForm({ p }: { p: EditableProfile }) {
         <p className="mt-2.5 text-[12.5px] text-muted">
           Yashil belgilar tasdiqlangan. Yangi ko‘nikma pasportga faqat qabul qilingan ish yoki mahorat sinovidan keyin belgi bo‘lib tushadi.
         </p>
+      </fieldset>
+
+      <fieldset className="grid gap-3">
+        <legend className="label mb-2">Xizmat paketlari</legend>
+        {[...p.packages]
+          .sort((a, b) => PACKAGE_TIERS.indexOf(a.tier) - PACKAGE_TIERS.indexOf(b.tier))
+          .map((pk) => (
+            <div key={pk.tier} className={cn("grid gap-3 rounded-2xl border bg-paper p-3.5", pk.tier === "standart" ? "border-ink/40" : "border-rule")}>
+              <p className="text-[13.5px]">
+                <b>{TIER_LABEL[pk.tier]}</b> <span className="text-muted">· {pk.title}</span>
+              </p>
+              <div className="grid grid-cols-2 gap-3">
+                <Field label="Narx, mln so‘m">
+                  <input
+                    id={`pk-${pk.tier}-price`}
+                    name={`pk_${pk.tier}_price`}
+                    defaultValue={toMln(pk.price)}
+                    inputMode="decimal"
+                    required
+                    className={cn(inputClass, "font-mono")}
+                  />
+                </Field>
+                <Field label="Muddat, kun">
+                  <input
+                    id={`pk-${pk.tier}-days`}
+                    name={`pk_${pk.tier}_days`}
+                    type="number"
+                    min={1}
+                    max={120}
+                    step={1}
+                    defaultValue={pk.days}
+                    required
+                    className={cn(inputClass, "font-mono")}
+                  />
+                </Field>
+              </div>
+              <Field label="Natijalar · har biri yangi qatorda">
+                <textarea
+                  id={`pk-${pk.tier}-items`}
+                  name={`pk_${pk.tier}_items`}
+                  rows={3}
+                  defaultValue={pk.deliverables.join("\n")}
+                  required
+                  className={cn(inputClass, "resize-y text-[13.5px]")}
+                />
+              </Field>
+            </div>
+          ))}
+        <p className="text-[12.5px] text-muted">Buyurtmachi paketni bir bosishda oladi: pul escrow’ga tushadi va 30 / 40 / 30 bosqichda sizga o‘tadi.</p>
       </fieldset>
 
       <SubmitButton size="lg" pendingText="Saqlanmoqda…">

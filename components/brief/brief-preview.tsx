@@ -32,8 +32,9 @@ export function BriefPreview({ draft, companyName, now }: { draft: BriefDraft; c
             ["Miqdor", draft.quantity ? `${formatQty(draft.quantity)} dona` : "—"],
             ["O‘lcham", sizes],
             ["Namuna", draft.sampleBy === "company" ? "O‘z sexi" : "Hamkor sex"],
-          ].map(([k, v]) => (
-            <div key={k} className="min-w-0">
+            ["Mualliflik", draft.ipOwner === "dizayner" ? "Dizaynerda, buyurtmachiga litsenziya" : "To‘liq to‘lovdan keyin buyurtmachiga"],
+          ].map(([k, v], i) => (
+            <div key={k} className={cn("min-w-0", i === 4 && "col-span-2")}>
               <dt className="text-[10px] uppercase tracking-[0.08em] text-muted">{k}</dt>
               <dd className="truncate text-ink">{v}</dd>
             </div>

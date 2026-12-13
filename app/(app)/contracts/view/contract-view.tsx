@@ -9,7 +9,9 @@ import { isImage } from "@/lib/uploads";
 import { dateUz } from "@/lib/format";
 import { Card, Chip } from "@/components/ui/primitives";
 import { NotFoundView } from "@/components/ui/page-states";
+import { AUTO_RELEASE_HOURS, IP_OWNER_LABEL, isAboutCompany, isAboutDesigner } from "@/lib/rules";
 import { currentMilestone, previewable } from "@/components/deal/plan";
+import { useReleaseOverdue } from "@/components/deal/live";
 import { MeasuringTape } from "@/components/deal/visuals";
 import {
   CompletedBanner,
@@ -26,6 +28,8 @@ export function ContractView() {
   const id = sp.get("id") ?? "";
   const user = useUser();
   const db = useDB();
+  // 72-hour rule: pay overdue submitted milestones (effect on mount + every tick, never in render)
+  useReleaseOverdue();
   const contract = db.contracts.find((c) => c.id === id);
   // Only the two parties may open the workspace.
   if (!contract || (contract.designerId !== user.id && contract.companyId !== user.id))
@@ -37,12 +41,18 @@ export function ContractView() {
   const designer = getDesigner(contract.designerId, db);
   const company = getCompany(contract.companyId, db);
   const milestones = milestonesOf(contract.id, db);
-  const review = db.reviews.find((r) => r.contractId === contract.id);
+  // two-sided reviews: the customer about the designer, the designer about the customer
+  const companyReview = db.reviews.find((r) => r.contractId === contract.id && isAboutDesigner(r));
+  const designerReview = db.reviews.find((r) => r.contractId === contract.id && isAboutCompany(r));
   const active = contract.status === "active";
   const current = currentMilestone(milestones);
   const designerName = designer?.user.name ?? "Dizayner";
   const firstName = designerName.split(" ")[0] ?? designerName;
-  const events = buildEvents({ brief, proposal, contract, milestones, review, designerName });
+  const customerName = company?.user.name ?? "Buyurtmachi";
+  const reviews = [companyReview, designerReview].filter((r): r is NonNullable<typeof r> => Boolean(r));
+  const events = buildEvents({ brief, proposal, contract, milestones, reviews, designerName });
+  // the client-verified process card created on completion
+  const project = !active && brief ? db.projects.find((p) => p.designerId === contract.designerId && p.title === brief.title && p.client === company?.user.name) : undefined;
 
   return (
     <div className="rise">
@@ -66,6 +76,10 @@ export function ContractView() {
                 </Link>
               )}
             </div>
+            <p className="mt-3 text-[13px] text-muted">
+              <span aria-hidden className="mr-1 font-mono">©</span>
+              <b className="font-semibold text-ink">Mualliflik huquqi:</b> {IP_OWNER_LABEL[brief?.ipOwner ?? "buyurtmachi"]}
+            </p>
           </div>
         </div>
         <Parties company={company} designer={designer} />
@@ -88,7 +102,15 @@ export function ContractView() {
             </p>
           </Card>
 
-          {!active && <CompletedBanner total={contract.total} skills={brief?.skills ?? []} role={role} firstName={firstName} />}
+          {!active && (
+            <CompletedBanner
+              total={contract.total}
+              skills={brief?.skills ?? []}
+              role={role}
+              firstName={firstName}
+              projectHref={project ? `/portfolio/view?id=${project.id}` : undefined}
+            />
+          )}
 
           <section>
             <div className="mb-3.5 flex items-baseline justify-between gap-3">
@@ -112,8 +134,10 @@ export function ContractView() {
             </ol>
           </section>
 
-          {!active && role === "company" && !review && <ReviewForm contractId={contract.id} firstName={firstName} />}
-          {review && <ReviewCard review={review} companyName={company?.user.name ?? "Buyurtmachi"} />}
+          {!active && role === "company" && !companyReview && <ReviewForm contractId={contract.id} name={firstName} mode="company" />}
+          {!active && role === "designer" && !designerReview && <ReviewForm contractId={contract.id} name={customerName} mode="designer" />}
+          {companyReview && <ReviewCard review={companyReview} authorName={customerName} />}
+          {designerReview && <ReviewCard review={designerReview} authorName={designerName} />}
         </div>
 
         <aside className="grid gap-5">
@@ -128,7 +152,15 @@ export function ContractView() {
                 <b className="font-semibold">Har fayl muhrlanadi.</b> <span className="text-muted">SHA-256 va vaqt mualliflikni isbotlaydi.</span>
               </li>
               <li>
-                <b className="font-semibold">Qabul qilinsa to‘lanadi.</b> <span className="text-muted">Qaytarilgan bosqich puli escrow’da qoladi.</span>
+                <b className="font-semibold">Asl fayl to‘lovgacha qulflangan.</b>{" "}
+                <span className="text-muted">Buyurtmachi suv belgili ko‘rinishni va avtomatik tekshiruvni ko‘radi, asl fayl to‘lovdan keyin ochiladi.</span>
+              </li>
+              <li>
+                <b className="font-semibold">{AUTO_RELEASE_HOURS} soat qoidasi.</b>{" "}
+                <span className="text-muted">Topshirilgan bosqich qabul qilinmasa yoki qaytarilmasa, pul dizaynerga avtomatik o‘tadi.</span>
+              </li>
+              <li>
+                <b className="font-semibold">Qaytarish izoh bilan.</b> <span className="text-muted">Qaytarilgan bosqich puli escrow’da qoladi.</span>
               </li>
             </ul>
           </Card>

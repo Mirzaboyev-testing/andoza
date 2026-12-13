@@ -1,16 +1,17 @@
 import Link from "next/link";
 import type { Brief, BriefStatus, CompanyKind, DesignerProfile, Proposal, ProposalStatus, User } from "@/lib/types";
-import type { CompanyView, DesignerView } from "@/lib/queries";
+import type { CompanyTrust, CompanyView, DesignerView } from "@/lib/queries";
 import type { MatchResult } from "@/lib/match";
 import { COMPANY_KIND_LABEL, LEVEL_LABEL, SKILL_LABEL, STYLE_LABEL } from "@/lib/labels";
 import { cn, dateUz, daysLeft, som, somRange, somShort, timeAgo } from "@/lib/format";
 import { sendProposal, inviteDesigner } from "@/lib/actions/deals";
+import { IP_OWNER_LABEL, PROPOSAL_LIMIT } from "@/lib/rules";
 import { Art } from "@/components/art/art";
 import { ActionForm, SubmitButton } from "@/components/ui/action-form";
 import { Avatar, ButtonLink, Card, Chip, Empty, Field, Ring, inputClass } from "@/components/ui/primitives";
 import { ChooseProposalModal } from "./modals";
 
-// Server sections of /briefs/[id]. Role logic lives in the page; these only render.
+// Sections of /briefs/view (rendered inside the client view). Role logic lives in the view.
 
 const nf = (n: number) => n.toLocaleString("ru-RU").replace(/[  ]/g, " ");
 
@@ -78,7 +79,9 @@ export function BriefHero({ brief, company, proposals }: { brief: Brief; company
           </div>
           <div className="min-w-0">
             <dt className="label">Takliflar</dt>
-            <dd className="mt-1 font-mono text-[13px] font-semibold">{proposals}</dd>
+            <dd className={cn("mt-1 font-mono text-[13px] font-semibold", proposals >= PROPOSAL_LIMIT && "text-rose")}>
+              {Math.min(proposals, PROPOSAL_LIMIT)} / {PROPOSAL_LIMIT} o‘rin
+            </dd>
           </div>
         </dl>
       </div>
@@ -122,6 +125,13 @@ export function BriefFacts({ brief, compact = false, kind }: { brief: Brief; com
             {f.hint && <p className={cn("mt-1 text-[12px]", f.hot ? "font-semibold text-rose" : "text-muted")}>{f.hint}</p>}
           </div>
         ))}
+        <div className={cn("col-span-2 min-w-0 bg-sheet p-3.5", !compact && "sm:col-span-4")}>
+          <dt className="label">Mualliflik huquqi</dt>
+          <dd className="mt-1.5 text-[13.5px] font-medium leading-snug text-ink">
+            <span aria-hidden className="mr-1.5 font-mono text-muted">©</span>
+            {IP_OWNER_LABEL[brief.ipOwner ?? "buyurtmachi"]}
+          </dd>
+        </div>
       </dl>
     </Card>
   );
@@ -424,6 +434,7 @@ export function ProposalRanking({
                       days={p.days}
                       balance={balance}
                       others={pending - 1}
+                      ipLabel={IP_OWNER_LABEL[brief.ipOwner ?? "buyurtmachi"]}
                     />
                   ) : p.status === "accepted" && contractId ? (
                     <ButtonLink href={`/contracts/view?id=${contractId}`}>Shartnoma →</ButtonLink>
@@ -557,3 +568,106 @@ export function VisitorNote({ company, proposals }: { company?: CompanyView; pro
     </Card>
   );
 }
+
+/* ---------------- proposal slots (cap) ---------------- */
+
+/** "Takliflar: 3 / 5 o‘rin" with five slot marks. */
+export function ProposalSlots({ count }: { count: number }) {
+  const n = Math.min(count, PROPOSAL_LIMIT);
+  const full = count >= PROPOSAL_LIMIT;
+  return (
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+      <span className="flex gap-1" aria-hidden>
+        {Array.from({ length: PROPOSAL_LIMIT }, (_, i) => (
+          <i key={i} className={cn("h-2 w-5 rounded-full", i < n ? (full ? "bg-rose" : "bg-accent") : "bg-rule")} />
+        ))}
+      </span>
+      <span className={cn("font-mono text-[12px] font-semibold", full ? "text-rose" : "text-muted")}>
+        Takliflar: {n} / {PROPOSAL_LIMIT} o‘rin
+      </span>
+    </div>
+  );
+}
+
+/** Replaces the proposal form when the brief is full. */
+export function ProposalsFull() {
+  return (
+    <Card className="p-5 sm:p-6">
+      <ProposalSlots count={PROPOSAL_LIMIT} />
+      <p className="display mt-3 text-[24px] leading-tight">Bu briefga {PROPOSAL_LIMIT} ta taklif yig‘ildi</p>
+      <p className="mt-2 text-[13.5px] text-muted">
+        Har bir briefga {PROPOSAL_LIMIT} tagacha taklif qabul qilinadi: buyurtmachi har birini ko‘rib chiqadi, dizaynerlar esa yuzlab raqib orasida yo‘qolib ketmaydi.
+      </p>
+      <Link href="/briefs" className="mt-4 inline-flex text-[13.5px] font-semibold text-accent underline-offset-4 hover:underline">
+        Boshqa mos brieflar →
+      </Link>
+    </Card>
+  );
+}
+
+/* ---------------- customer trust card ---------------- */
+
+export function TrustCard({ company, trust, own = false }: { company: CompanyView; trust: CompanyTrust; own?: boolean }) {
+  const fresh = trust.contracts === 0;
+  const stats: Array<{ label: string; value: string; hint?: string; tone?: "ok" | "rose" }> = [
+    { label: "Escrow’ga qo‘ygan", value: trust.escrowTotal ? somShort(trust.escrowTotal).replace(" so‘m", "") : "—", hint: trust.escrowTotal ? "so‘m, jami" : "hali shartnoma yo‘q" },
+    { label: "To‘langan bosqich", value: String(trust.paidMilestones), hint: `${trust.completed} ta yakunlangan shartnoma` },
+    {
+      label: "O‘rtacha javob",
+      value: trust.avgReviewHours === null ? "—" : trust.avgReviewHours < 1 ? "<1 soat" : `${trust.avgReviewHours} soat`,
+      hint: "topshiriqdan qabulgacha",
+    },
+    {
+      label: "To‘lov intizomi",
+      value: trust.payOnTimePct === null ? "Yangi" : `${trust.payOnTimePct}%`,
+      hint: trust.autoReleased ? `${trust.autoReleased} ta bosqich avtomatik to‘langan` : trust.payOnTimePct === null ? "tarix hali yo‘q" : "o‘zi qabul qilgan bosqichlar",
+      tone: trust.payOnTimePct === null ? undefined : trust.payOnTimePct >= 90 ? "ok" : "rose",
+    },
+  ];
+  return (
+    <Card className="p-5 sm:p-6">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="label">{own ? "Sizning ishonch ko‘rsatkichingiz" : "Buyurtmachi ishonchi"}</p>
+          <p className="display mt-1 truncate text-[21px] leading-tight">{company.user.name}</p>
+          <p className="truncate text-[12.5px] text-muted">
+            {COMPANY_KIND_LABEL[company.profile.kind]} · {company.user.city}
+          </p>
+        </div>
+        <Avatar name={company.user.name} hue={company.user.hue} size={40} />
+      </div>
+      <dl className="mt-4 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-rule bg-rule">
+        {stats.map((x) => (
+          <div key={x.label} className="min-w-0 bg-sheet p-3">
+            <dt className="label">{x.label}</dt>
+            <dd className={cn("display mt-1 text-[22px] leading-none [font-variant-numeric:lining-nums_tabular-nums]", x.tone === "ok" ? "text-ok" : x.tone === "rose" ? "text-rose" : "")}>
+              {x.value}
+            </dd>
+            {x.hint && <p className="mt-1 text-[11.5px] leading-snug text-muted">{x.hint}</p>}
+          </div>
+        ))}
+      </dl>
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+        <p className="text-[13px]">
+          {trust.ratingCount ? (
+            <>
+              <span className="text-warn">★</span> <b className="font-semibold">{trust.rating.toString().replace(".", ",")}</b>{" "}
+              <span className="text-muted">dizaynerlar bahosi ({trust.ratingCount})</span>
+            </>
+          ) : (
+            <span className="text-muted">Dizaynerlar hali baholamagan</span>
+          )}
+        </p>
+        <Link href={`/companies/view?slug=${company.user.slug}`} className="text-[13px] font-semibold text-accent underline-offset-4 hover:underline">
+          Buyurtmachi profili →
+        </Link>
+      </div>
+      {fresh && !own && (
+        <p className="mt-3 rounded-lg bg-paper px-3 py-2 text-[12px] text-muted">
+          Yangi buyurtmachi. Xavotir olmang: tanlansangiz, pul ish boshlanishidan oldin escrow’ga tushadi.
+        </p>
+      )}
+    </Card>
+  );
+}
+

@@ -1,4 +1,4 @@
-import type { ArtVariant, Skill, Style } from "../types";
+import type { ArtVariant, IpOwner, Skill, Style } from "../types";
 
 // Smart Brief (Aqlli brief) contract shared by the parser, the actions
 // and the client form. Pure types: safe to import anywhere.
@@ -18,6 +18,8 @@ export interface BriefDraft {
   skills: Skill[];
   styles: Style[];
   sampleBy: "company" | "partner";
+  /** who owns the design after full payment */
+  ipOwner: IpOwner;
   cover: ArtVariant;
 }
 

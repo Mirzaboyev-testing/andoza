@@ -2,7 +2,7 @@
 
 import { useDB } from "@/lib/db";
 import { useSessionUser } from "@/lib/session";
-import { milestonesOf, openBriefs, stagesOf } from "@/lib/queries";
+import { openBriefs, stagesOf } from "@/lib/queries";
 import { COMPANY_KIND_LABEL, STAGE_ORDER } from "@/lib/labels";
 import { IkatDefs } from "@/components/art/art";
 import {
@@ -16,6 +16,7 @@ import {
   Pillars,
   ProcessTeaser,
   ShopTeaser,
+  Trust,
   type Persona,
 } from "./sections";
 
@@ -46,17 +47,6 @@ export function LandingView() {
         Number(b.s.some((s) => s.approvedBy)) - Number(a.s.some((s) => s.approvedBy)),
     )[0];
 
-  // live escrow example
-  const contract = db.contracts.find((c) => c.status === "active") ?? db.contracts[0];
-  const escrow = contract
-    ? {
-        title: db.briefs.find((b) => b.id === contract.briefId)?.title ?? "Shartnoma",
-        parties: [users.get(contract.companyId)?.name, users.get(contract.designerId)?.name].filter(Boolean).join(" → "),
-        total: contract.total,
-        milestones: milestonesOf(contract.id, db),
-      }
-    : undefined;
-
   const bestsellers = [...live].sort((a, b) => b.sales - a.sales).slice(0, 4);
 
   const designers: Persona[] = DESIGNER_PERSONAS.flatMap((id) => {
@@ -81,7 +71,8 @@ export function LandingView() {
         <LiveCounts items={counts} />
         <Pillars />
         {card && <ProcessTeaser project={card.p} stages={card.s} designer={users.get(card.p.designerId)} />}
-        <HowItWorks contract={escrow} />
+        <HowItWorks />
+        <Trust />
         <ContextBand />
         <ShopTeaser products={bestsellers} users={users} />
         <DemoCta designers={designers} customers={customers} />

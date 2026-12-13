@@ -10,29 +10,33 @@ import { Art } from "@/components/art/art";
 import { Avatar, ButtonLink, Chip, Empty, PageHeader, Stat } from "@/components/ui/primitives";
 import { currentMilestone, isReturned, ledger } from "@/components/deal/plan";
 import { MiniTape } from "@/components/deal/visuals";
+import { useReleaseOverdue } from "@/components/deal/live";
+import { AUTO_RELEASE_HOURS, isAboutCompany, isAboutDesigner } from "@/lib/rules";
 
 type Row = { c: Contract; ms: Milestone[]; other?: User; review: boolean };
 
 function nextStep(row: Row, role: "designer" | "company"): { text: string; tone: "rose" | "accent" | "muted" | "ok" } {
   const { c, ms } = row;
   if (c.status === "completed") {
-    if (role === "company" && !row.review) return { text: "Sharh qoldiring", tone: "rose" };
+    if (!row.review) return { text: role === "company" ? "Dizaynerga sharh qoldiring" : "Buyurtmachini baholang", tone: "rose" };
     return { text: "✓ Barcha bosqichlar to‘landi", tone: "ok" };
   }
   const m = currentMilestone(ms);
   if (!m) return { text: "Yakunlanmoqda", tone: "muted" };
   if (role === "designer") {
-    if (m.status === "submitted") return { text: `«${m.title}» buyurtmachi tekshiruvida`, tone: "muted" };
+    if (m.status === "submitted") return { text: `«${m.title}» buyurtmachi tekshiruvida · ${AUTO_RELEASE_HOURS} soatda avtomatik to‘lanadi`, tone: "muted" };
     if (isReturned(m)) return { text: `↺ «${m.title}» izoh bilan qaytarildi`, tone: "rose" };
     return { text: `Navbatdagi bosqich: «${m.title}»`, tone: "accent" };
   }
-  if (m.status === "submitted") return { text: `● «${m.title}» tekshiruvingizni kutmoqda`, tone: "rose" };
+  if (m.status === "submitted") return { text: `● «${m.title}» tekshiruvingizni kutmoqda · ${AUTO_RELEASE_HOURS} soat ichida`, tone: "rose" };
   return { text: `Dizayner «${m.title}» ustida ishlamoqda`, tone: "muted" };
 }
 
 export function ContractsView() {
   const user = useUser();
   const db: DB = useDB();
+  // 72-hour rule: pay overdue submitted milestones (effect, never during render)
+  useReleaseOverdue();
   const role = user.role;
 
   const rows: Row[] = contractsOf(user.id, db)
@@ -41,7 +45,8 @@ export function ContractsView() {
       c,
       ms: milestonesOf(c.id, db),
       other: db.users.find((u) => u.id === (role === "designer" ? c.companyId : c.designerId)),
-      review: db.reviews.some((r) => r.contractId === c.id),
+      // has THIS viewer already reviewed the other side?
+      review: db.reviews.some((r) => r.contractId === c.id && (role === "company" ? isAboutDesigner(r) : isAboutCompany(r))),
     }));
 
   const activeRows = rows.filter((r) => r.c.status === "active");

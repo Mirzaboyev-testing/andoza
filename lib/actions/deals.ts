@@ -3,8 +3,9 @@ import { getCurrentUser } from "@/lib/session";
 import { saveUpload, type SavedFile } from "@/lib/uploads";
 import { SKILL_LABEL } from "@/lib/labels";
 import { som } from "@/lib/format";
-import type { ActionResult, DB, Notification, User } from "@/lib/types";
-import { plainName, splitTotal } from "@/components/deal/plan";
+import { AUTO_RELEASE_HOURS, PROPOSAL_LIMIT, addHours, isAboutCompany, isAboutDesigner } from "@/lib/rules";
+import type { ActionResult, Contract, DB, Milestone, Notification, Stage, User } from "@/lib/types";
+import { planFor, plainName, splitTotal } from "@/components/deal/plan";
 
 // Kelishuv: proposals → contract with escrow → milestones → review.
 // Static build: these are plain async functions over the browser store.
@@ -76,6 +77,8 @@ export async function sendProposal(_prev: ActionResult | null, fd: FormData): Pr
     if (!db.designers.some((d) => d.userId === user.id)) throw new DealError("Dizayner profili topilmadi");
     if (db.proposals.some((p) => p.briefId === brief.id && p.designerId === user.id))
       throw new DealError("Siz bu briefga taklif yuborgansiz");
+    if (db.proposals.filter((p) => p.briefId === brief.id).length >= PROPOSAL_LIMIT)
+      throw new DealError(`Bu briefga ${PROPOSAL_LIMIT} ta taklif yig‘ildi`);
 
     db.proposals.push({
       id: newId("pr"),
@@ -206,6 +209,8 @@ export async function inviteDesigner(_prev: ActionResult | null, fd: FormData): 
     if (!designer) throw new DealError("Dizayner topilmadi");
     if (db.proposals.some((p) => p.briefId === brief.id && p.designerId === designer.id))
       throw new DealError(`${designer.name} allaqachon taklif yuborgan`);
+    if (db.proposals.filter((p) => p.briefId === brief.id).length >= PROPOSAL_LIMIT)
+      throw new DealError(`Briefga ${PROPOSAL_LIMIT} ta taklif yig‘ildi, yangi dizayner taklif qilib bo‘lmaydi`);
 
     const href = `/briefs/view?id=${brief.id}`;
     const already = db.notifications.some((n) => n.userId === designer.id && n.href === href && n.text.includes("briefiga taklif qildi"));
@@ -238,6 +243,8 @@ export async function submitMilestone(_prev: ActionResult | null, fd: FormData):
   if (owner.status !== "active" || target.status !== "held") return fail("Bu bosqichni hozir topshirib bo‘lmaydi");
   if (snap.milestones.some((x) => x.contractId === owner.id && x.order < target.order && x.status !== "paid"))
     return fail("Avval oldingi bosqich qabul qilinishi kerak");
+  const step = planFor(target);
+  if (step && fd.getAll("check").length < step.checklist.length) return fail("Avval ro‘yxatdagi barcha bandlarni belgilang");
 
   const file = fd.get("file");
   let saved: SavedFile | null = null;
@@ -266,6 +273,8 @@ export async function submitMilestone(_prev: ActionResult | null, fd: FormData):
     m.sha256 = upload.sha256;
     m.note = note || undefined;
     m.submittedAt = nowIso();
+    m.autoReleaseAt = addHours(m.submittedAt, AUTO_RELEASE_HOURS);
+    m.autoReleased = undefined;
     m.paidAt = undefined;
     m.changeNote = undefined;
 
@@ -273,7 +282,7 @@ export async function submitMilestone(_prev: ActionResult | null, fd: FormData):
     notify(
       db,
       contract.companyId,
-      `${user.name} «${m.title}» bosqichini topshirdi${brief ? ` (${brief.title})` : ""}. Tekshirib, qabul qiling`,
+      `${user.name} «${m.title}» bosqichini topshirdi${brief ? ` (${brief.title})` : ""}. ${AUTO_RELEASE_HOURS} soat ichida qabul qiling yoki izoh bilan qaytaring`,
       `/contracts/view?id=${contract.id}`,
     );
     return { contractId: contract.id, title: m.title };
@@ -281,6 +290,129 @@ export async function submitMilestone(_prev: ActionResult | null, fd: FormData):
   if (!("contractId" in r)) return r;
 
   return { ok: true, message: `«${r.title}» topshirildi va muhrlandi` };
+}
+
+/* ------------------------------------------------------------------ */
+/* Escrow release (manual approval and the 72-hour auto-release)       */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Pay one submitted milestone inside a mutate(): escrow → designer.
+ * When it was the last one, the contract completes: brief closed, skills verified,
+ * and the work becomes a client-verified Jarayon kartasi in the designer's portfolio.
+ */
+function release(db: DB, m: Milestone, contract: Contract, auto: boolean): { completed: boolean } {
+  const href = `/contracts/view?id=${contract.id}`;
+  m.status = "paid";
+  m.paidAt = nowIso();
+  m.autoReleaseAt = undefined;
+  m.autoReleased = auto || undefined;
+
+  if (auto) {
+    notify(db, contract.designerId, `«${m.title}»: buyurtmachi ${AUTO_RELEASE_HOURS} soatda javob bermadi, ${som(m.amount)} sizga avtomatik o‘tkazildi`, href);
+    notify(db, contract.companyId, `«${m.title}» ${AUTO_RELEASE_HOURS} soat ichida ko‘rib chiqilmadi, ${som(m.amount)} dizaynerga avtomatik o‘tkazildi`, href);
+  } else {
+    notify(db, contract.designerId, `«${m.title}» bosqichi uchun ${som(m.amount)} o‘tkazildi`, href);
+  }
+
+  // Tikuv izi: today's cell gets one shade darker
+  const designer = db.designers.find((d) => d.userId === contract.designerId);
+  if (designer && designer.activity.length) {
+    const last = designer.activity.length - 1;
+    designer.activity[last] = Math.min(4, (designer.activity[last] ?? 0) + 1);
+  }
+
+  const all = db.milestones.filter((x) => x.contractId === contract.id);
+  if (!(all.length > 0 && all.every((x) => x.status === "paid"))) return { completed: false };
+
+  contract.status = "completed";
+  const brief = db.briefs.find((b) => b.id === contract.briefId);
+  if (brief) brief.status = "closed";
+  const designerUser = db.users.find((u) => u.id === contract.designerId);
+  const customer = db.users.find((u) => u.id === contract.companyId);
+
+  // Mahorat pasporti: accepted work grants the brief's skills as verified badges
+  if (designer && brief) {
+    const fresh = brief.skills.filter((s) => !designer.verifiedSkills.includes(s));
+    designer.verifiedSkills.push(...fresh);
+    for (const s of brief.skills) if (!designer.skills.includes(s)) designer.skills.push(s);
+    const confirmed = brief.skills.map((s) => SKILL_LABEL[s]).join(", ");
+    notify(
+      db,
+      contract.designerId,
+      fresh.length
+        ? `Pasportingizga yangi belgi: ${fresh.map((s) => SKILL_LABEL[s]).join(", ")}`
+        : `Shartnoma yakunlandi. ${confirmed} yana bir qabul qilingan ish bilan tasdiqlandi`,
+      designerUser ? `/designers/view?slug=${designerUser.slug}` : href,
+    );
+  }
+
+  // Client-verified Jarayon kartasi built from the paid milestones
+  if (brief) {
+    const projectId = newId("p");
+    const now = nowIso();
+    const approvedBy = customer?.name ?? "Buyurtmachi";
+    db.projects.push({
+      id: projectId,
+      designerId: contract.designerId,
+      title: brief.title,
+      season: brief.season,
+      category: brief.category,
+      fabric: brief.fabric,
+      client: approvedBy,
+      summary: `ANDOZA shartnomasi orqali bajarildi: ${all.length} bosqich, har biri buyurtmachi tomonidan qabul qilingan va to‘langan.`,
+      cover: brief.cover,
+      createdAt: now,
+    });
+    for (const x of [...all].sort((a, b) => a.order - b.order)) {
+      const step = planFor(x);
+      const stage: Stage = {
+        id: newId("s"),
+        projectId,
+        type: step?.stage ?? "sketch",
+        note: x.note,
+        fileUrl: x.fileUrl,
+        fileName: x.fileName,
+        fileType: /^data:([^;,]+)/.exec(x.fileUrl ?? "")?.[1],
+        art: step?.stage === "sample" ? "studio" : "paper",
+        sha256: x.sha256 ?? "",
+        createdAt: x.submittedAt ?? x.paidAt ?? now,
+        approvedBy,
+      };
+      db.stages.push(stage);
+    }
+    notify(db, contract.designerId, "Shartnoma portfoliongizga tasdiqlangan jarayon kartasi bo‘lib qo‘shildi", `/portfolio/view?id=${projectId}`);
+  }
+
+  notify(db, contract.companyId, `«${brief?.title ?? "Shartnoma"}» yakunlandi. Dizaynerga sharh qoldiring`, href);
+  return { completed: true };
+}
+
+/**
+ * Pays every submitted milestone whose review window (autoReleaseAt) has passed.
+ * Called from an effect on the contract pages — a system rule, so it needs no signed-in role.
+ * Returns how many milestones were released (0 = nothing written).
+ */
+export function releaseOverdue(now: Date = new Date()): number {
+  const t = now.getTime();
+  const due = (db: DB) =>
+    db.milestones.filter((m) => {
+      if (m.status !== "submitted" || !m.autoReleaseAt || new Date(m.autoReleaseAt).getTime() > t) return false;
+      return db.contracts.some((c) => c.id === m.contractId && c.status === "active");
+    });
+  if (!due(readDB()).length) return 0;
+  return mutate((db) => {
+    // milestones of one contract in order, so completion happens on the last one
+    const list = due(db).sort((a, b) => a.contractId.localeCompare(b.contractId) || a.order - b.order);
+    let n = 0;
+    for (const m of list) {
+      const contract = db.contracts.find((c) => c.id === m.contractId && c.status === "active");
+      if (!contract || m.status !== "submitted") continue;
+      release(db, m, contract, true);
+      n++;
+    }
+    return n;
+  });
 }
 
 /* ------------------------------------------------------------------ */
@@ -301,49 +433,8 @@ export async function approveMilestone(_prev: ActionResult | null, fd: FormData)
     if (contract.status !== "active") throw new DealError("Shartnoma yakunlangan");
     if (m.status !== "submitted") throw new DealError(m.status === "paid" ? "Bu bosqich allaqachon to‘langan" : "Dizayner hali topshirmagan");
 
-    // escrow → designer
-    m.status = "paid";
-    m.paidAt = nowIso();
-    notify(db, contract.designerId, `«${m.title}» bosqichi uchun ${som(m.amount)} o‘tkazildi`, `/contracts/view?id=${contract.id}`);
-
-    // Tikuv izi: today's cell gets one shade darker
-    const designer = db.designers.find((d) => d.userId === contract.designerId);
-    if (designer && designer.activity.length) {
-      const last = designer.activity.length - 1;
-      designer.activity[last] = Math.min(4, (designer.activity[last] ?? 0) + 1);
-    }
-
-    const all = db.milestones.filter((x) => x.contractId === contract.id);
-    const brief = db.briefs.find((b) => b.id === contract.briefId);
-    const designerUser = db.users.find((u) => u.id === contract.designerId);
-    let completed = false;
-    let earned: string[] = [];
-
-    if (all.length > 0 && all.every((x) => x.status === "paid")) {
-      completed = true;
-      contract.status = "completed";
-      if (brief) brief.status = "closed";
-
-      // Mahorat pasporti: accepted work grants the brief's skills as verified badges
-      if (designer && brief) {
-        const fresh = brief.skills.filter((s) => !designer.verifiedSkills.includes(s));
-        designer.verifiedSkills.push(...fresh);
-        for (const s of brief.skills) if (!designer.skills.includes(s)) designer.skills.push(s);
-        earned = fresh.map((s) => SKILL_LABEL[s]);
-        const confirmed = brief.skills.map((s) => SKILL_LABEL[s]).join(", ");
-        notify(
-          db,
-          contract.designerId,
-          fresh.length
-            ? `Pasportingizga yangi belgi: ${earned.join(", ")}`
-            : `Shartnoma yakunlandi. ${confirmed} yana bir qabul qilingan ish bilan tasdiqlandi`,
-          designerUser ? `/designers/view?slug=${designerUser.slug}` : `/contracts/view?id=${contract.id}`,
-        );
-      }
-      notify(db, user.id, `«${brief?.title ?? "Shartnoma"}» yakunlandi. Dizaynerga sharh qoldiring`, `/contracts/view?id=${contract.id}`);
-    }
-
-    return { contractId: contract.id, amount: m.amount, completed, earned, briefId: contract.briefId, slug: designerUser?.slug };
+    const { completed } = release(db, m, contract, false);
+    return { contractId: contract.id, amount: m.amount, completed };
   });
   if (!("contractId" in r)) return r;
 
@@ -380,6 +471,7 @@ export async function requestChanges(_prev: ActionResult | null, fd: FormData): 
     m.status = "held";
     m.changeNote = note;
     m.returnedAt = nowIso();
+    m.autoReleaseAt = undefined; // the clock restarts when the designer resubmits
     notify(db, contract.designerId, `«${m.title}» izoh bilan qaytarildi: ${note.length > 90 ? `${note.slice(0, 90)}…` : note}`, `/contracts/view?id=${contract.id}`);
     return { contractId: contract.id, title: m.title };
   });
@@ -407,13 +499,14 @@ export async function leaveReview(_prev: ActionResult | null, fd: FormData): Pro
     if (!contract) throw new DealError("Shartnoma topilmadi");
     if (contract.companyId !== user.id) throw new DealError("Bu shartnoma sizga tegishli emas");
     if (contract.status !== "completed") throw new DealError("Sharh shartnoma yakunlangach qoldiriladi");
-    if (db.reviews.some((x) => x.contractId === contract.id)) throw new DealError("Sharh allaqachon qoldirilgan");
+    if (db.reviews.some((x) => x.contractId === contract.id && isAboutDesigner(x))) throw new DealError("Sharh allaqachon qoldirilgan");
 
     db.reviews.push({
       id: newId("r"),
       contractId: contract.id,
       designerId: contract.designerId,
       companyId: user.id,
+      author: "company",
       rating,
       text,
       createdAt: nowIso(),
@@ -425,4 +518,43 @@ export async function leaveReview(_prev: ActionResult | null, fd: FormData): Pro
   if (!("contractId" in r)) return r;
 
   return { ok: true, message: "Rahmat! Sharh dizayner profiliga qo‘shildi" };
+}
+
+/* ------------------------------------------------------------------ */
+/* Designer → rate the customer (payment discipline, brief clarity)    */
+/* ------------------------------------------------------------------ */
+
+export async function reviewCustomer(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
+  const user = await actor("designer");
+  if (!isUser(user)) return user;
+  const contractId = str(fd, "contractId");
+  const rating = int(fd, "rating");
+  const text = str(fd, "text");
+  if (!Number.isInteger(rating) || rating < 1 || rating > 5) return fail("Bahoni tanlang (1–5)");
+  if (text.length < 10) return fail("Bir-ikki jumla yozing: to‘lov va brief qanday bo‘ldi");
+  if (text.length > 1000) return fail("Sharh 1000 belgidan oshmasin");
+
+  const r = run((db) => {
+    const contract = db.contracts.find((c) => c.id === contractId);
+    if (!contract) throw new DealError("Shartnoma topilmadi");
+    if (contract.designerId !== user.id) throw new DealError("Bu shartnoma sizga tegishli emas");
+    if (contract.status !== "completed") throw new DealError("Baho shartnoma yakunlangach qoldiriladi");
+    if (db.reviews.some((x) => x.contractId === contract.id && isAboutCompany(x))) throw new DealError("Siz allaqachon baho qoldirgansiz");
+
+    db.reviews.push({
+      id: newId("r"),
+      contractId: contract.id,
+      designerId: user.id,
+      companyId: contract.companyId,
+      author: "designer",
+      rating,
+      text,
+      createdAt: nowIso(),
+    });
+    notify(db, contract.companyId, `${user.name} siz bilan ishlashni ${"★".repeat(rating)} baholadi: to‘lov intizomi va brief aniqligi`, `/contracts/view?id=${contract.id}`);
+    return { contractId: contract.id };
+  });
+  if (!("contractId" in r)) return r;
+
+  return { ok: true, message: "Rahmat! Baho buyurtmachi profiliga qo‘shildi" };
 }

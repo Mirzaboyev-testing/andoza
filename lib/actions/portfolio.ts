@@ -2,9 +2,10 @@ import { mutate, newId, nowIso, readDB } from "@/lib/db";
 import { getCurrentUser } from "@/lib/session";
 import { saveUpload, type SavedFile } from "@/lib/uploads";
 import { CATEGORIES, SKILL_LABEL, STAGE_LABEL, STAGE_ORDER } from "@/lib/labels";
-import { shortHash, stamp } from "@/lib/format";
-import type { ActionResult, ArtVariant, Role, Skill, Stage, StageType, User } from "@/lib/types";
-import { COVER_OPTIONS, SEASONS } from "@/components/portfolio/options";
+import { shortHash, som, stamp } from "@/lib/format";
+import type { ActionResult, ArtVariant, Role, ServicePackage, Skill, Stage, StageType, User } from "@/lib/types";
+import { plainName, splitTotal } from "@/components/deal/plan";
+import { COVER_OPTIONS, DAY_MS, SEASONS, TIER_LABEL, defaultPackages, seasonFor } from "@/components/portfolio/options";
 
 // Ko‘rsat module: Process Cards (Jarayon kartasi), stage uploads with the
 // authorship seal, designer profile edits and brief invitations.
@@ -163,6 +164,16 @@ export async function updateProfile(_prev: ActionResult | null, fd: FormData): P
   if (!(rateFrom > 0) || !(rateTo > 0)) return { ok: false, message: "Loyiha narxini mln so‘mda kiriting" };
   if (rateFrom > rateTo) return { ok: false, message: "«dan» narxi «gacha» narxidan katta bo‘lmasin" };
 
+  // Xizmat paketlari: price / days / deliverables (titles and tiers stay fixed).
+  let packages: ServicePackage[] | undefined;
+  if (fd.has("pk_asosiy_price")) {
+    const current = readDB().designers.find((p) => p.userId === me.id);
+    const base = current?.packages?.length ? current.packages : defaultPackages(me.id, rateFrom);
+    const parsed = parsePackages(fd, base);
+    if (typeof parsed === "string") return { ok: false, message: parsed };
+    packages = parsed;
+  }
+
   const ok = mutate((db) => {
     const user = db.users.find((u) => u.id === me.id);
     const profile = db.designers.find((p) => p.userId === me.id);
@@ -173,6 +184,7 @@ export async function updateProfile(_prev: ActionResult | null, fd: FormData): P
     profile.rateFrom = rateFrom;
     profile.rateTo = rateTo;
     profile.available = available;
+    if (packages) profile.packages = packages;
     // Verified badges always stay listed; editing never grants a badge.
     const keep = new Set<Skill>([...profile.verifiedSkills, ...picked]);
     profile.skills = (Object.keys(SKILL_LABEL) as Skill[]).filter((s) => keep.has(s));
@@ -181,6 +193,149 @@ export async function updateProfile(_prev: ActionResult | null, fd: FormData): P
   if (!ok) return { ok: false, message: "Profil topilmadi" };
 
   return { ok: true, message: "Profil yangilandi" };
+}
+
+function parsePackages(fd: FormData, base: ServicePackage[]): ServicePackage[] | string {
+  const out: ServicePackage[] = [];
+  for (const pkg of base) {
+    const label = TIER_LABEL[pkg.tier];
+    const price = mln(fd, `pk_${pkg.tier}_price`);
+    const days = Number(text(fd, `pk_${pkg.tier}_days`, 6));
+    const items = text(fd, `pk_${pkg.tier}_items`, 900)
+      .split(/\r?\n/)
+      .map((x) => x.replace(/^[\s\-•·✓]+/, "").trim().slice(0, 80))
+      .filter(Boolean);
+    if (!(price >= 100_000) || price > 500_000_000) return `«${label}» paketi narxini mln so‘mda kiriting (0,1–500)`;
+    if (!Number.isInteger(days) || days < 1 || days > 120) return `«${label}» paketi muddati 1–120 kun bo‘lsin`;
+    if (!items.length) return `«${label}» paketiga kamida bitta natija yozing`;
+    if (items.length > 8) return `«${label}» paketida 8 tadan ko‘p natija bo‘lmasin`;
+    out.push({ ...pkg, price, days, deliverables: items });
+  }
+  return out;
+}
+
+/* ---------------- orderPackage (customer buys a fixed-price package) ---------------- */
+
+export async function orderPackage(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
+  const me = await signedInAs("company");
+  if (!me) return NEED_COMPANY;
+  const designerId = text(fd, "designerId", 40);
+  const packageId = text(fd, "packageId", 80);
+
+  const snapshot = readDB();
+  const designer = snapshot.users.find((u) => u.id === designerId && u.role === "designer");
+  const profile = snapshot.designers.find((p) => p.userId === designerId);
+  const pkg = profile?.packages?.find((p) => p.id === packageId);
+  const company = snapshot.companies.find((c) => c.userId === me.id);
+  if (!designer || !profile) return { ok: false, message: "Dizayner topilmadi" };
+  if (!pkg) return { ok: false, message: "Paket topilmadi yoki o‘zgargan, sahifani yangilang" };
+  if (!company) return { ok: false, message: "Buyurtmachi profili topilmadi" };
+  const total = Math.round(pkg.price);
+  if (company.balance < total) return { ok: false, message: `Balans yetarli emas: yana ${som(total - company.balance)} kerak` };
+
+  const contractId = mutate((db) => {
+    const wallet = db.companies.find((c) => c.userId === me.id);
+    if (!wallet || wallet.balance < total) return null;
+    const now = nowIso();
+    const due = new Date(Date.now() + pkg.days * DAY_MS);
+    const recent = db.projects
+      .filter((p) => p.designerId === designerId)
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
+    const styles = [...profile.styleDna].sort((a, b) => b.pct - a.pct).map((x) => x.style);
+    const briefId = newId("b");
+    const proposalId = newId("pr");
+    const ctId = newId("ct");
+
+    // 1. a brief that is already in work (no public feed, no competing proposals)
+    db.briefs.push({
+      id: briefId,
+      companyId: me.id,
+      title: `${pkg.title} · ${designer.name}`,
+      category: recent?.category ?? "Kapsula kolleksiya",
+      season: seasonFor(due),
+      fabric: recent?.fabric ?? "Kelishiladi",
+      quantity: 1,
+      sizes: [],
+      deadline: due.toISOString().slice(0, 10),
+      deliverables: [...pkg.deliverables],
+      budgetFrom: total,
+      budgetTo: total,
+      skills: profile.verifiedSkills.slice(0, 3),
+      styles,
+      sampleBy: "company",
+      ipOwner: "buyurtmachi",
+      status: "in_progress",
+      cover: profile.covers[0] ?? "studio",
+      aiFilled: false,
+      createdAt: now,
+    });
+    // 2. the package itself is the accepted proposal
+    db.proposals.push({
+      id: proposalId,
+      briefId,
+      designerId,
+      price: total,
+      days: pkg.days,
+      message: `«${pkg.title}» paketi (${TIER_LABEL[pkg.tier]}): ${pkg.deliverables.join(", ")}`,
+      status: "accepted",
+      createdAt: now,
+    });
+    // 3. money: customer wallet → escrow, split 30 / 40 / 30, NDA signed automatically
+    wallet.balance -= total;
+    db.contracts.push({
+      id: ctId,
+      briefId,
+      proposalId,
+      designerId,
+      companyId: me.id,
+      total,
+      status: "active",
+      ndaSigned: true,
+      createdAt: now,
+    });
+    for (const m of splitTotal(total)) {
+      db.milestones.push({ id: newId("m"), contractId: ctId, order: m.order, title: m.title, pct: m.pct, amount: m.amount, status: "held" });
+    }
+    db.notifications.push({
+      id: newId("n"),
+      userId: designerId,
+      text: `${plainName(me.name)} «${pkg.title}» paketingizni buyurtma qildi. ${som(total)} escrow’ga tushdi, NDA imzolandi`,
+      href: `/contracts/view?id=${ctId}`,
+      read: false,
+      createdAt: now,
+    });
+    return ctId;
+  });
+  if (!contractId) return { ok: false, message: "Balans yetarli emas" };
+
+  return { ok: true, message: `Paket buyurtma qilindi. ${som(total)} escrow’da`, redirectTo: `/contracts/view?id=${contractId}` };
+}
+
+/* ---------------- requestMentorReview ---------------- */
+
+export async function requestMentorReview(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
+  const me = await signedInAs("designer");
+  if (!me) return NEED_DESIGNER;
+  const projectId = text(fd, "projectId", 40);
+  const request = text(fd, "request", 400);
+  if (request.length < 10) return { ok: false, message: "Savolni batafsilroq yozing (kamida 10 harf)" };
+
+  const db = readDB();
+  const project = db.projects.find((p) => p.id === projectId);
+  if (!project) return { ok: false, message: "Loyiha topilmadi" };
+  if (project.designerId !== me.id) return { ok: false, message: "Ko‘rikni faqat loyiha muallifi so‘raydi" };
+  if (db.mentorReviews.some((m) => m.projectId === projectId && m.status === "requested")) {
+    return { ok: false, message: "Bu karta uchun so‘rov allaqachon yuborilgan" };
+  }
+
+  const created = mutate((d) => {
+    if (d.mentorReviews.some((m) => m.projectId === projectId && m.status === "requested")) return false;
+    d.mentorReviews.push({ id: newId("mr"), designerId: me.id, projectId, request, status: "requested", createdAt: nowIso() });
+    return true;
+  });
+  if (!created) return { ok: false, message: "Bu karta uchun so‘rov allaqachon yuborilgan" };
+
+  return { ok: true, message: "So‘rov yuborildi. Senior mentor kartangizni ko‘rib chiqadi" };
 }
 
 /* ---------------- inviteToBrief ---------------- */
