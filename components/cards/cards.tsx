@@ -70,7 +70,7 @@ export function BriefCard({ brief, company, match, proposals }: { brief: Brief; 
         </div>
         <div className="flex items-center justify-between border-t border-rule pt-3 font-mono text-[12px] text-muted">
           <span className="text-ink">{somRange(brief.budgetFrom, brief.budgetTo)}</span>
-          <span>{proposals !== undefined ? `${proposals} taklif` : brief.season}</span>
+          <span>{proposals !== undefined ? `${proposals} ariza` : brief.season}</span>
         </div>
       </div>
     </Link>

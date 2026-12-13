@@ -2,7 +2,8 @@ import Link from "next/link";
 import type { Brief, Contract, Milestone, Proposal, Review, StageType } from "@/lib/types";
 import type { CompanyView, DesignerView } from "@/lib/queries";
 import { SKILL_LABEL } from "@/lib/labels";
-import { AUTO_RELEASE_HOURS } from "@/lib/rules";
+import { AUTO_RELEASE_HOURS, CUSTOMER_FEE_PCT, splitPayout } from "@/lib/rules";
+import type { ContractMoney } from "@/lib/earnings";
 import { cn, dateUz, dayMonth, shortHash, som, stamp } from "@/lib/format";
 import { approveMilestone, leaveReview, reviewCustomer } from "@/lib/actions/deals";
 import { StageThumb } from "@/components/art/art";
@@ -27,6 +28,7 @@ export function MilestoneItem({
   last,
   active,
   image,
+  feePct,
 }: {
   m: Milestone;
   role: "designer" | "company";
@@ -34,6 +36,8 @@ export function MilestoneItem({
   last: boolean;
   active: boolean;
   image: boolean;
+  /** contract commission, shown to the designer as the net payout */
+  feePct?: number;
 }) {
   const returned = isReturned(m);
   const delivered = Boolean(m.sha256 && m.submittedAt);
@@ -141,7 +145,7 @@ export function MilestoneItem({
 
         {active && m.status === "submitted" && m.autoReleaseAt && <AutoReleaseCountdown at={m.autoReleaseAt} role={role} />}
 
-        <Actions m={m} role={role} isCurrent={isCurrent} active={active} returned={returned} step={step} />
+        <Actions m={m} role={role} isCurrent={isCurrent} active={active} returned={returned} step={step} feePct={feePct} />
       </Card>
     </li>
   );
@@ -265,6 +269,7 @@ function Actions({
   active,
   returned,
   step,
+  feePct,
 }: {
   m: Milestone;
   role: "designer" | "company";
@@ -272,19 +277,28 @@ function Actions({
   active: boolean;
   returned: boolean;
   step?: PlanStep;
+  feePct?: number;
 }) {
   if (!active || m.status === "paid") return null;
   const row = "mt-4 flex flex-wrap items-center gap-2 border-t border-rule pt-4";
 
   if (role === "designer") {
-    if (m.status === "submitted") return <p className={cn(row, "text-[13px] text-muted")}>● Buyurtmachi tekshirmoqda. Qabul qilinsa {som(m.amount)} sizga o‘tadi.</p>;
+    const net = feePct === undefined ? m.amount : splitPayout(m.amount, feePct).net;
+    const feeText = feePct === undefined ? "" : ` (komissiya ${feePct}% ushlangach)`;
+    if (m.status === "submitted")
+      return (
+        <p className={cn(row, "text-[13px] text-muted")}>
+          ● Buyurtmachi tekshirmoqda. Qabul qilinsa {som(net)} sizga o‘tadi{feeText}.
+        </p>
+      );
     if (!isCurrent) return <p className={cn(row, "text-[13px] text-muted")}>Oldingi bosqich qabul qilingach ochiladi.</p>;
     return (
       <div className={row}>
         <SubmitMilestoneModal
           milestoneId={m.id}
           title={m.title}
-          amount={m.amount}
+          amount={net}
+          feePct={feePct}
           resubmit={returned}
           checklist={[...(step?.checklist ?? [])]}
           formats={[...(step?.formats ?? [])]}
@@ -312,6 +326,101 @@ function Actions({
     <p className={cn(row, "text-[13px] text-muted")}>
       {returned ? "Dizayner izohingiz bo‘yicha qayta ishlamoqda." : isCurrent ? "Dizayner shu bosqich ustida ishlamoqda." : "Oldingi bosqichdan keyin boshlanadi."}
     </p>
+  );
+}
+
+/* ---------------- money ledger ---------------- */
+
+const nf = (n: number) => Math.round(n).toLocaleString("ru-RU").replace(/[  ]/g, " ");
+
+/**
+ * Designer: gross / commission / net per milestone and "Qo‘lingizga tegadi".
+ * Customer: only what they pay (no commission on their side).
+ */
+export function MoneyLedger({ role, money, reason }: { role: "designer" | "company"; money: ContractMoney; reason?: string }) {
+  if (role === "company") {
+    return (
+      <dl className="mt-5 grid gap-1.5 border-t border-rule pt-4 text-[13px]">
+        <div className="flex items-baseline justify-between gap-3">
+          <dt className="min-w-0 text-muted">Shartnoma summasi</dt>
+          <dd className="flex-none font-mono text-[12.5px] [font-variant-numeric:tabular-nums]">{som(money.total.gross)}</dd>
+        </div>
+        <div className="flex items-baseline justify-between gap-3">
+          <dt className="min-w-0">
+            <span className="text-muted">Xizmat haqi ({CUSTOMER_FEE_PCT}%)</span> <span className="text-[11.5px] text-muted">· buyurtmachidan komissiya olinmaydi</span>
+          </dt>
+          <dd className="flex-none font-mono text-[12.5px] font-semibold text-ok">{som(0)}</dd>
+        </div>
+        <div className="flex items-baseline justify-between gap-3 border-t border-dashed border-rule pt-2">
+          <dt className="min-w-0 font-semibold">Siz to‘laysiz</dt>
+          <dd className="flex-none font-mono text-[13px] font-semibold [font-variant-numeric:tabular-nums]">{som(money.total.gross)}</dd>
+        </div>
+      </dl>
+    );
+  }
+
+  const cell = "py-2 text-right font-mono [font-variant-numeric:tabular-nums]";
+  return (
+    <div className="mt-5 border-t border-rule pt-4">
+      <div className="mb-1 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+        <p className="label">Hisob-kitob · ANDOZA komissiyasi {money.pct}%</p>
+        {reason && <p className="text-[12px] text-muted">{reason}</p>}
+      </div>
+      <table className="w-full text-[12.5px]">
+        <caption className="sr-only">Har bosqich: summa, ANDOZA komissiyasi va qo‘lingizga tegadigan pul, so‘mda</caption>
+        <thead>
+          <tr>
+            <th scope="col" className="label py-1.5 text-left font-normal">
+              Bosqich
+            </th>
+            <th scope="col" className="label hidden py-1.5 text-right font-normal sm:table-cell">
+              Summa
+            </th>
+            <th scope="col" className="label py-1.5 pl-2 text-right font-normal">
+              Komissiya
+            </th>
+            <th scope="col" className="label py-1.5 pl-2 text-right font-normal">
+              Sizga
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {money.rows.map((r) => {
+            const paid = r.m.status === "paid";
+            return (
+              <tr key={r.m.id} className="border-t border-rule">
+                <th scope="row" className="py-2 pr-2 text-left font-medium">
+                  <span className="flex items-baseline gap-1.5">
+                    <span aria-hidden className={cn("font-mono text-[11px]", paid ? "text-ok" : "text-muted")}>
+                      {paid ? "✓" : String(r.m.order).padStart(2, "0")}
+                    </span>
+                    <span className="min-w-0">{r.m.title}</span>
+                  </span>
+                  <span className="block pl-[18px] font-mono text-[11px] font-normal text-muted sm:hidden">{nf(r.gross)}</span>
+                  <span className="sr-only">{paid ? " (to‘langan)" : " (escrow’da)"}</span>
+                </th>
+                <td className={cn(cell, "hidden sm:table-cell")}>{nf(r.gross)}</td>
+                <td className={cn(cell, "pl-2 text-muted")}>−{nf(r.fee)}</td>
+                <td className={cn(cell, "pl-2 font-semibold", paid && "text-ok")}>{nf(r.net)}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+        <tfoot>
+          <tr className="border-t border-ink/30">
+            <th scope="row" className="pt-2.5 text-left text-[13px] font-semibold">
+              Qo‘lingizga tegadi
+            </th>
+            <td className={cn(cell, "hidden pt-2.5 sm:table-cell")}>{nf(money.total.gross)}</td>
+            <td className={cn(cell, "pl-2 pt-2.5 text-muted")}>−{nf(money.total.fee)}</td>
+            <td className={cn(cell, "pl-2 pt-2.5 text-[13.5px] font-semibold")}>{nf(money.total.net)}</td>
+          </tr>
+        </tfoot>
+      </table>
+      <p className="mt-2 text-[12px] leading-snug text-muted">
+        Olindi {som(money.paid.net)} · escrow’da {som(money.held.net)} kutmoqda. Buyurtmachi komissiya to‘lamaydi, ANDOZA ulushi har bosqich puli sizga o‘tganda ushlanadi.
+      </p>
+    </div>
   );
 }
 
@@ -377,7 +486,7 @@ export function buildEvents({
   const ev: Ev[] = [];
   let seq = 0;
   if (brief) ev.push({ at: brief.createdAt, seq: seq++, title: "Brief e’lon qilindi", detail: brief.aiFilled ? "AI bilan to‘ldirilgan" : undefined, tone: "muted" });
-  if (proposal) ev.push({ at: proposal.createdAt, seq: seq++, title: `${designerName.split(" ")[0]} taklif yubordi`, detail: `${som(proposal.price)} · ${proposal.days} kun`, tone: "muted" });
+  if (proposal) ev.push({ at: proposal.createdAt, seq: seq++, title: `${designerName.split(" ")[0]} ariza yubordi`, detail: `${som(proposal.price)} · ${proposal.days} kun`, tone: "muted" });
   ev.push({ at: contract.createdAt, seq: seq++, title: "Shartnoma tuzildi", detail: `NDA imzolandi · ${som(contract.total)} escrow’ga tushdi`, tone: "accent" });
   for (const m of milestones) {
     if (m.submittedAt)
@@ -444,17 +553,25 @@ export function CompletedBanner({
   role,
   firstName,
   projectHref,
+  payout,
 }: {
   total: number;
   skills: Brief["skills"];
   role: "designer" | "company";
   firstName: string;
   projectHref?: string;
+  /** designer only: what reached them after the ANDOZA commission */
+  payout?: { net: number; fee: number; pct: number };
 }) {
   return (
     <section className="rise grid gap-3 overflow-hidden rounded-3xl bg-ink p-6 text-sheet sm:p-8">
       <p className="font-mono text-[11px] uppercase tracking-[0.1em] opacity-70">Shartnoma yakunlandi</p>
       <p className="display text-[30px] leading-[1.05] sm:text-[40px]">{som(total)} to‘liq to‘landi</p>
+      {role === "designer" && payout && (
+        <p className="font-mono text-[13px] opacity-80">
+          Qo‘lingizga {som(payout.net)} · ANDOZA komissiyasi {payout.pct}%: {som(payout.fee)}
+        </p>
+      )}
       <p className="max-w-xl text-[14.5px] opacity-80">
         {role === "designer"
           ? "Qabul qilingan ish Mahorat pasportingizga yozildi va portfoliongizda buyurtmachi tasdiqlagan jarayon kartasi bo‘lib turibdi."

@@ -5,6 +5,7 @@ import type {
   Contract,
   DB,
   DesignerProfile,
+  ExperienceItem,
   Milestone,
   Project,
   Review,
@@ -12,6 +13,7 @@ import type {
   User,
 } from "./types";
 import { STAGE_ORDER } from "./labels";
+import { isImage } from "./format";
 import { isAboutCompany, isAboutDesigner } from "./rules";
 
 // Shared read helpers. Modules may add their own helpers in their own files;
@@ -226,4 +228,82 @@ export function savedDesigners(userId: string, db: DB = readDB()): DesignerView[
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
     .map((s) => getDesigner(s.designerId, db))
     .filter((d): d is DesignerView => Boolean(d));
+}
+
+/** How many customers keep this designer on their shortlist. */
+export function savesOf(designerId: string, db: DB = readDB()): number {
+  return (db.saved ?? []).filter((s) => s.designerId === designerId).length;
+}
+
+/* ---------------- Ishlar: process cards as a public feed ---------------- */
+
+export interface WorkItem {
+  project: Project;
+  designer: DesignerView;
+  /** stages in canonical order */
+  stages: Stage[];
+  /** sealed stages, 0–7 */
+  done: number;
+  /** all 7 stages sealed */
+  full: boolean;
+  /** customer who accepted a stage (verified by client) */
+  approvedBy?: string;
+  /** newest uploaded image, shown instead of the generated cover */
+  image?: string;
+}
+
+function toWork(project: Project, designer: DesignerView, db: DB): WorkItem {
+  const stages = stagesOf(project.id, db);
+  const img = [...stages].reverse().find((s) => s.fileUrl && isImage(s.fileType, s.fileName));
+  return {
+    project,
+    designer,
+    stages,
+    done: stages.length,
+    full: stages.length === STAGE_ORDER.length,
+    approvedBy: stages.find((s) => s.approvedBy)?.approvedBy,
+    image: img?.fileUrl,
+  };
+}
+
+/** Every designer's process cards, newest first. */
+export function listWorks(db: DB = readDB()): WorkItem[] {
+  const designers = new Map(listDesigners(db).map((d) => [d.user.id, d]));
+  return db.projects
+    .flatMap((p) => {
+      const d = designers.get(p.designerId);
+      return d ? [toWork(p, d, db)] : [];
+    })
+    .sort((a, b) => b.project.createdAt.localeCompare(a.project.createdAt));
+}
+
+/** One designer's process cards, newest first. */
+export function worksOf(designerId: string, db: DB = readDB()): WorkItem[] {
+  const d = getDesigner(designerId, db);
+  return d ? projectsOf(designerId, db).map((p) => toWork(p, d, db)) : [];
+}
+
+/** Best works first: accepted by a customer, then complete, then newest. */
+export function topWorks(works: WorkItem[], n = 3): WorkItem[] {
+  return [...works]
+    .sort(
+      (a, b) =>
+        Number(Boolean(b.approvedBy)) - Number(Boolean(a.approvedBy)) ||
+        b.done - a.done ||
+        b.project.createdAt.localeCompare(a.project.createdAt),
+    )
+    .slice(0, n);
+}
+
+/* ---------------- Tajriba (LinkedIn-style timeline) ---------------- */
+
+/** Work and study without an end date are ongoing; certificates and contests are one-off. */
+export function isOngoing(x: ExperienceItem): boolean {
+  return !x.to && (x.kind === "ish" || x.kind === "talim");
+}
+
+/** Experience, most recent first (ongoing items on top). */
+export function experienceOf(profile: DesignerProfile): ExperienceItem[] {
+  const end = (x: ExperienceItem) => (isOngoing(x) ? "9999" : (x.to ?? x.from));
+  return [...(profile.experience ?? [])].sort((a, b) => end(b).localeCompare(end(a)) || b.from.localeCompare(a.from));
 }

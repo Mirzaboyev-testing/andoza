@@ -6,7 +6,7 @@ import { Modal, useCloseModal } from "@/components/ui/modal";
 import { Avatar, Button, Field, Ring, inputClass } from "@/components/ui/primitives";
 import { acceptProposal, requestChanges, submitMilestone } from "@/lib/actions/deals";
 import { cn, som } from "@/lib/format";
-import { AUTO_RELEASE_HOURS } from "@/lib/rules";
+import { AUTO_RELEASE_HOURS, CUSTOMER_FEE_PCT } from "@/lib/rules";
 import { planFor, splitTotal } from "./plan";
 import { PlanTape } from "./visuals";
 
@@ -58,7 +58,10 @@ function ChooseBody({
 }: Parameters<typeof ChooseProposalModal>[0] & { first: string }) {
   const close = useCloseModal();
   const plan = splitTotal(price);
-  const after = balance - price;
+  // Customers pay no commission: escrow receives exactly the agreed price.
+  const serviceFee = Math.round((price * CUSTOMER_FEE_PCT) / 100);
+  const payNow = price + serviceFee;
+  const after = balance - payNow;
   const short = after < 0;
 
   return (
@@ -105,6 +108,19 @@ function ChooseBody({
             );
           })}
         </ol>
+        <dl className="mt-4 grid gap-1.5 border-t border-dashed border-rule pt-3 text-[13px]">
+          <div className="flex items-baseline justify-between gap-3">
+            <dt className="min-w-0">
+              Xizmat haqi <span className="text-muted">· buyurtmachidan komissiya olinmaydi</span>
+            </dt>
+            <dd className="flex-none font-mono text-[12.5px] font-semibold text-ok [font-variant-numeric:tabular-nums]">{som(serviceFee)}</dd>
+          </div>
+          <div className="flex items-baseline justify-between gap-3">
+            <dt className="min-w-0 font-semibold">Escrow’ga to‘laysiz</dt>
+            <dd className="flex-none font-mono text-[13px] font-semibold [font-variant-numeric:tabular-nums]">{som(payNow)}</dd>
+          </div>
+        </dl>
+        <p className="mt-1.5 text-[12px] leading-snug text-muted">Aynan shartnoma summasi, ustiga hech narsa qo‘shilmaydi. Platforma komissiyasi dizayner to‘lovidan ushlanadi.</p>
       </div>
 
       <ul className="grid gap-2 text-[13.5px]">
@@ -133,7 +149,7 @@ function ChooseBody({
         {others > 0 && (
           <li className="flex gap-2.5">
             <span aria-hidden className="text-muted">○</span>
-            <span className="text-muted">Qolgan {others} ta taklif muloyim xabar bilan yopiladi.</span>
+            <span className="text-muted">Qolgan {others} ta ariza muloyim xabar bilan yopiladi.</span>
           </li>
         )}
       </ul>
@@ -156,7 +172,7 @@ function ChooseBody({
 
       {short && (
         <p role="alert" className="rounded-2xl bg-rose-soft px-4 py-3 text-[13.5px] text-rose">
-          Balansingiz yetarli emas: yana <b>{som(-after)}</b> kerak. Hisobni to‘ldiring yoki boshqa taklifni ko‘rib chiqing.
+          Balansingiz yetarli emas: yana <b>{som(-after)}</b> kerak. Hisobni to‘ldiring yoki boshqa arizani ko‘rib chiqing.
         </p>
       )}
 
@@ -185,10 +201,13 @@ export function SubmitMilestoneModal({
   resubmit = false,
   checklist,
   formats,
+  feePct,
 }: {
   milestoneId: string;
   title: string;
+  /** what reaches the designer (after commission when feePct is given) */
   amount: number;
+  feePct?: number;
   resubmit?: boolean;
   checklist: string[];
   formats: string[];
@@ -196,7 +215,7 @@ export function SubmitMilestoneModal({
   return (
     <Modal
       title={resubmit ? "Qayta topshirish" : "Bosqichni topshirish"}
-      description={`«${title}» · qabul qilinsa ${som(amount)} sizga o‘tadi`}
+      description={`«${title}» · qabul qilinsa ${som(amount)} sizga o‘tadi${feePct ? ` (komissiya ${feePct}% ushlangach)` : ""}`}
       trigger={(open) => (
         <Button onClick={open} variant="solid">
           {resubmit ? "↺ Qayta topshirish" : "Topshirish"}

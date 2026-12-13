@@ -12,6 +12,7 @@ import { currentMilestone, isReturned, ledger } from "@/components/deal/plan";
 import { MiniTape } from "@/components/deal/visuals";
 import { useReleaseOverdue } from "@/components/deal/live";
 import { AUTO_RELEASE_HOURS, isAboutCompany, isAboutDesigner } from "@/lib/rules";
+import { designerEarnings } from "@/lib/earnings";
 
 type Row = { c: Contract; ms: Milestone[]; other?: User; review: boolean };
 
@@ -57,6 +58,7 @@ export function ContractsView() {
     return role === "company" ? m?.status === "submitted" : m?.status === "held";
   }).length;
   const balance = role === "company" ? getCompany(user.id, db)?.profile.balance : undefined;
+  const earned = role === "designer" ? designerEarnings(user.id, db) : undefined;
 
   return (
     <div className="rise">
@@ -87,7 +89,12 @@ export function ContractsView() {
         {role === "company" ? (
           <Stat label="Balans (demo)" value={somShort(balance ?? 0).replace(" so‘m", "")} hint={`so‘m · ${somShort(paid)} to‘langan`} />
         ) : (
-          <Stat label="Ishlab topildi" value={somShort(paid).replace(" so‘m", "")} hint="so‘m, qabul qilingan bosqichlar" tone="ok" />
+          <Stat
+            label="Ishlab topildi"
+            value={somShort(earned?.paidNet ?? paid).replace(" so‘m", "")}
+            hint={`so‘m qo‘lingizga · komissiya ${somShort(earned?.feeWithheld ?? 0)}`}
+            tone="ok"
+          />
         )}
       </div>
 
@@ -98,8 +105,8 @@ export function ContractsView() {
             action={role === "company" ? <ButtonLink href="/briefs/new">Brief yozish</ButtonLink> : <ButtonLink href="/briefs">Mos brieflarni ko‘rish</ButtonLink>}
           >
             {role === "company"
-              ? "Brief e’lon qiling va taklifni tanlang. Shartnoma, NDA va escrow avtomatik tuziladi."
-              : "Taklifingiz tanlansa, shartnoma shu yerda paydo bo‘ladi va pul escrow’ga tushadi."}
+              ? "Brief e’lon qiling va arizani tanlang. Shartnoma, NDA va escrow avtomatik tuziladi."
+              : "Arizangiz tanlansa, shartnoma shu yerda paydo bo‘ladi va pul escrow’ga tushadi."}
           </Empty>
         ) : (
           rows.map((row, i) => {

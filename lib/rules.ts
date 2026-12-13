@@ -52,6 +52,8 @@ export const CUSTOMER_FEE_PCT = 0;
 export const STANDARD_FEE_PCT = 7;
 /** repeat customer, or a talaba / junior designer */
 export const REDUCED_FEE_PCT = 5;
+/** shop: share of a sold license kept by the platform (paid by the selling designer) */
+export const SHOP_FEE_PCT = 10;
 
 export type FeeReason = "standart" | "takroriy" | "yangi";
 
@@ -91,7 +93,7 @@ export function splitPayout(amount: number, pct: number): { fee: number; net: nu
 /** Other revenue lines (all paid by designers or optional; customers stay free). */
 export const REVENUE_STREAMS: { title: string; price: string; text: string; who: string; live?: boolean }[] = [
   { title: "Bitimdan komissiya", price: "5–7%", who: "Dizayner, to‘lov olganda", text: "Faqat pul dizaynerga o‘tganda ushlanadi. Takroriy mijoz, talaba va junior uchun 5%.", live: true },
-  { title: "Do‘kondan ulush", price: "10%", who: "Sotuvchi dizayner", text: "Tayyor andoza, print va tech pack shabloni sotilganda.", live: true },
+  { title: "Do‘kondan ulush", price: `${SHOP_FEE_PCT}%`, who: "Sotuvchi dizayner", text: "Tayyor andoza, print va tech pack shabloni sotilganda.", live: true },
   { title: "Dizayner Pro", price: "49 000 so‘m/oy", who: "Ixtiyoriy obuna", text: "Profil statistikasi, cheksiz jarayon kartasi, AI portfolio yordamchisi, arizada «Pro» belgisi." },
   { title: "Ishni ko‘tarish", price: "15 000 so‘m/7 kun", who: "Ixtiyoriy", text: "Ish «Ishlar» lentasi va qidiruvda yuqorida, «Ko‘tarilgan» belgisi bilan ko‘rinadi." },
   { title: "Sertifikat sinovi", price: "39 000 so‘m", who: "Ixtiyoriy", text: "Mahorat sinovi va tekshirilgan sertifikat. Darslarning o‘zi bepul." },

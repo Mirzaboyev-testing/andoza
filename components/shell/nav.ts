@@ -1,7 +1,7 @@
 import type { Role } from "@/lib/types";
 
 export type NavItem = { href: string; label: string; icon: IconName; match?: string };
-export type IconName = "home" | "spark" | "brief" | "contract" | "users" | "shop" | "career" | "plus" | "portfolio";
+export type IconName = "home" | "spark" | "brief" | "contract" | "users" | "shop" | "career" | "plus" | "portfolio" | "works";
 
 export function sidebarFor(role: Role, slug: string): { title: string; items: NavItem[] }[] {
   if (role === "designer") {
@@ -18,6 +18,7 @@ export function sidebarFor(role: Role, slug: string): { title: string; items: Na
       {
         title: "Imkoniyatlar",
         items: [
+          { href: "/works", label: "Ishlar", icon: "works" },
           { href: "/shop", label: "Do‘kon", icon: "shop" },
           { href: "/jobs", label: "Karyera va tanlovlar", icon: "career" },
           { href: "/designers", label: "Hamkasblar", icon: "users", match: "/designers$" },
@@ -38,6 +39,7 @@ export function sidebarFor(role: Role, slug: string): { title: string; items: Na
     {
       title: "Iste’dodlar",
       items: [
+        { href: "/works", label: "Ishlar", icon: "works" },
         { href: "/designers", label: "Dizaynerlar", icon: "users" },
         { href: "/shop", label: "Do‘kon", icon: "shop" },
         { href: "/jobs", label: "Vakansiyalar", icon: "career" },
@@ -48,6 +50,7 @@ export function sidebarFor(role: Role, slug: string): { title: string; items: Na
 
 export const TOP_NAV: NavItem[] = [
   { href: "/designers", label: "Dizaynerlar", icon: "users" },
+  { href: "/works", label: "Ishlar", icon: "works" },
   { href: "/briefs", label: "Brieflar", icon: "brief" },
   { href: "/shop", label: "Do‘kon", icon: "shop" },
   { href: "/jobs", label: "Karyera", icon: "career" },

@@ -7,6 +7,7 @@ import { useUser } from "@/lib/session";
 import { getCompany, getDesigner, milestonesOf } from "@/lib/queries";
 import { isImage } from "@/lib/uploads";
 import { dateUz } from "@/lib/format";
+import { contractFeeReason, contractMoney } from "@/lib/earnings";
 import { Card, Chip } from "@/components/ui/primitives";
 import { NotFoundView } from "@/components/ui/page-states";
 import { AUTO_RELEASE_HOURS, IP_OWNER_LABEL, isAboutCompany, isAboutDesigner } from "@/lib/rules";
@@ -17,6 +18,7 @@ import {
   CompletedBanner,
   EventTimeline,
   MilestoneItem,
+  MoneyLedger,
   Parties,
   ReviewCard,
   ReviewForm,
@@ -51,6 +53,8 @@ export function ContractView() {
   const customerName = company?.user.name ?? "Buyurtmachi";
   const reviews = [companyReview, designerReview].filter((r): r is NonNullable<typeof r> => Boolean(r));
   const events = buildEvents({ brief, proposal, contract, milestones, reviews, designerName });
+  // money after commission (designer) / what the customer pays (0% fee)
+  const money = contractMoney(contract, milestones, db);
   // the client-verified process card created on completion
   const project = !active && brief ? db.projects.find((p) => p.designerId === contract.designerId && p.title === brief.title && p.client === company?.user.name) : undefined;
 
@@ -100,6 +104,7 @@ export function ContractView() {
                   : "Pul balansingizdan olingan va platformada turibdi. Bosqichni qabul qilmaguningizcha dizaynerga o‘tmaydi."
                 : "Barcha bosqichlar qabul qilindi va to‘landi."}
             </p>
+            <MoneyLedger role={role} money={money} reason={role === "designer" ? contractFeeReason(contract, db) : undefined} />
           </Card>
 
           {!active && (
@@ -109,6 +114,7 @@ export function ContractView() {
               role={role}
               firstName={firstName}
               projectHref={project ? `/portfolio/view?id=${project.id}` : undefined}
+              payout={{ net: money.total.net, fee: money.total.fee, pct: money.pct }}
             />
           )}
 
@@ -129,6 +135,7 @@ export function ContractView() {
                   last={i === milestones.length - 1}
                   active={active}
                   image={previewable(m, isImage(undefined, m.fileName))}
+                  feePct={role === "designer" ? money.pct : undefined}
                 />
               ))}
             </ol>

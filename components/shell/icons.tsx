@@ -38,6 +38,14 @@ export function Icon({ name, size = 18, className }: { name: IconName | "bell" |
     ),
     career: <path {...p} d="M3 15l4.5-4.5 3 3L17 7M12.5 7H17v4.5" />,
     plus: <path {...p} d="M10 4v12M4 10h12" />,
+    works: (
+      <>
+        <rect {...p} x="3.5" y="3.5" width="5.5" height="7.5" rx="1.2" />
+        <rect {...p} x="11" y="3.5" width="5.5" height="4.5" rx="1.2" />
+        <rect {...p} x="3.5" y="13" width="5.5" height="3.5" rx="1.2" />
+        <rect {...p} x="11" y="10" width="5.5" height="6.5" rx="1.2" />
+      </>
+    ),
     bell: <path {...p} d="M5 13.5V9a5 5 0 0 1 10 0v4.5l1.3 1.5H3.7zM8.3 17a1.8 1.8 0 0 0 3.4 0" />,
     sun: (
       <>

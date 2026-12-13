@@ -3,6 +3,7 @@ import { getCurrentUser } from "@/lib/session";
 import { saveUpload } from "@/lib/uploads";
 import { LICENSE_LABEL } from "@/lib/labels";
 import { som } from "@/lib/format";
+import { SHOP_FEE_PCT, splitPayout } from "@/lib/rules";
 import type { ActionResult, ArtVariant, License, Product, ProductType } from "@/lib/types";
 
 // Do‘kon: buy a license (demo, no real payment) and add a product.
@@ -37,7 +38,8 @@ export async function buyProduct(_prev: ActionResult | null, formData: FormData)
     }
 
     const orderId = newId("or");
-    db.orders.push({ id: orderId, productId: product.id, buyerId: user.id, license, price, createdAt: nowIso() });
+    const { fee, net } = splitPayout(price, SHOP_FEE_PCT);
+    db.orders.push({ id: orderId, productId: product.id, buyerId: user.id, license, price, fee, createdAt: nowIso() });
     product.sales += 1;
     if (product.preorder) product.preorder.current += 1;
     if (license === "eksklyuziv") product.exclusiveSold = true;
@@ -45,7 +47,7 @@ export async function buyProduct(_prev: ActionResult | null, formData: FormData)
     db.notifications.push({
       id: newId("n"),
       userId: product.designerId,
-      text: `Sotuv: «${product.title}» · ${LICENSE_LABEL[license]} litsenziya · ${som(price)} (${user.name})`,
+      text: `Sotuv: «${product.title}» · ${LICENSE_LABEL[license]} litsenziya · ${som(price)} (${user.name}). Sizga ${som(net)}, ANDOZA ulushi ${SHOP_FEE_PCT}%`,
       href: `/shop/view?id=${product.id}`,
       read: false,
       createdAt: nowIso(),

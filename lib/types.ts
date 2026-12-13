@@ -318,6 +318,8 @@ export interface Order {
   buyerId: string;
   license: License;
   price: number;
+  /** platform share withheld from the seller (so‘m); the buyer pays `price` only */
+  fee?: number;
   createdAt: string;
 }
 

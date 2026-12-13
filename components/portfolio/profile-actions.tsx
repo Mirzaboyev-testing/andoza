@@ -1,9 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import type { ArtVariant, ServicePackage, Skill } from "@/lib/types";
+import type { ArtVariant, DB, DesignerProfile, ServicePackage, Skill } from "@/lib/types";
 import { SKILL_LABEL } from "@/lib/labels";
-import { cn } from "@/lib/format";
+import { cn, dayMonth, somRange } from "@/lib/format";
+import { matchScore } from "@/lib/match";
+import { openBriefs } from "@/lib/queries";
 import { inviteToBrief, updateProfile } from "@/lib/actions/portfolio";
 import { Art } from "@/components/art/art";
 import { ActionForm, SubmitButton } from "@/components/ui/action-form";
@@ -15,6 +17,21 @@ import { PACKAGE_TIERS, TIER_LABEL } from "./options";
 /* ---------------- Buyurtma berish (company → invite to an open brief) ---------------- */
 
 export type InviteBrief = { id: string; title: string; cover: ArtVariant; budget: string; deadline: string; score: number };
+
+/** A customer's open briefs for the invite modal, best match with this designer first. */
+export function inviteBriefsFor(companyId: string, profile: DesignerProfile, db: DB): InviteBrief[] {
+  return openBriefs(db)
+    .filter((b) => b.companyId === companyId)
+    .map((b) => ({
+      id: b.id,
+      title: b.title,
+      cover: b.cover,
+      budget: somRange(b.budgetFrom, b.budgetTo),
+      deadline: dayMonth(b.deadline),
+      score: matchScore(b, profile, db).score,
+    }))
+    .sort((a, b) => b.score - a.score);
+}
 
 function InviteForm({ designerId, designerName, briefs }: { designerId: string; designerName: string; briefs: InviteBrief[] }) {
   const close = useCloseModal();
@@ -63,7 +80,7 @@ function InviteForm({ designerId, designerName, briefs }: { designerId: string; 
         />
       </Field>
       <p className="text-[12.5px] text-muted">
-        Dizaynerga bildirishnoma boradi. U briefni ochib, narx va muddat bilan taklif yuboradi — pul faqat siz tanlaganingizda escrow’ga tushadi.
+        Dizaynerga bildirishnoma boradi. U briefni ochib, narx va muddat bilan ariza yuboradi — pul faqat siz tanlaganingizda escrow’ga tushadi.
       </p>
       <SubmitButton size="lg" pendingText="Yuborilmoqda…">
         Taklif yuborish
@@ -72,14 +89,31 @@ function InviteForm({ designerId, designerName, briefs }: { designerId: string; 
   );
 }
 
-export function InviteButton({ designerId, designerName, briefs }: { designerId: string; designerName: string; briefs: InviteBrief[] }) {
+export function InviteButton({
+  designerId,
+  designerName,
+  briefs,
+  label = "Buyurtma berish",
+  variant = "solid",
+  size = "md",
+  className,
+}: {
+  designerId: string;
+  designerName: string;
+  briefs: InviteBrief[];
+  /** trigger text and look; the modal stays the same */
+  label?: string;
+  variant?: "solid" | "ghost" | "soft";
+  size?: "sm" | "md";
+  className?: string;
+}) {
   return (
     <Modal
       title="Buyurtma berish"
       description={`${designerName}ni ochiq briefingizga taklif qiling`}
       trigger={(open) => (
-        <Button onClick={open}>
-          Buyurtma berish
+        <Button variant={variant} size={size} onClick={open} className={className}>
+          {label}
         </Button>
       )}
     >

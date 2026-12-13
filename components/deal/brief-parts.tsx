@@ -1,15 +1,17 @@
 import Link from "next/link";
-import type { Brief, BriefStatus, CompanyKind, DesignerProfile, Proposal, ProposalStatus, User } from "@/lib/types";
+import type { ApplicantStage, Brief, BriefStatus, CompanyKind, DesignerProfile, Proposal, User } from "@/lib/types";
 import type { CompanyTrust, CompanyView, DesignerView } from "@/lib/queries";
 import type { MatchResult } from "@/lib/match";
-import { COMPANY_KIND_LABEL, LEVEL_LABEL, SKILL_LABEL, STYLE_LABEL } from "@/lib/labels";
+import { COMPANY_KIND_LABEL, SKILL_LABEL, STYLE_LABEL } from "@/lib/labels";
 import { cn, dateUz, daysLeft, som, somRange, somShort, timeAgo } from "@/lib/format";
 import { sendProposal, inviteDesigner } from "@/lib/actions/deals";
-import { IP_OWNER_LABEL, PROPOSAL_LIMIT } from "@/lib/rules";
+import { APPLICANT_STAGES, APPLICANT_STAGE_LABEL, CUSTOMER_FEE_PCT, IP_OWNER_LABEL, PROPOSAL_LIMIT, splitPayout, type FeeReason } from "@/lib/rules";
 import { Art } from "@/components/art/art";
 import { ActionForm, SubmitButton } from "@/components/ui/action-form";
-import { Avatar, ButtonLink, Card, Chip, Empty, Field, Ring, inputClass } from "@/components/ui/primitives";
-import { ChooseProposalModal } from "./modals";
+import { Avatar, ButtonLink, Card, Chip, Field, Ring, inputClass } from "@/components/ui/primitives";
+import { ProposalPriceFields } from "./fee";
+
+export type { RankedProposal } from "./hiring";
 
 // Sections of /briefs/view (rendered inside the client view). Role logic lives in the view.
 
@@ -21,12 +23,6 @@ export function BriefStatusChip({ status }: { status: BriefStatus }) {
   if (status === "open") return <Chip tone="ok">● Ochiq</Chip>;
   if (status === "in_progress") return <Chip tone="accent">◐ Jarayonda</Chip>;
   return <Chip tone="outline">Yopilgan</Chip>;
-}
-
-export function ProposalStatusChip({ status }: { status: ProposalStatus }) {
-  if (status === "accepted") return <Chip tone="ok">✓ Tanlandi</Chip>;
-  if (status === "rejected") return <Chip tone="outline">Yopildi</Chip>;
-  return <Chip tone="warn">● Ko‘rib chiqilmoqda</Chip>;
 }
 
 /* ---------------- hero ---------------- */
@@ -79,7 +75,7 @@ export function BriefHero({ brief, company, proposals }: { brief: Brief; company
             </dd>
           </div>
           <div className="min-w-0">
-            <dt className="label">Takliflar</dt>
+            <dt className="label">Arizalar</dt>
             <dd className={cn("mt-1 font-mono text-[13px] font-semibold", proposals >= PROPOSAL_LIMIT && "text-rose")}>
               {Math.min(proposals, PROPOSAL_LIMIT)} / {PROPOSAL_LIMIT} o‘rin
             </dd>
@@ -259,26 +255,19 @@ export function MatchCard({ match }: { match: MatchResult }) {
 
 /* ---------------- designer: proposal form / own proposal ---------------- */
 
-export function ProposalForm({ brief }: { brief: Brief }) {
+export function ProposalForm({ brief, fee }: { brief: Brief; fee: { pct: number; reason: FeeReason } }) {
   const mid = Math.round((brief.budgetFrom + brief.budgetTo) / 2 / 100_000) * 100_000;
   const left = Math.max(7, daysLeft(brief.deadline));
   const days = Math.min(21, left);
   return (
     <Card className="p-5 sm:p-6">
-      <h2 className="display text-[24px] leading-tight">Taklif yuborish</h2>
+      <h2 className="display text-[24px] leading-tight">Ariza yuborish</h2>
       <p className="mt-1 text-[13px] text-muted">
         Byudjet {somRange(brief.budgetFrom, brief.budgetTo)} · {dateUz(brief.deadline)} gacha
       </p>
       <ActionForm action={sendProposal} className="mt-5 grid gap-4">
         <input type="hidden" name="briefId" value={brief.id} />
-        <div className="grid grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] gap-3">
-          <Field label="Narx, so‘m">
-            <input id="proposal-price" name="price" inputMode="numeric" autoComplete="off" required defaultValue={nf(mid)} className={cn(inputClass, "font-mono")} />
-          </Field>
-          <Field label="Muddat, kun">
-            <input id="proposal-days" name="days" type="number" min={1} max={365} required defaultValue={days} className={cn(inputClass, "font-mono")} />
-          </Field>
-        </div>
+        <ProposalPriceFields defaultPrice={mid} defaultDays={days} fee={fee} />
         <Field label="Xabar" hint="Tajriba, yondashuv va birinchi qadamingiz. 2–3 jumla yetarli.">
           <textarea
             id="proposal-message"
@@ -292,7 +281,7 @@ export function ProposalForm({ brief }: { brief: Brief }) {
           />
         </Field>
         <SubmitButton size="lg" className="w-full">
-          Taklif yuborish
+          Ariza yuborish
         </SubmitButton>
         <p className="text-center text-[12px] text-muted">Tanlansangiz, summa escrow’ga tushadi va bosqichma-bosqich to‘lanadi.</p>
       </ActionForm>
@@ -300,12 +289,42 @@ export function ProposalForm({ brief }: { brief: Brief }) {
   );
 }
 
-export function MyProposal({ proposal, contractId }: { proposal: Proposal; contractId?: string }) {
+const STAGE_HINT: Record<ApplicantStage, string> = {
+  yangi: "Buyurtmachi arizangizni hali ochmagan. Har bir o‘zgarish bildirishnomada keladi.",
+  korildi: "Buyurtmachi arizangizni ko‘rdi. Saralansangiz, bildirishnoma keladi.",
+  saralangan: "Siz qisqa ro‘yxatdasiz: buyurtmachi saralanganlar orasidan tanlaydi.",
+  intervyu: "Buyurtmachi sizni intervyuga chaqirdi. Savollar va qo‘ng‘iroqqa tayyor turing.",
+};
+
+function MyStatusChip({ proposal, briefOpen }: { proposal: Proposal; briefOpen: boolean }) {
+  if (proposal.status === "accepted") return <Chip tone="ok">✓ Tanlandi</Chip>;
+  if (proposal.status === "rejected") return <Chip tone="outline">{briefOpen ? "Rad etildi" : "Yopildi"}</Chip>;
+  const stage = proposal.stage ?? "yangi";
+  if (stage === "saralangan") return <Chip tone="ok">★ Saralangan</Chip>;
+  if (stage === "intervyu") return <Chip tone="accent">◆ Intervyu</Chip>;
+  return <Chip tone="warn">● {stage === "yangi" ? "Yuborildi" : APPLICANT_STAGE_LABEL[stage]}</Chip>;
+}
+
+export function MyProposal({
+  proposal,
+  contractId,
+  briefOpen,
+  fee,
+}: {
+  proposal: Proposal;
+  contractId?: string;
+  briefOpen: boolean;
+  /** commission this designer would pay with this customer */
+  fee?: { pct: number; reason: FeeReason };
+}) {
+  const stage = proposal.stage ?? "yangi";
+  const at = APPLICANT_STAGES.indexOf(stage);
+  const net = fee ? splitPayout(proposal.price, fee.pct).net : undefined;
   return (
     <Card className={cn("p-5 sm:p-6", proposal.status === "accepted" && "border-ok/50")}>
       <div className="flex items-center justify-between gap-3">
-        <p className="label">Sizning taklifingiz</p>
-        <ProposalStatusChip status={proposal.status} />
+        <p className="label">Sizning arizangiz</p>
+        <MyStatusChip proposal={proposal} briefOpen={briefOpen} />
       </div>
       <p className="display mt-3 text-[34px] leading-none [font-variant-numeric:lining-nums_tabular-nums]">
         {som(proposal.price).replace(" so‘m", "")} <span className="font-sans text-[14px] font-medium text-muted">so‘m</span>
@@ -313,9 +332,27 @@ export function MyProposal({ proposal, contractId }: { proposal: Proposal; contr
       <p className="mt-2 font-mono text-[12px] text-muted">
         {proposal.days} kun · {timeAgo(proposal.createdAt)}
       </p>
+      {fee && net !== undefined && proposal.status !== "rejected" && (
+        <p className="mt-1.5 text-[12.5px] text-muted">
+          Komissiya {fee.pct}% · qo‘lingizga <b className="font-mono font-semibold text-ink">{som(net)}</b>
+        </p>
+      )}
       <blockquote className="mt-4 border-l-2 border-rule pl-3 text-[14px] leading-relaxed text-muted">{proposal.message}</blockquote>
       <div className="mt-5 border-t border-rule pt-4 text-[13.5px]">
-        {proposal.status === "pending" && <p className="text-muted">Buyurtmachi takliflarni ko‘rib chiqmoqda. Javob bildirishnomada keladi.</p>}
+        {proposal.status === "pending" && (
+          <div>
+            <p className="label mb-2.5">Ariza holati</p>
+            <ol className="grid grid-cols-4 gap-1.5" aria-label="Ariza bosqichlari">
+              {APPLICANT_STAGES.map((s, i) => (
+                <li key={s} aria-current={i === at ? "step" : undefined} className="grid min-w-0 gap-1.5">
+                  <span aria-hidden className={cn("h-1.5 rounded-full", i <= at ? "bg-accent" : "bg-rule")} />
+                  <span className={cn("truncate text-[11.5px]", i === at ? "font-semibold text-ink" : "text-muted")}>{APPLICANT_STAGE_LABEL[s]}</span>
+                </li>
+              ))}
+            </ol>
+            <p className="mt-3 text-muted">{STAGE_HINT[stage]}</p>
+          </div>
+        )}
         {proposal.status === "accepted" && contractId && (
           <div className="grid gap-3">
             <p>Siz tanlandingiz. Pul escrow’da, NDA imzolangan.</p>
@@ -326,7 +363,7 @@ export function MyProposal({ proposal, contractId }: { proposal: Proposal; contr
         )}
         {proposal.status === "rejected" && (
           <p className="text-muted">
-            Bu safar boshqa dizayner tanlandi. Taklifingiz uchun rahmat.{" "}
+            {briefOpen ? "Buyurtmachi bu safar arizangizni rad etdi. Vaqtingiz uchun rahmat." : "Bu safar boshqa dizayner tanlandi. Arizangiz uchun rahmat."}{" "}
             <Link href="/briefs" className="font-semibold text-accent underline-offset-4 hover:underline">
               Sizga mos brieflar →
             </Link>
@@ -334,119 +371,6 @@ export function MyProposal({ proposal, contractId }: { proposal: Proposal; contr
         )}
       </div>
     </Card>
-  );
-}
-
-/* ---------------- owner: ranked proposals ---------------- */
-
-export type RankedProposal = { proposal: Proposal; designer: DesignerView; match: MatchResult };
-
-function budgetNote(price: number, brief: Brief) {
-  if (price > brief.budgetTo) return { text: `byudjetdan ${somShort(price - brief.budgetTo)} yuqori`, cls: "text-warn" };
-  if (price < brief.budgetFrom) return { text: "byudjetdan past", cls: "text-muted" };
-  return { text: "✓ byudjet ichida", cls: "text-ok" };
-}
-
-export function ProposalRanking({
-  brief,
-  items,
-  balance,
-  contractId,
-}: {
-  brief: Brief;
-  items: RankedProposal[];
-  balance: number;
-  contractId?: string;
-}) {
-  if (!items.length)
-    return (
-      <Empty title="Hali taklif yo‘q">Dizaynerlar briefni tasmada ko‘rmoqda. Pastdagi mos dizaynerlarni o‘zingiz taklif qilishingiz mumkin.</Empty>
-    );
-  const open = brief.status === "open";
-  const pending = items.filter((x) => x.proposal.status === "pending").length;
-
-  return (
-    <ol className="grid gap-4">
-      {items.map(({ proposal: p, designer: d, match: m }, i) => {
-        const [a, b, c] = d.profile.covers;
-        const budget = budgetNote(p.price, brief);
-        const best = open && i === 0;
-        const reason = m.reasons.find((r) => !r.startsWith("Yetishmaydi")) ?? m.reasons[0];
-        return (
-          <li
-            key={p.id}
-            className={cn(
-              "rise overflow-hidden rounded-2xl border bg-sheet",
-              best ? "border-ink/35 shadow-soft" : "border-rule",
-              p.status === "rejected" && "opacity-70",
-            )}
-            style={{ animationDelay: `${i * 60}ms` }}
-          >
-            <div className="grid md:grid-cols-[220px_minmax(0,1fr)]">
-              <div className="grid h-32 grid-cols-[1.4fr_1fr] grid-rows-2 gap-1 p-1 sm:h-40 md:h-full md:min-h-[230px]">
-                <Art variant={a ?? "studio"} seed={`${p.designerId}-a`} className="row-span-2 rounded-xl" />
-                <Art variant={b ?? "ikat"} seed={`${p.designerId}-b`} className="rounded-xl" />
-                <Art variant={c ?? "pleat"} seed={`${p.designerId}-c`} className="rounded-xl" />
-              </div>
-              <div className="grid min-w-0 content-start gap-3.5 p-4 sm:p-5">
-                <div className="flex items-center gap-2">
-                  <span className="font-mono text-[11px] font-semibold text-muted">№{i + 1}</span>
-                  {best && <Chip tone="rose">Eng mos</Chip>}
-                  {p.status !== "pending" && <ProposalStatusChip status={p.status} />}
-                  <span className="ml-auto font-mono text-[11px] text-muted">{timeAgo(p.createdAt)}</span>
-                </div>
-                <div className="flex items-center gap-3">
-                  <Avatar name={d.user.name} hue={d.user.hue} size={44} />
-                  <div className="min-w-0 flex-1">
-                    <p className="display truncate text-[21px] leading-tight">{d.user.name}</p>
-                    <p className="truncate text-[12.5px] text-muted">
-                      {LEVEL_LABEL[d.profile.level]} · {d.user.city}
-                      {d.rating > 0 && ` · ★ ${d.rating.toString().replace(".", ",")} (${d.reviewCount})`}
-                    </p>
-                  </div>
-                  <Ring value={m.score} />
-                </div>
-                {reason && (
-                  <p className="flex gap-2 text-[13.5px]">
-                    <span aria-hidden className="text-ok">
-                      ✓
-                    </span>
-                    <span className="min-w-0">{reason}</span>
-                  </p>
-                )}
-                <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                  <span className="display text-[26px] leading-none [font-variant-numeric:lining-nums_tabular-nums]">{som(p.price)}</span>
-                  <span className="font-mono text-[12.5px] text-muted">{p.days} kun</span>
-                  <span className={cn("font-mono text-[12px]", budget.cls)}>{budget.text}</span>
-                </div>
-                <blockquote className="border-l-2 border-rule pl-3 text-[14px] leading-relaxed text-muted">«{p.message}»</blockquote>
-                <div className="flex flex-wrap items-center justify-end gap-2 border-t border-rule pt-3.5">
-                  <ButtonLink href={`/designers/view?slug=${d.user.slug}`} variant="ghost">
-                    Profil
-                  </ButtonLink>
-                  {open && p.status === "pending" ? (
-                    <ChooseProposalModal
-                      proposalId={p.id}
-                      designerName={d.user.name}
-                      designerHue={d.user.hue}
-                      designerMeta={`${LEVEL_LABEL[d.profile.level]} · ${d.user.city}`}
-                      score={m.score}
-                      price={p.price}
-                      days={p.days}
-                      balance={balance}
-                      others={pending - 1}
-                      ipLabel={IP_OWNER_LABEL[brief.ipOwner ?? "buyurtmachi"]}
-                    />
-                  ) : p.status === "accepted" && contractId ? (
-                    <ButtonLink href={`/contracts/view?id=${contractId}`}>Shartnoma →</ButtonLink>
-                  ) : null}
-                </div>
-              </div>
-            </div>
-          </li>
-        );
-      })}
-    </ol>
   );
 }
 
@@ -461,7 +385,7 @@ export function Recommendations({
   items: Array<{ designer: DesignerView; match: MatchResult }>;
   invited: Set<string>;
 }) {
-  if (!items.length) return <p className="text-[14px] text-muted">Barcha mos dizaynerlar allaqachon taklif yuborgan.</p>;
+  if (!items.length) return <p className="text-[14px] text-muted">Barcha mos dizaynerlar allaqachon ariza yuborgan.</p>;
   return (
     <div className="grid gap-4 sm:grid-cols-2 2xl:grid-cols-3">
       {items.map(({ designer: d, match: m }) => {
@@ -509,12 +433,15 @@ export function OwnerSummary({
   balance,
   proposals,
   best,
+  stages,
   contract,
 }: {
   brief: Brief;
   balance: number;
   proposals: number;
   best?: { name: string; score: number };
+  /** pending applications per pipeline stage */
+  stages?: Record<ApplicantStage, number>;
   contract?: { id: string; designer: User; done: boolean };
 }) {
   return (
@@ -534,11 +461,16 @@ export function OwnerSummary({
       ) : (
         <>
           <p className="display mt-2 text-[30px] leading-none">
-            {proposals} <span className="text-[18px] opacity-80">ta taklif</span>
+            {proposals} <span className="text-[18px] opacity-80">ta ariza</span>
           </p>
+          {stages && (
+            <p className="mt-2 font-mono text-[11.5px] opacity-70">
+              {APPLICANT_STAGES.map((s) => `${APPLICANT_STAGE_LABEL[s]} ${stages[s]}`).join(" · ")}
+            </p>
+          )}
           {best && (
             <p className="mt-2 text-[13.5px] opacity-80">
-              Eng mos: <b className="font-semibold opacity-100">{best.name}</b> · {best.score}%
+              AI tavsiyasi: <b className="font-semibold opacity-100">{best.name}</b> · {best.score} ball
             </p>
           )}
         </>
@@ -554,7 +486,10 @@ export function OwnerSummary({
         </div>
       </dl>
       {!contract && brief.status === "open" && (
-        <p className="mt-4 text-[12.5px] leading-relaxed opacity-70">Tanlaganingizda summa balansdan escrow’ga o‘tadi va 3 bosqichda, har biri qabul qilinganda to‘lanadi.</p>
+        <p className="mt-4 text-[12.5px] leading-relaxed opacity-70">
+          Tanlaganingizda summa balansdan escrow’ga o‘tadi va 3 bosqichda, har biri qabul qilinganda to‘lanadi. Xizmat haqi {CUSTOMER_FEE_PCT}%: ariza ko‘rish va
+          yollash bepul, ustiga hech narsa qo‘shilmaydi.
+        </p>
       )}
     </section>
   );
@@ -565,14 +500,14 @@ export function VisitorNote({ company, proposals }: { company?: CompanyView; pro
     <Card className="p-5 sm:p-6">
       <p className="label">Faqat ko‘rish</p>
       <p className="display mt-2 text-[22px] leading-tight">Bu brief {company?.user.name ?? "boshqa buyurtmachi"}ga tegishli</p>
-      <p className="mt-2 text-[13.5px] text-muted">Takliflar va tanlov faqat brief egasiga ko‘rinadi. Hozircha {proposals} ta taklif bor.</p>
+      <p className="mt-2 text-[13.5px] text-muted">Arizalar va tanlov faqat brief egasiga ko‘rinadi. Hozircha {proposals} ta ariza bor.</p>
     </Card>
   );
 }
 
 /* ---------------- proposal slots (cap) ---------------- */
 
-/** "Takliflar: 3 / 5 o‘rin" with five slot marks. */
+/** "Arizalar: 3 / 5 o‘rin" with five slot marks. */
 export function ProposalSlots({ count }: { count: number }) {
   const n = Math.min(count, PROPOSAL_LIMIT);
   const full = count >= PROPOSAL_LIMIT;
@@ -584,7 +519,7 @@ export function ProposalSlots({ count }: { count: number }) {
         ))}
       </span>
       <span className={cn("font-mono text-[12px] font-semibold", full ? "text-rose" : "text-muted")}>
-        Takliflar: {n} / {PROPOSAL_LIMIT} o‘rin
+        Arizalar: {n} / {PROPOSAL_LIMIT} o‘rin
       </span>
     </div>
   );
@@ -595,9 +530,9 @@ export function ProposalsFull() {
   return (
     <Card className="p-5 sm:p-6">
       <ProposalSlots count={PROPOSAL_LIMIT} />
-      <p className="display mt-3 text-[24px] leading-tight">Bu briefga {PROPOSAL_LIMIT} ta taklif yig‘ildi</p>
+      <p className="display mt-3 text-[24px] leading-tight">Bu briefga {PROPOSAL_LIMIT} ta ariza yig‘ildi</p>
       <p className="mt-2 text-[13.5px] text-muted">
-        Har bir briefga {PROPOSAL_LIMIT} tagacha taklif qabul qilinadi: buyurtmachi har birini ko‘rib chiqadi, dizaynerlar esa yuzlab raqib orasida yo‘qolib ketmaydi.
+        Har bir briefga {PROPOSAL_LIMIT} tagacha ariza qabul qilinadi: buyurtmachi har birini ko‘rib chiqadi, dizaynerlar esa yuzlab raqib orasida yo‘qolib ketmaydi.
       </p>
       <Link href="/briefs" className="mt-4 inline-flex text-[13.5px] font-semibold text-accent underline-offset-4 hover:underline">
         Boshqa mos brieflar →

@@ -62,6 +62,9 @@ export function LandingHeader({ user }: { user: User | null | undefined }) {
           <a href="#ishonch" className="transition hover:text-ink">
             Ishonch
           </a>
+          <a href="#narxlar" className="transition hover:text-ink">
+            Narxlar
+          </a>
           <a href="#dokon" className="transition hover:text-ink">
             Do‘kon
           </a>
@@ -431,7 +434,7 @@ export function ProcessTeaser({ project, stages, designer }: { project: Project;
 const STEPS = [
   ["Buyurtmachi bir jumla yozadi", "«Yozgi ayollar ko‘ylagi, paxtadan, 500 dona, may oxirigacha.»"],
   ["AI briefni to‘ldiradi", "Mato, o‘lcham, muddat, byudjet. Mos dizaynerlar foiz bilan chiqadi."],
-  ["Taklif va escrow", "Buyurtmachi dizaynerni tanlaydi, pul escrow’ga tushadi, NDA avtomatik."],
+  ["Ariza va escrow", "Buyurtmachi dizaynerni tanlaydi, pul escrow’ga tushadi, NDA avtomatik."],
   ["Bosqich fayl bilan", "Fayl muhrlanadi va qulflanadi. Qabul qilinsa yoki 72 soat javob bo‘lmasa, pul o‘tadi."],
   ["Sharh va yangi belgi", "Yakunda sharh va Mahorat pasportiga tasdiqlangan belgi."],
 ];

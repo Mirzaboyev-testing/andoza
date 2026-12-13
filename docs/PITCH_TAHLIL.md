@@ -72,7 +72,7 @@ Manbalar: tadqiqot fayli (**R**, § bo‘lim) va `andoza_master_tahlil.md` (**MT
 | 0:25–0:50 | Yechim | «Kafolatlangan bitim»: pul oldindan, fayl qulfda, 72 soatda avtomatik to‘lov |
 | 0:50–2:05 | Demo | Bir jumla → AI brief → Top-5 → Tanlash (escrow) → topshirish → buyurtmachi suv belgili ko‘rinishni ko‘radi → qabul: 30% o‘tdi, fayl ochildi → buyurtmachi profili → junior: dars, sinov, belgi |
 | 2:05–2:25 | Bozor | 1 409 eksportchi korxona (MT §1). Tech pack global narxi `$60–$250` (R §1, MT §2). Mahalliy bozor hajmi `[yetishmaydi]` |
-| 2:25–2:45 | Daromad | Buyurtmachidan 8–10% xizmat haqi, dizayner birinchi 12 oy 0% (MT §3). Biznes obuna, Sewport `$18.75/oy` misolida `[taxminiy]` |
+| 2:25–2:45 | Daromad | Buyurtmachi 0%. Dizayner to‘lov olganda 7% yoki 5%. Qo‘shimcha: do‘kon 10%, Pro obuna `[taxminiy]` |
 | 2:45–3:00 | Nega biz | Fashion tilida, ishlaydigan escrow mantig‘i, mahalliy CAD (Grafis, Gemini, Wilcom), so‘mda hisob |
 
 ## 6. Jyuri savollari
@@ -81,7 +81,7 @@ Manbalar: tadqiqot fayli (**R**, § bo‘lim) va `andoza_master_tahlil.md` (**MT
 2. **«Buyurtmachi faylni ko‘rib qochsa-chi?»** Pul oldindan escrow’da turadi. Asl fayl qabulgacha qulflangan. Buyurtmachi 72 soat javob bermasa, pul dizaynerga o‘tadi.
 3. **«Pulni ushlab turish qonuniymi?»** Pulni biz emas, litsenziyali to‘lov hamkori hold orqali ushlab turadi `[tashqi manba, tekshiriladi]`. MVP’da demo balans ishlatilgan.
 4. **«Sifat bo‘yicha nizo bo‘lsa?»** Chek-list nimani topshirish kerakligini oldindan belgilaydi. Bosqichni izoh bilan qaytarish mumkin, ikkala tomon bir-birini baholaydi. Keyingi bosqichda mediator qo‘shiladi.
-5. **«Avval kim keladi?»** Avval dizaynerlar: bepul profil, 12 oy 0% komissiya, darslar va mentor. Fabrikalar keyin tayyor, tasdiqlangan bazaga keladi.
+5. **«Pulni qanday topasiz?»** Buyurtmachidan olmaymiz, fabrika kirishdan qo‘rqmaydi. Dizayner pul olganda 7% (takroriy mijoz, talaba, junior 5%): dizayner pul ko‘rmasa, biz ham ko‘rmaymiz.
 
 ## Qaror kerak bo‘lgan savollar
 

@@ -17,6 +17,8 @@ import {
 } from "@/lib/queries";
 import { matchScore, rankDesigners } from "@/lib/match";
 import { som, somShort } from "@/lib/format";
+import { designerEarnings, feeRuleLine, type DesignerEarnings } from "@/lib/earnings";
+import { FEE_REASON_LABEL, REDUCED_FEE_PCT } from "@/lib/rules";
 import type { DB, User } from "@/lib/types";
 import { Art } from "@/components/art/art";
 import { BriefCard, DesignerCard } from "@/components/cards/cards";
@@ -81,7 +83,7 @@ function GettingStarted({ steps }: { steps: Step[] }) {
 
 function ActiveContracts({ userId, db, role }: { userId: string; db: DB; role: "designer" | "company" }) {
   const active = contractsOf(userId, db).filter((c) => c.status === "active");
-  if (!active.length) return <Empty title="Faol shartnoma yo‘q">Taklif qabul qilinganda shartnoma shu yerda paydo bo‘ladi.</Empty>;
+  if (!active.length) return <Empty title="Faol shartnoma yo‘q">Ariza qabul qilinganda shartnoma shu yerda paydo bo‘ladi.</Empty>;
   return (
     <div className="grid gap-4">
       {active.map((c) => {
@@ -100,6 +102,48 @@ function ActiveContracts({ userId, db, role }: { userId: string; db: DB; role: "
         );
       })}
     </div>
+  );
+}
+
+/** Designer money after the ANDOZA commission (customers pay 0%). */
+function EarningsCard({ e }: { e: DesignerEarnings }) {
+  const short = (n: number) => somShort(n).replace(" so‘m", "");
+  const stats: Array<{ label: string; value: string; hint: string; tone?: string }> = [
+    { label: "Qo‘lingizga tegdi", value: short(e.paidNet), hint: `so‘m · ${e.paidMilestones} ta bosqich to‘langan`, tone: "text-ok" },
+    {
+      label: "Komissiya ushlandi",
+      value: short(e.feeWithheld),
+      hint: e.effectivePct === null ? "so‘m · hali to‘lov yo‘q" : `so‘m · o‘rtacha ${e.effectivePct.toString().replace(".", ",")}%`,
+    },
+    { label: "Escrow’da", value: short(e.escrowGross), hint: `so‘m · ≈ ${somShort(e.escrowNet)} sizga o‘tadi`, tone: "text-accent" },
+    { label: "Komissiya stavkasi", value: `${e.basePct}%`, hint: `yangi mijoz bilan · ${FEE_REASON_LABEL[e.baseReason].toLowerCase()}` },
+  ];
+  const names = e.repeatCustomers.map((u) => u.name.replace(/\s*\(demo\)\s*$/, ""));
+  return (
+    <section aria-labelledby="earnings-title" className="mt-4 rounded-2xl border border-rule bg-sheet p-5 sm:p-6">
+      <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
+        <h2 id="earnings-title" className="display text-[22px] leading-tight">
+          Daromad
+        </h2>
+        <Link href="/contracts" className="text-[13px] font-semibold text-accent">
+          Shartnomalar →
+        </Link>
+      </div>
+      <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-rule bg-rule lg:grid-cols-4">
+        {stats.map((x) => (
+          <div key={x.label} className="min-w-0 bg-sheet p-3.5">
+            <dt className="label">{x.label}</dt>
+            <dd className={`display mt-1.5 text-[26px] leading-none [font-variant-numeric:lining-nums_tabular-nums] ${x.tone ?? ""}`}>{x.value}</dd>
+            <p className="mt-1.5 text-[11.5px] leading-snug text-muted">{x.hint}</p>
+          </div>
+        ))}
+      </dl>
+      <p className="mt-3 text-[13px] leading-relaxed text-muted">
+        {feeRuleLine()}
+        {names.length > 0 &&
+          ` ${names.slice(0, 3).join(", ")}${names.length > 3 ? ` va yana ${names.length - 3} ta` : ""} bilan takroriy ishlaganingiz uchun ${REDUCED_FEE_PCT}%.`}
+      </p>
+    </section>
   );
 }
 
@@ -122,11 +166,12 @@ function DesignerHome({ user, db }: { user: User; db: DB }) {
   const pendingProposals = db.proposals.filter((p) => p.designerId === user.id && p.status === "pending").length;
   const myProjects = projectsOf(user.id, db);
   const isNew = myProjects.length === 0;
+  const earnings = designerEarnings(user.id, db);
   const steps: Step[] = [
     { done: true, title: "Hisob ochildi", text: "Profilingiz dizaynerlar katalogida ko‘rinadi", href: `/designers/view?slug=${user.slug}`, cta: "Profil" },
     { done: myProjects.length > 0, title: "Birinchi jarayon kartasi", text: "Eskizdan namunagacha bosqichlarni yuklang", href: "/portfolio/new", cta: "Qo‘shish" },
     { done: me.profile.verifiedSkills.length > 0, title: "Mahorat sinovi", text: "Pasportga birinchi ✓ belgini oling", href: "/jobs", cta: "Boshlash" },
-    { done: db.proposals.some((p) => p.designerId === user.id), title: "Birinchi taklif", text: "Sizga mos briefga narx va muddat yuboring", href: "/briefs", cta: "Brieflar" },
+    { done: db.proposals.some((p) => p.designerId === user.id), title: "Birinchi ariza", text: "Sizga mos briefga narx va muddat yuboring", href: "/briefs", cta: "Brieflar" },
   ];
 
   return (
@@ -182,10 +227,12 @@ function DesignerHome({ user, db }: { user: User; db: DB }) {
           hint={me.profile.views > 0 ? "↑ 18% shu oy" : "Jarayon kartasi qo‘shsangiz ko‘payadi"}
           tone={me.profile.views > 0 ? "ok" : undefined}
         />
-        <Stat label="Mos brieflar" value={good.length} hint={`${pendingProposals} ta taklifingiz kutilmoqda`} />
+        <Stat label="Mos brieflar" value={good.length} hint={`${pendingProposals} ta arizangiz kutilmoqda`} />
         <Stat label="Escrow’da" value={somShort(held).replace(" so‘m", "")} hint="so‘m, bosqich qabul qilinsa o‘tadi" tone="accent" />
         <Stat label="Reyting" value={me.rating ? me.rating.toString().replace(".", ",") : "—"} hint={`${me.reviewCount} sharh · ${me.profile.onTime}% muddatida`} />
       </div>
+
+      <EarningsCard e={earnings} />
 
       <SectionHead title="Sizga mos brieflar" action={<Link href="/briefs" className="text-[13.5px] font-semibold text-accent">Hammasi →</Link>} />
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
@@ -263,7 +310,7 @@ function CompanyHome({ user, db }: { user: User; db: DB }) {
             {hello}, {user.name.replace(" (demo)", "")}
           </h1>
           <p className="mt-1.5 text-[15px] text-muted">
-            {proposals.length ? `Brieflaringizga ${proposals.length} ta yangi taklif keldi.` : "Yangi brief e’lon qiling, mos dizaynerlar taklif yuboradi."}
+            {proposals.length ? `Brieflaringizga ${proposals.length} ta yangi ariza keldi.` : "Yangi brief e’lon qiling, mos dizaynerlar ariza yuboradi."}
           </p>
         </div>
         <ButtonLink href="/briefs/new" variant="solid">
@@ -298,7 +345,7 @@ function CompanyHome({ user, db }: { user: User; db: DB }) {
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label="Ochiq brieflar" value={open.length} hint={`${briefs.length} ta jami`} />
-        <Stat label="Yangi takliflar" value={proposals.length} hint="ko‘rib chiqish kutilmoqda" tone="rose" />
+        <Stat label="Yangi arizalar" value={proposals.length} hint="ko‘rib chiqish kutilmoqda" tone="rose" />
         <Stat label="Escrow’da" value={somShort(held).replace(" so‘m", "")} hint="so‘m, bosqichlarga bo‘lingan" tone="accent" />
         <Stat label="Balans (demo)" value={somShort(me.profile.balance).replace(" so‘m", "")} hint="so‘m" />
       </div>

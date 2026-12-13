@@ -44,7 +44,7 @@ export function FeedCard({
             <div className="mb-1.5 flex flex-wrap gap-1.5">
               {proposed && (
                 <Chip tone="ok" className="h-6 text-[11.5px]">
-                  ✓ Taklif yuborilgan
+                  ✓ Ariza yuborilgan
                 </Chip>
               )}
               {isNew && !proposed && (

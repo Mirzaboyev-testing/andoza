@@ -19,6 +19,7 @@ import {
   Trust,
   type Persona,
 } from "./sections";
+import { Pricing } from "./pricing";
 
 const DESIGNER_PERSONAS = ["u_dilnoza", "u_zarina"];
 const CUSTOMER_PERSONAS = ["c_bahor", "c_oydin", "c_shahlo"];
@@ -32,7 +33,7 @@ export function LandingView() {
   const live = db.products.filter((p) => !p.exclusiveSold);
   const counts = [
     { value: db.designers.length, label: "dizayner", hint: "jonli · bazadan" },
-    { value: openBriefs(db).length, label: "ochiq brief", hint: "taklif kutmoqda" },
+    { value: openBriefs(db).length, label: "ochiq brief", hint: "ariza kutmoqda" },
     { value: live.length, label: "andoza va print", hint: "do‘konda" },
     { value: db.designers.reduce((s, d) => s + d.verifiedSkills.length, 0), label: "tasdiqlangan belgi", hint: "faqat isbot bilan" },
   ];
@@ -73,6 +74,7 @@ export function LandingView() {
         {card && <ProcessTeaser project={card.p} stages={card.s} designer={users.get(card.p.designerId)} />}
         <HowItWorks />
         <Trust />
+        <Pricing />
         <ContextBand />
         <ShopTeaser products={bestsellers} users={users} />
         <DemoCta designers={designers} customers={customers} />

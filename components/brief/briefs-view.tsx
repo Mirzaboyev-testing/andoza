@@ -159,7 +159,7 @@ function CompanyBriefs({ user, db, sp }: { user: User; db: DB; sp: SP }) {
       <PageHeader
         eyebrow="Buyurtmachi"
         title="Mening brieflarim"
-        description="Har bir brief uchun takliflar moslik foizi bo‘yicha saralanadi. Tanlaganingizda pul escrow’ga tushadi."
+        description="Har bir brief uchun arizalar moslik foizi bo‘yicha saralanadi. Tanlaganingizda pul escrow’ga tushadi."
         actions={
           <>
             <ButtonLink href={`/companies/view?slug=${user.slug}`} variant="ghost">
@@ -171,8 +171,8 @@ function CompanyBriefs({ user, db, sp }: { user: User; db: DB; sp: SP }) {
       />
 
       <div className="grid grid-cols-3 gap-3">
-        <Stat label="Ochiq" value={count("open")} hint="taklif qabul qilmoqda" tone="ok" />
-        <Stat label="Yangi takliflar" value={pendingTotal} hint="ko‘rib chiqing" tone="rose" />
+        <Stat label="Ochiq" value={count("open")} hint="ariza qabul qilmoqda" tone="ok" />
+        <Stat label="Yangi arizalar" value={pendingTotal} hint="ko‘rib chiqing" tone="rose" />
         <Stat label="Jarayonda" value={count("in_progress")} hint="shartnoma faol" tone="accent" />
       </div>
 

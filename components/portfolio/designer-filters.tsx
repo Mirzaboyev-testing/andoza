@@ -17,7 +17,7 @@ export type FilterState = {
   brief: string;
 };
 
-type Option = { value: string; label: string };
+export type Option = { value: string; label: string };
 
 const same = (a: FilterState, b: FilterState) =>
   a.q.trim() === b.q.trim() &&
@@ -28,10 +28,10 @@ const same = (a: FilterState, b: FilterState) =>
   a.available === b.available &&
   a.brief === b.brief;
 
-const selectClass =
+export const selectClass =
   "h-10 w-full appearance-none rounded-full border border-rule bg-sheet pl-4 pr-9 text-[13.5px] text-ink outline-none transition hover:border-ink/30 focus:border-accent focus:ring-2 focus:ring-accent/15";
 
-function Select({ id, label, value, options, onChange, all }: { id: string; label: string; value: string; options: Option[]; onChange: (v: string) => void; all: string }) {
+export function Select({ id, label, value, options, onChange, all }: { id: string; label: string; value: string; options: Option[]; onChange: (v: string) => void; all: string }) {
   return (
     <div className="relative min-w-0">
       <label htmlFor={id} className="sr-only">

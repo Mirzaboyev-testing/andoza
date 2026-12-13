@@ -42,7 +42,7 @@ export function CompanyBriefCard({
         </div>
         <div className="mt-auto flex items-end justify-between gap-3 border-t border-rule pt-3">
           <div className="flex-none">
-            <p className="label">Takliflar</p>
+            <p className="label">Arizalar</p>
             <p className="mt-1 flex items-baseline gap-1.5">
               <span className="display text-[28px] leading-none">
                 {proposals}

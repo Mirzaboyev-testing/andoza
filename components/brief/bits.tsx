@@ -108,7 +108,7 @@ export function ProposalMeter({ count, className }: { count: number; className?:
           <i key={i} className={cn("h-2.5 w-1.5 rounded-[2px]", i < count ? (full ? "bg-rose" : "bg-ink") : "bg-rule")} />
         ))}
       </span>
-      {full ? "Takliflar to‘ldi" : `${Math.min(count, PROPOSAL_LIMIT)} / ${PROPOSAL_LIMIT} taklif`}
+      {full ? "Arizalar to‘ldi" : `${Math.min(count, PROPOSAL_LIMIT)} / ${PROPOSAL_LIMIT} ariza`}
     </span>
   );
 }

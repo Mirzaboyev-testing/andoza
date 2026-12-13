@@ -35,8 +35,10 @@ Ro‘yxatdan o‘tish 3 qadamdan iborat: rol → email va parol → profil (diza
 | Jarayon kartasi | Bosqichli to‘lov |
 |---|---|
 | [![Jarayon kartasi](docs/screenshots/process-card.png)](https://mirzaboyev-testing.github.io/andoza/login/?as=c_bahor&next=%2Fportfolio%2Fview%3Fid%3Dp_trench) | [![Escrow](docs/screenshots/escrow.png)](https://mirzaboyev-testing.github.io/andoza/login/?as=c_bahor&next=%2Fcontracts%2Fview%3Fid%3Dct_shirt) |
-| **Dizayner kabineti** | **Takliflar moslik bo‘yicha** |
-| [![Dizayner kabineti](docs/screenshots/designer-dashboard.png)](https://mirzaboyev-testing.github.io/andoza/login/?as=u_dilnoza) | [![Takliflar](docs/screenshots/proposals.png)](https://mirzaboyev-testing.github.io/andoza/login/?as=c_bahor&next=%2Fbriefs%2Fview%3Fid%3Db_dress) |
+| **Dizayner kabineti** | **Arizalar: saralash va solishtirish** |
+| [![Dizayner kabineti](docs/screenshots/designer-dashboard.png)](https://mirzaboyev-testing.github.io/andoza/login/?as=u_dilnoza) | [![Arizalar](docs/screenshots/proposals.png)](https://mirzaboyev-testing.github.io/andoza/login/?as=c_bahor&next=%2Fbriefs%2Fview%3Fid%3Db_dress) |
+| **Dizayner profili (LinkedIn kabi)** | **Ishlar lentasi** |
+| [![Dizayner profili](docs/screenshots/profile.png)](https://mirzaboyev-testing.github.io/andoza/login/?as=c_bahor&next=%2Fdesigners%2Fview%3Fslug%3Djasur-toshmatov) | [![Ishlar](docs/screenshots/works.png)](https://mirzaboyev-testing.github.io/andoza/login/?as=c_bahor&next=%2Fworks) |
 
 <img alt="Telefonda" src="docs/screenshots/mobile.png" width="300">
 
@@ -44,18 +46,42 @@ Ro‘yxatdan o‘tish 3 qadamdan iborat: rol → email va parol → profil (diza
 
 | Rol | Kim | Nima qiladi |
 |---|---|---|
-| **Dizayner** | Fashion dizayner, konstruktor, texnik, print, 3D dizayner, stilist, kashtachi | Jarayon kartasi bilan portfolio, mos brieflarga taklif, bosqichma-bosqich topshirish va to‘lov olish, andoza va print sotish, karyera darajalari |
-| **Buyurtmachi** | Fabrika, brend, onlayn do‘kon yoki shaxsiy mijoz (masalan, to‘y libosi kerak bo‘lgan odam) | Bir jumlada brief yozish (AI to‘ldiradi), mos dizaynerlarni foiz bilan ko‘rish, tanlash, pulni escrow’ga qo‘yish, bosqichlarni qabul qilish, sharh qoldirish |
+| **Dizayner** | Fashion dizayner, konstruktor, texnik, print, 3D dizayner, stilist, kashtachi | LinkedIn kabi profil (ishlar, tajriba, ta’lim, sertifikat), mos brieflarga ariza, bosqichma-bosqich topshirish va to‘lov olish, andoza va print sotish, karyera darajalari |
+| **Buyurtmachi** | Fabrika, brend, onlayn do‘kon yoki shaxsiy mijoz (masalan, to‘y libosi kerak bo‘lgan odam) | Bir jumlada brief yozish (AI to‘ldiradi), arizalarni saralash va solishtirish, eng mosini tanlash, pulni escrow’ga qo‘yish, bosqichlarni qabul qilish, sharh qoldirish |
 
 Kirish sahifasida rol tanlanadi: «Men dizaynerman» yoki «Menga dizayner kerak». Tayyor personalar: Dilnoza, Madina, Zarina (dizaynerlar), Bahor Tekstil, Oydin Atelier, Shahlo Olimova (buyurtmachilar). Parol kerak emas, o‘z hisobingizni ham ochish mumkin.
+
+## Biznes model
+
+**Buyurtmachi to‘lamaydi.** Fabrika, brend, butik yoki to‘y libosi buyurtmachisi brief joylashi, arizalarni ko‘rishi, solishtirishi va dizaynerni tanlashi bepul. Escrow’ga aynan kelishilgan summani qo‘yadi, ustiga xizmat haqi yo‘q.
+
+**Dizayner faqat pul olganda to‘laydi** (Upwork modeli). Har bosqich puli dizaynerga o‘tganda platforma komissiyani ushlab qoladi:
+
+| Holat | Komissiya | 8 500 000 so‘mlik bitimda dizaynerga |
+|---|---|---|
+| Standart | 7% | 7 905 000 so‘m |
+| Takroriy mijoz, talaba yoki junior | 5% | 8 075 000 so‘m |
+
+Komissiya shartnoma boshlanganda qotiriladi (`Contract.feePct`), har to‘lovda ushlangan summa `Milestone.fee` da saqlanadi. Qoidalar bitta joyda: `lib/rules.ts`.
+
+Qo‘shimcha daromad yo‘llari (buyurtmachiga tegmaydi):
+
+| Yo‘l | Narx | Holati |
+|---|---|---|
+| Do‘kondan ulush (andoza, print, tech pack shabloni) | sotuvning 10% | ishlaydi |
+| Dizayner Pro obunasi: statistika, AI portfolio yordamchisi, «Pro» belgisi | 49 000 so‘m/oy | keyingi bosqich |
+| Ishni «Ishlar» lentasida ko‘tarish | 15 000 so‘m/7 kun | keyingi bosqich |
+| Mahorat sinovi sertifikati (darslar bepul) | 39 000 so‘m | keyingi bosqich |
+
+Narxlar taxminiy, bozor sinovidan keyin aniqlanadi.
 
 ## Demo ssenariysi (3 daqiqa)
 
 1. **Bahor Tekstil** sifatida kiring → «Yangi brief» → misol jumla → «AI bilan to‘ldirish». Maydonlar to‘ladi, o‘ngda mos dizaynerlar chiqadi → e’lon qiling.
-2. «Yozgi ayollar ko‘ylagi · 500 dona» briefi → takliflar moslik bo‘yicha saralangan → Dilnoza’ni «Tanlash» → pul escrow’ga tushadi.
+2. «Yozgi ayollar ko‘ylagi · 500 dona» briefi → arizalar bosqichlarda (Yangi, Ko‘rildi, Saralangan, Intervyu), «AI tavsiyasi» va 3 tagacha arizani yonma-yon solishtirish → Dilnoza’ni «Tanlash» → pul escrow’ga tushadi, buyurtmachidan 0% xizmat haqi.
 3. Profil menyusi → «Boshqa rolga o‘tish» → **Dilnoza Karimova** → Shartnoma → «Topshirish» (istalgan rasm yoki PDF) → fayl SHA-256 bilan muhrlanadi.
-4. Yana Bahor Tekstil → «Qabul qilish va to‘lash» → santimetr lentasida 30% to‘landi.
-5. Dilnoza profili → jarayon kartasi → «Muhrni tekshirish».
+4. Yana Bahor Tekstil → «Qabul qilish va to‘lash» → santimetr lentasida 30% to‘landi. Dilnoza’ga komissiya (5% yoki 7%) ushlanib, qolgani o‘tadi; dizayner kabinetida «Daromad» kartasi.
+5. «Ishlar» lentasi → dizayner profili (LinkedIn kabi: Umumiy, Ishlar, Xizmatlar, Tajriba, Sharhlar) → jarayon kartasi → «Muhrni tekshirish».
 6. Do‘kon → litsenziya tanlab sotib olish. Karyera → mahorat sinovi → pasportga yangi belgi.
 
 Qayta ko‘rsatish uchun: profil menyusi → «Demo ma’lumotlarini tiklash».

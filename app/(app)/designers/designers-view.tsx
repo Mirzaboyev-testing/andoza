@@ -90,15 +90,20 @@ export function DesignersView() {
         title="Dizaynerlar"
         description="Har bir ✓ belgi qabul qilingan ish, mahorat sinovi yoki tekshirilgan sertifikat bilan berilgan — so‘z bilan emas."
         actions={
-          isCompany ? (
-            <ButtonLink href="/briefs/new" variant="ghost">
-              ✦ Brief yozib, mosini topish
+          <>
+            <ButtonLink href="/works" variant="ghost">
+              Ishlar lentasi
             </ButtonLink>
-          ) : (
-            <ButtonLink href={`/designers/view?slug=${user.slug}`} variant="ghost">
-              Mening profilim
-            </ButtonLink>
-          )
+            {isCompany ? (
+              <ButtonLink href="/briefs/new" variant="ghost">
+                ✦ Brief yozib, mosini topish
+              </ButtonLink>
+            ) : (
+              <ButtonLink href={`/designers/view?slug=${user.slug}`} variant="ghost">
+                Mening profilim
+              </ButtonLink>
+            )}
+          </>
         }
       />
 

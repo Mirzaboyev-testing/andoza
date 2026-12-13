@@ -3,6 +3,7 @@ import { getCurrentUser } from "@/lib/session";
 import { saveUpload, type SavedFile } from "@/lib/uploads";
 import { CATEGORIES, SKILL_LABEL, STAGE_LABEL, STAGE_ORDER } from "@/lib/labels";
 import { shortHash, som, stamp } from "@/lib/format";
+import { feeFor } from "@/lib/rules";
 import type { ActionResult, ArtVariant, Role, ServicePackage, Skill, Stage, StageType, User } from "@/lib/types";
 import { plainName, splitTotal } from "@/components/deal/plan";
 import { COVER_OPTIONS, DAY_MS, SEASONS, TIER_LABEL, defaultPackages, seasonFor } from "@/components/portfolio/options";
@@ -291,6 +292,7 @@ export async function orderPackage(_prev: ActionResult | null, fd: FormData): Pr
       total,
       status: "active",
       ndaSigned: true,
+      feePct: feeFor(designerId, me.id, db).pct,
       createdAt: now,
     });
     for (const m of splitTotal(total)) {

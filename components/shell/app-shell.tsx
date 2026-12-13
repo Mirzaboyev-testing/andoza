@@ -10,6 +10,7 @@ import { IkatDefs } from "@/components/art/art";
 import { MOBILE_NAV, TOP_NAV, sidebarFor } from "./nav";
 import { MobileTabs, NotificationBell, SideNav, ThemeToggle, TopNav, UserMenu } from "./shell-client";
 import { Icon } from "./icons";
+import { CUSTOMER_FEE_PCT, REDUCED_FEE_PCT, STANDARD_FEE_PCT } from "@/lib/rules";
 
 // App frame: top bar + left sidebar (desktop) + bottom tabs (mobile).
 // Layout idea from the FORM prototype, visual system from ANDOZA.
@@ -91,11 +92,15 @@ export function AppShell({ user, children }: { user: User; children: React.React
         <aside className="sticky top-20 hidden h-[calc(100vh-6rem)] flex-col gap-6 py-6 lg:flex">
           <SideNav groups={sidebarFor(user.role, user.slug)} />
           <div className="mt-auto overflow-hidden rounded-2xl bg-ink p-4 text-sheet">
-            <p className="font-mono text-[10.5px] uppercase tracking-[0.1em] opacity-70">{user.role === "designer" ? "Dizayner Pro" : "Biznes obuna"}</p>
+            <p className="font-mono text-[10.5px] uppercase tracking-[0.1em] opacity-70">{user.role === "designer" ? "Komissiya" : "Buyurtmachi uchun"}</p>
             <p className="display mt-2 text-[19px] leading-snug">
-              {user.role === "designer" ? "Profilingizni brieflarda yuqoriga chiqaring" : "Cheksiz brief va iste’dod qidiruvi"}
+              {user.role === "designer"
+                ? `Faqat pul olganda: ${STANDARD_FEE_PCT}%, takroriy mijozda ${REDUCED_FEE_PCT}%`
+                : `Brief, arizalar va tanlash bepul. Komissiya ${CUSTOMER_FEE_PCT}%`}
             </p>
-            <p className="mt-2 text-[12.5px] opacity-70">{user.role === "designer" ? "59 000 so‘m/oy · analitika" : "590 000 so‘m/oy · jamoa akkaunti"}</p>
+            <p className="mt-2 text-[12.5px] opacity-70">
+              {user.role === "designer" ? "Profil va ariza yuborish bepul" : "Escrow’ga aynan kelishilgan summa"}
+            </p>
           </div>
         </aside>
         <main className="min-w-0 pb-28 pt-7 lg:pb-16">{children}</main>
