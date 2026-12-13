@@ -41,7 +41,7 @@ function InviteForm({ designerId, designerName, briefs }: { designerId: string; 
             className="flex cursor-pointer items-center gap-3 rounded-2xl border border-rule bg-paper p-2.5 pr-3.5 transition hover:border-ink/30 has-[:checked]:border-accent has-[:checked]:bg-accent-soft has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent/40"
           >
             <input id={`invite-${b.id}`} type="radio" name="briefId" value={b.id} defaultChecked={i === 0} className="sr-only" />
-            <Art variant={b.cover} className="h-14 w-14 flex-none rounded-xl" />
+            <Art variant={b.cover} seed={b.id} className="h-14 w-14 flex-none rounded-xl" />
             <span className="min-w-0 flex-1">
               <span className="block truncate text-[14.5px] font-semibold">{b.title}</span>
               <span className="mt-0.5 block truncate font-mono text-[11.5px] text-muted">

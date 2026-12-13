@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
 import { cn, initials } from "@/lib/format";
+import { avatarPhoto } from "@/lib/photos";
 
 // Server-safe UI primitives. Import from "@/components/ui/primitives".
 
@@ -92,6 +93,22 @@ export function Ring({ value, size = "md", suffix = "" }: { value: number; size?
 
 /* ---------------- Avatar ---------------- */
 export function Avatar({ name, hue = 230, size = 40, className }: { name: string; hue?: number; size?: number; className?: string }) {
+  const photo = avatarPhoto(name);
+  if (photo) {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img
+        src={photo}
+        alt=""
+        aria-hidden
+        width={size}
+        height={size}
+        loading="lazy"
+        className={cn("inline-block flex-none rounded-full bg-paper object-cover", className)}
+        style={{ width: size, height: size }}
+      />
+    );
+  }
   const h2 = (hue + 110) % 360;
   const h3 = (hue + 200) % 360;
   return (

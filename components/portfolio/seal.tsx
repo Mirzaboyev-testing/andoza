@@ -55,7 +55,7 @@ export function ProjectCard({ project, stages, image }: { project: Project; stag
           // eslint-disable-next-line @next/next/no-img-element
           <img src={image} alt={project.title} className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]" />
         ) : (
-          <Art variant={project.cover} className="h-full w-full transition-transform duration-500 group-hover:scale-[1.03]" />
+          <Art variant={project.cover} seed={project.id} src={project.photo} className="h-full w-full transition-transform duration-500 group-hover:scale-[1.03]" />
         )}
         <span className="absolute left-3 top-3 rounded-full bg-sheet/90 px-2.5 py-1 font-mono text-[11px] font-semibold text-ink backdrop-blur">
           {project.season}

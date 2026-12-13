@@ -247,6 +247,15 @@ h3 {
     color: #23252e;
     text-shadow: none;
   }
+  /* real photo covers: caption always light, on the shade */
+  .art-photo .art-caption,
+  .art-photo.art-paper .art-caption {
+    color: #fff;
+    text-shadow: 0 1px 6px rgba(0, 0, 0, 0.35);
+  }
+  .art > img {
+    z-index: 0;
+  }
   .art-silk {
     background: linear-gradient(115deg, #c98f1e 0%, #f4d98a 28%, #d9a23a 50%, #f7e2a4 70%, #b87c14 100%);
   }

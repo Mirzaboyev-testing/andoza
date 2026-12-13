@@ -113,7 +113,7 @@ export function DesignersView() {
         {brief && (
           <div className="mb-5 flex flex-col gap-4 overflow-hidden rounded-2xl border border-accent/30 bg-accent-soft p-3 sm:flex-row sm:items-center sm:p-3.5">
             <div className="flex min-w-0 flex-1 items-center gap-3.5">
-              <Art variant={brief.cover} className="h-16 w-16 flex-none rounded-xl" />
+              <Art variant={brief.cover} seed={brief.id} className="h-16 w-16 flex-none rounded-xl" />
               <div className="min-w-0">
                 <p className="label text-accent!">✦ Brief bo‘yicha saralandi</p>
                 <p className="display mt-1 truncate text-[20px] leading-tight">{brief.title}</p>

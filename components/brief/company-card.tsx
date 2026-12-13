@@ -25,7 +25,7 @@ export function CompanyBriefCard({
   return (
     <Link href={`/briefs/view?id=${brief.id}`} className="lift group flex flex-col overflow-hidden rounded-2xl border border-rule bg-sheet">
       <div className="relative">
-        <Art variant={brief.cover} label={brief.category} sub={brief.season} className="h-32" />
+        <Art variant={brief.cover} seed={brief.id} label={brief.category} sub={brief.season} className="h-32" />
         <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
           <StatusChip status={brief.status} />
           {brief.aiFilled && (

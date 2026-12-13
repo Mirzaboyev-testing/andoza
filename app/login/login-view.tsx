@@ -61,9 +61,9 @@ export function LoginView() {
           ANDOZA<span className="ml-1 inline-block h-1.5 w-1.5 rounded-full bg-rose align-middle" />
         </Link>
         <div className="grid grid-cols-[1.4fr_1fr] grid-rows-[170px_170px] gap-2">
-          <Art variant="studio" label="Indigo trench" sub="AW26" className="row-span-2 rounded-2xl" />
-          <Art variant="ikatDress" label="Atlas ko‘ylak" sub="SS27" className="rounded-2xl" />
-          <Art variant="pleat" label="Plisse" sub="Mato" className="rounded-2xl" />
+          <Art variant="ikatDress" src="atlas-ikat-coat" label="Atlas palto" sub="AW26" className="row-span-2 rounded-2xl" />
+          <Art variant="pleat" src="terracotta-dress" label="Terrakota ko‘ylak" sub="SS27" className="rounded-2xl" />
+          <Art variant="weave" src="suzani-hoodie" label="Suzani xudi" sub="Kashta" className="rounded-2xl" />
         </div>
         <div className="grid gap-5">
           <p className="display text-[44px] leading-[1.02]">

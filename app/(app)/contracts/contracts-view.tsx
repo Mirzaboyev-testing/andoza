@@ -113,7 +113,7 @@ export function ContractsView() {
                 className={cn("lift rise grid overflow-hidden rounded-2xl border border-rule bg-sheet sm:grid-cols-[170px_minmax(0,1fr)]", c.status === "completed" && "opacity-90")}
                 style={{ animationDelay: `${i * 50}ms` }}
               >
-                <Art variant={brief?.cover ?? "paper"} sub={brief?.season} label={brief?.category} look={brief?.season} className="h-28 sm:h-full sm:min-h-[180px]" />
+                <Art variant={brief?.cover ?? "paper"} seed={brief?.id} sub={brief?.season} label={brief?.category} look={brief?.season} className="h-28 sm:h-full sm:min-h-[180px]" />
                 <div className="grid min-w-0 gap-4 p-4 sm:p-5">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="min-w-0 flex-1">

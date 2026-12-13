@@ -140,16 +140,18 @@ export function ProductVisual({
   cover,
   className,
   look,
+  seed,
 }: {
   type: ProductType;
   cover: ArtVariant;
   className?: string;
   look?: string;
+  seed?: string;
 }) {
   const withObject = !FIGURE.includes(cover);
   return (
     <div className={cn("relative isolate overflow-hidden", className)}>
-      <Art variant={cover} look={look} className="absolute inset-0 h-full w-full transition-transform duration-700 ease-out group-hover:scale-[1.035]" />
+      <Art variant={cover} look={look} seed={seed} photo={!withObject} className="absolute inset-0 h-full w-full transition-transform duration-700 ease-out group-hover:scale-[1.035]" />
       {withObject && (
         <div className="pointer-events-none absolute inset-[9%] transition-transform duration-700 ease-out group-hover:-translate-y-1 [&>svg]:h-full [&>svg]:w-full">
           {objectFor(type)}

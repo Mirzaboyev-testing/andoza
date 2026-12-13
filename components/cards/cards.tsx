@@ -13,9 +13,9 @@ export function DesignerCard({ d, match }: { d: DesignerView; match?: number }) 
   return (
     <Link href={`/designers/view?slug=${d.user.slug}`} className="lift group block overflow-hidden rounded-2xl border border-rule bg-sheet">
       <div className="grid h-36 grid-cols-[1.5fr_1fr] grid-rows-2 gap-1 p-1">
-        <Art variant={a ?? "studio"} className="row-span-2 rounded-xl" />
-        <Art variant={b ?? "ikat"} className="rounded-xl" />
-        <Art variant={c ?? "pleat"} className="rounded-xl" />
+        <Art variant={a ?? "studio"} seed={`${d.user.id}-a`} className="row-span-2 rounded-xl" />
+        <Art variant={b ?? "ikat"} seed={`${d.user.id}-b`} className="rounded-xl" />
+        <Art variant={c ?? "pleat"} seed={`${d.user.id}-c`} className="rounded-xl" />
       </div>
       <div className="p-4 pt-3">
         <div className="flex items-center gap-3">
@@ -50,7 +50,7 @@ export function DesignerCard({ d, match }: { d: DesignerView; match?: number }) 
 export function BriefCard({ brief, company, match, proposals }: { brief: Brief; company?: User; match?: number; proposals?: number }) {
   return (
     <Link href={`/briefs/view?id=${brief.id}`} className="lift group block overflow-hidden rounded-2xl border border-rule bg-sheet">
-      <Art variant={brief.cover} className="h-24" />
+      <Art variant={brief.cover} seed={brief.id} className="h-24" />
       <div className="grid gap-3 p-4">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">

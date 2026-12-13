@@ -48,7 +48,7 @@ export function ProductCard({ p, designer, className }: { p: Product; designer?:
   return (
     <Link href={`/shop/view?id=${p.id}`} className={cn("group block min-w-0 rounded-2xl", className)}>
       <div className="relative overflow-hidden rounded-2xl border border-rule">
-        <ProductVisual type={p.type} cover={p.cover} className="aspect-[5/4]" />
+        <ProductVisual type={p.type} cover={p.cover} seed={p.id} className="aspect-[5/4]" />
         <span className="absolute left-2 top-2 z-10 max-w-[calc(100%-16px)] truncate rounded-full bg-sheet/90 px-2.5 py-1 font-mono text-[10px] font-medium uppercase tracking-[0.08em] text-ink backdrop-blur sm:left-3 sm:top-3">
           {PRODUCT_TYPE_LABEL[p.type]}
         </span>

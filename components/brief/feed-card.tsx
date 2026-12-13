@@ -38,7 +38,7 @@ export function FeedCard({
   return (
     <article className="lift group relative flex min-w-0 flex-col rounded-2xl border border-rule bg-sheet p-4 sm:p-5">
       <div className="flex items-start gap-3.5">
-        <Art variant={brief.cover} className="h-16 w-16 flex-none rounded-xl sm:h-[72px] sm:w-[72px]" />
+        <Art variant={brief.cover} seed={brief.id} className="h-16 w-16 flex-none rounded-xl sm:h-[72px] sm:w-[72px]" />
         <div className="min-w-0 flex-1">
           {(isNew || proposed || brief.aiFilled) && (
             <div className="mb-1.5 flex flex-wrap gap-1.5">

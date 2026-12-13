@@ -106,6 +106,26 @@ export interface DesignerProfile {
   covers: ArtVariant[];
   /** Fixed-price service packages shown on the profile (1-click order). */
   packages?: ServicePackage[];
+  /** LinkedIn-style timeline: work, education, certificates, contests. */
+  experience?: ExperienceItem[];
+  /** spoken languages, e.g. ["O‘zbek", "Rus", "Ingliz"] */
+  languages?: string[];
+}
+
+export type ExperienceKind = "ish" | "talim" | "sertifikat" | "tanlov";
+
+export interface ExperienceItem {
+  id: string;
+  kind: ExperienceKind;
+  /** role or degree, e.g. "Bosh konstruktor" */
+  title: string;
+  /** company, school or organiser */
+  org: string;
+  /** year or "YYYY-MM" */
+  from: string;
+  /** missing = hozirgacha */
+  to?: string;
+  note?: string;
 }
 
 export interface ServicePackage {
@@ -137,6 +157,8 @@ export interface Project {
   client?: string;
   summary?: string;
   cover: ArtVariant;
+  /** exact cover photo (public/images/photos/<name>.jpg); missing = picked from the cover pool */
+  photo?: string;
   createdAt: string;
 }
 
@@ -188,6 +210,12 @@ export interface Brief {
 
 export type ProposalStatus = "pending" | "accepted" | "rejected";
 
+/**
+ * Where a pending application sits in the customer's hiring pipeline.
+ * yangi → ko‘rildi → saralangan → intervyu, then status accepted / rejected.
+ */
+export type ApplicantStage = "yangi" | "korildi" | "saralangan" | "intervyu";
+
 export interface Proposal {
   id: string;
   briefId: string;
@@ -196,6 +224,10 @@ export interface Proposal {
   days: number;
   message: string;
   status: ProposalStatus;
+  /** pipeline column while status is "pending"; missing = "yangi" */
+  stage?: ApplicantStage;
+  /** private note the customer keeps about this applicant */
+  ownerNote?: string;
   createdAt: string;
 }
 
@@ -208,6 +240,12 @@ export interface Contract {
   total: number;
   status: "active" | "completed";
   ndaSigned: boolean;
+  /**
+   * Platform commission (%) taken from the designer on every payout, fixed when the
+   * contract starts. The customer pays exactly `total`, no fee on top.
+   * Missing on old data = computed with feeFor().
+   */
+  feePct?: number;
   createdAt: string;
 }
 
@@ -235,6 +273,8 @@ export interface Milestone {
   /** true when the payment went out because the customer did not respond in time */
   autoReleased?: boolean;
   paidAt?: string;
+  /** platform commission withheld from this payout (so‘m), set when paid */
+  fee?: number;
 }
 
 export interface Review {

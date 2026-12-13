@@ -171,15 +171,16 @@ export function Hero({ user }: { user: User | null | undefined }) {
         {/* lookbook mosaic */}
         <div className="mt-10 grid grid-cols-2 gap-2 sm:mt-14 sm:gap-3 lg:grid-cols-12 lg:grid-rows-[250px_250px]">
           <Art
-            variant="studio"
-            label="Indigo trench"
+            variant="ikatDress"
+            src="atlas-ikat-coat"
+            label="Atlas palto"
             sub="Look 01 · AW26"
             className="col-span-2 h-[300px] rounded-2xl sm:h-[420px] lg:col-span-5 lg:row-span-2 lg:h-auto"
           />
-          <Art variant="ikatDress" label="Atlas ko‘ylak" sub="Look 02 · SS27" className="h-[210px] rounded-2xl sm:h-[260px] lg:col-span-4 lg:h-auto" />
-          <Art variant="pleat" label="Plisse" sub="Mato · ipak" className="h-[210px] rounded-2xl sm:h-[260px] lg:col-span-3 lg:h-auto" />
-          <Art variant="paper" label="Andoza · DXF" sub="Texnik chizma" className="h-[170px] rounded-2xl sm:h-[220px] lg:col-span-3 lg:h-auto" />
-          <Art variant="trio" label="«Navro‘z» kapsulasi" sub="Drop · SS27" className="h-[170px] rounded-2xl sm:h-[220px] lg:col-span-4 lg:h-auto" />
+          <Art variant="ikatDress" src="ikat-arch" label="Adras kimono" sub="Look 02 · SS27" className="h-[210px] rounded-2xl sm:h-[260px] lg:col-span-4 lg:h-auto" />
+          <Art variant="pleat" src="terracotta-dress" label="Terrakota ko‘ylak" sub="Zig‘ir · SS27" className="h-[210px] rounded-2xl sm:h-[260px] lg:col-span-3 lg:h-auto" />
+          <Art variant="paper" src="spring-sketch" label="Eskiz va tech pack" sub="Jarayon kartasi" className="h-[170px] rounded-2xl sm:h-[220px] lg:col-span-3 lg:h-auto" />
+          <Art variant="trio" src="trio-stands" label="«Navro‘z» kapsulasi" sub="Drop · SS27" className="h-[170px] rounded-2xl sm:h-[220px] lg:col-span-4 lg:h-auto" />
         </div>
       </Wrap>
     </section>

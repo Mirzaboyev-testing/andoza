@@ -111,6 +111,8 @@ export function DesignerProfileView() {
           const art = (
             <Art
               variant={variant}
+              seed={project?.id ?? `${user.id}-${i}`}
+              src={project?.photo}
               label={project?.title}
               sub={project ? project.season : undefined}
               className="h-full w-full transition-transform duration-500 group-hover:scale-[1.03]"
@@ -461,7 +463,7 @@ function ProductTile({ p }: { p: Product }) {
   return (
     <Link href={`/shop/view?id=${p.id}`} className="lift group block overflow-hidden rounded-2xl border border-rule bg-sheet">
       <div className="relative aspect-[5/4] overflow-hidden">
-        <Art variant={p.cover} className="h-full w-full transition-transform duration-500 group-hover:scale-[1.03]" />
+        <Art variant={p.cover} seed={p.id} className="h-full w-full transition-transform duration-500 group-hover:scale-[1.03]" />
         <span className="absolute left-3 top-3 rounded-full bg-sheet/90 px-2.5 py-1 text-[11.5px] font-semibold text-ink backdrop-blur">
           {PRODUCT_TYPE_LABEL[p.type]}
         </span>

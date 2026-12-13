@@ -1,28 +1,6 @@
 import { sha256Sync } from "./sha256";
 import { DEMO_EMAIL_DOMAIN, DEMO_PASSWORD, hashPassword } from "./auth";
-import type {
-  ArtVariant,
-  Credential,
-  Lesson,
-  MentorReview,
-  ServicePackage,
-  Brief,
-  Challenge,
-  CompanyProfile,
-  Contract,
-  DB,
-  DesignerProfile,
-  Job,
-  Milestone,
-  Notification,
-  Product,
-  Project,
-  Proposal,
-  Review,
-  Stage,
-  StageType,
-  User,
-} from "./types";
+import type { ArtVariant, Brief, Challenge, CompanyProfile, Contract, Credential, DB, DesignerProfile, ExperienceItem, Job, Lesson, MentorReview, Milestone, Notification, Product, Project, Proposal, Review, ServicePackage, Stage, StageType, User } from "./types";
 
 // Demo data. All people and companies are fictional and marked "(demo)" where shown.
 
@@ -99,6 +77,96 @@ export function buildSeed(): DB {
     dp.packages = pk;
   }
 
+  // LinkedIn-style experience timeline (fictional demo data).
+  const TTYSI = "Toshkent to‘qimachilik va yengil sanoat instituti";
+  const XP: Record<string, { xp: ExperienceItem[]; languages: string[] }> = {
+    u_dilnoza: {
+      languages: ["O‘zbek", "Rus", "Ingliz (B1)"],
+      xp: [
+        { id: "x_d1", kind: "ish", title: "Mustaqil texnik dizayner", org: "ANDOZA", from: "2025-09", note: "Fabrikalar uchun tech pack, andoza va grading. 3 ta buyurtmachi." },
+        { id: "x_d2", kind: "ish", title: "Konstruktor-modelyer", org: "Chirchiq tikuv fabrikasi", from: "2019", to: "2025", note: "Eksport partiyalari uchun andoza va o‘lcham jadvali." },
+        { id: "x_d3", kind: "talim", title: "Bakalavr, kiyim konstruksiyasi", org: TTYSI, from: "2015", to: "2019" },
+        { id: "x_d4", kind: "sertifikat", title: "CLO 3D: mahorat sinovi", org: "ANDOZA sinovlari", from: "2026-05" },
+      ],
+    },
+    u_jasur: {
+      languages: ["O‘zbek", "Rus", "Tojik"],
+      xp: [
+        { id: "x_j1", kind: "ish", title: "Bosh konstruktor", org: "Samarqand Libos sexi", from: "2014", note: "Erkaklar ko‘ylagi va palto andozalari, Gerber AccuMark." },
+        { id: "x_j2", kind: "ish", title: "Konstruktor", org: "Urgut tikuv korxonasi", from: "2010", to: "2014" },
+        { id: "x_j3", kind: "talim", title: "Texnolog-konstruktor", org: "Samarqand yengil sanoat kolleji", from: "2007", to: "2010" },
+        { id: "x_j4", kind: "sertifikat", title: "Gerber AccuMark kursi", org: "Gerber o‘quv markazi", from: "2016" },
+      ],
+    },
+    u_madina: {
+      languages: ["O‘zbek", "Ingliz (B2)"],
+      xp: [
+        { id: "x_m1", kind: "ish", title: "Fashion dizayner", org: "Lola Boutique (demo)", from: "2025-06", note: "Kapsula kolleksiyalar va lookbook eskizlari." },
+        { id: "x_m2", kind: "tanlov", title: "«Navro‘z» kapsulasi, 2-o‘rin", org: "Yosh dizaynerlar tanlovi", from: "2026-03" },
+        { id: "x_m3", kind: "talim", title: "Bakalavr, kostyum dizayni", org: TTYSI, from: "2021", to: "2025" },
+      ],
+    },
+    u_malika: {
+      languages: ["O‘zbek", "Rus", "Ingliz (B1)"],
+      xp: [
+        { id: "x_k1", kind: "ish", title: "Print dizayner", org: "Oydin Atelier (demo)", from: "2023", note: "Atlas va adras naqshlarini raqamli printga ko‘chirish." },
+        { id: "x_k2", kind: "ish", title: "Naqsh chizuvchi", org: "Buxoro atlas ustaxonasi", from: "2019", to: "2023" },
+        { id: "x_k3", kind: "talim", title: "Amaliy san’at", org: "Buxoro davlat universiteti", from: "2015", to: "2019" },
+      ],
+    },
+    u_sardor: {
+      languages: ["O‘zbek", "Rus", "Ingliz (B2)"],
+      xp: [
+        { id: "x_s1", kind: "ish", title: "3D dizayner", org: "Masofaviy, Yevropa brendlari", from: "2023", note: "CLO 3D va Browzwear’da raqamli namunalar." },
+        { id: "x_s2", kind: "sertifikat", title: "CLO 3D Specialist", org: "CLO Virtual Fashion", from: "2023" },
+        { id: "x_s3", kind: "talim", title: "Dizayn", org: TTYSI, from: "2018", to: "2022" },
+      ],
+    },
+    u_nigora: {
+      languages: ["O‘zbek", "Tojik"],
+      xp: [
+        { id: "x_n1", kind: "ish", title: "Zardo‘zlik ustasi", org: "O‘z ustaxonasi, Buxoro", from: "2012", note: "To‘y liboslari va milliy kamzullar uchun qo‘l kashtasi." },
+        { id: "x_n2", kind: "tanlov", title: "Hunarmandlar ko‘rgazmasi, diplom", org: "Buxoro hunarmandlar uyushmasi", from: "2022" },
+      ],
+    },
+    u_bekzod: {
+      languages: ["O‘zbek", "Rus", "Ingliz (B1)"],
+      xp: [
+        { id: "x_b1", kind: "ish", title: "Grafik va print dizayner", org: "«Chilonzor» streetwear loyihasi", from: "2025" },
+        { id: "x_b2", kind: "talim", title: "Grafik dizayn kursi", org: "Toshkent IT Park akademiyasi", from: "2024", to: "2025" },
+      ],
+    },
+    u_kamola: {
+      languages: ["O‘zbek", "Rus", "Ingliz (C1)"],
+      xp: [
+        { id: "x_ka1", kind: "ish", title: "Stilist", org: "Mustaqil, kampaniya va lookbook", from: "2021", note: "Brendlar uchun 40+ syomka." },
+        { id: "x_ka2", kind: "talim", title: "Stilistika kursi", org: "Moda va dizayn maktabi", from: "2020", to: "2021" },
+      ],
+    },
+    u_otabek: {
+      languages: ["O‘zbek", "Rus"],
+      xp: [
+        { id: "x_o1", kind: "ish", title: "Trikotaj texnologi", org: "Qo‘qon Trikotaj (demo)", from: "2018", to: "2025", note: "Mashina to‘quvi uchun tech pack va o‘lcham jadvali." },
+        { id: "x_o2", kind: "ish", title: "Mustaqil trikotaj dizayneri", org: "ANDOZA", from: "2025-12" },
+        { id: "x_o3", kind: "talim", title: "Trikotaj texnologiyasi", org: "Namangan muhandislik-texnologiya instituti", from: "2014", to: "2018" },
+      ],
+    },
+    u_zarina: {
+      languages: ["O‘zbek", "Ingliz (B1)"],
+      xp: [
+        { id: "x_z1", kind: "talim", title: "3-kurs talabasi, kostyum dizayni", org: TTYSI, from: "2024" },
+        { id: "x_z2", kind: "tanlov", title: "Talabalar ko‘rgazmasi ishtirokchisi", org: "Toshkent moda haftaligi, yosh dizaynerlar", from: "2026-10" },
+      ],
+    },
+  };
+  for (const dp of designers) {
+    const x = XP[dp.userId];
+    if (x) {
+      dp.experience = x.xp;
+      dp.languages = x.languages;
+    }
+  }
+
   const companies: CompanyProfile[] = [
     { userId: "c_bahor", kind: "fabrika", about: "Eksportga ishlaydigan tikuv fabrikasi, 400 ishchi. 2027-yilda o‘z kolleksiyasini chiqaradi.", balance: 48_000_000 },
     { userId: "c_oydin", kind: "brend", about: "Milliy motivli zamonaviy ayollar brendi, 2 ta do‘kon.", balance: 30_000_000 },
@@ -138,21 +206,21 @@ export function buildSeed(): DB {
     });
   }
 
-  addProject({ id: "p_trench", designerId: "u_dilnoza", title: "Atlas trench", season: "AW26", category: "Ustki kiyim", fabric: "Atlas + paxta gabardin", client: "Bahor Tekstil (demo)", summary: "Klassik trench siluetiga atlas astar va yoqa. 5 o‘lcham, fabrikada 300 dona tikildi.", cover: "ikat", createdAt: d("2026-09-02") }, 7, "Bahor Tekstil (demo)");
-  addProject({ id: "p_bluzka", designerId: "u_dilnoza", title: "Shoyi bluzka, 500 dona", season: "SS27", category: "Ayollar ko‘ylagi", fabric: "Tabiiy shoyi", client: "Oydin Atelier (demo)", summary: "Yengil shoyi bluzka, ikki xil yoqa varianti.", cover: "silk", createdAt: d("2026-06-10") }, 7, "Oydin Atelier (demo)");
-  addProject({ id: "p_kardigan", designerId: "u_dilnoza", title: "Trikotaj kardigan", season: "AW26", category: "Trikotaj", fabric: "Merino jun", summary: "Shaxsiy loyiha: katta to‘quvli kardigan.", cover: "knit", createdAt: d("2026-10-20") }, 4);
-  addProject({ id: "p_jasur_shirt", designerId: "u_jasur", title: "Erkaklar ko‘ylagi bazasi", season: "SS27", category: "Erkaklar ko‘ylagi", fabric: "Poplin", client: "Bahor Tekstil (demo)", cover: "linen", createdAt: d("2026-05-01") }, 7, "Bahor Tekstil (demo)");
-  addProject({ id: "p_jasur_coat", designerId: "u_jasur", title: "Palto andozasi, 6 o‘lcham", season: "AW26", category: "Ustki kiyim", fabric: "Jun", cover: "weave", createdAt: d("2026-08-12") }, 6);
-  addProject({ id: "p_madina_dress", designerId: "u_madina", title: "Plisse ko‘ylak", season: "SS27", category: "Ayollar ko‘ylagi", fabric: "Shifon", cover: "pleat", createdAt: d("2026-07-15") }, 6);
-  addProject({ id: "p_madina_navruz", designerId: "u_madina", title: "«Navro‘z» kapsulasi", season: "SS27", category: "Kapsula kolleksiya", fabric: "Atlas, paxta", cover: "trio", createdAt: d("2026-10-01") }, 5);
-  addProject({ id: "p_malika_atlas", designerId: "u_malika", title: "Atlas naqsh: zamonaviy talqin", season: "SS27", category: "Print va naqsh", fabric: "Shoyi, atlas", client: "Oydin Atelier (demo)", cover: "ikat", createdAt: d("2026-04-11") }, 7, "Oydin Atelier (demo)");
-  addProject({ id: "p_malika_adras", designerId: "u_malika", title: "Adras ko‘ylak", season: "AW26", category: "Milliy libos", fabric: "Adras", cover: "ikatDress", createdAt: d("2026-09-21") }, 5);
-  addProject({ id: "p_sardor_hoodie", designerId: "u_sardor", title: "Oversize hudi, 3D", season: "AW26", category: "Ustki kiyim", fabric: "Futer", cover: "knit", createdAt: d("2026-08-01") }, 6);
-  addProject({ id: "p_nigora_toy", designerId: "u_nigora", title: "Zardo‘zi to‘y kamzuli", season: "AW26", category: "To‘y libosi", fabric: "Baxmal, oltin ip", cover: "silk", createdAt: d("2026-06-01") }, 7);
-  addProject({ id: "p_bekzod_street", designerId: "u_bekzod", title: "«Chilonzor» streetwear drop", season: "AW26", category: "Kapsula kolleksiya", fabric: "Denim, futer", cover: "denim", createdAt: d("2026-09-09") }, 5);
-  addProject({ id: "p_kamola_look", designerId: "u_kamola", title: "Lookbook: kuz kampaniyasi", season: "AW26", category: "Stilistika", cover: "look", createdAt: d("2026-09-15") }, 3);
-  addProject({ id: "p_otabek_kids", designerId: "u_otabek", title: "Bolalar trikotaj to‘plami", season: "AW26", category: "Bolalar kiyimi", fabric: "Paxta trikotaj", client: "Qo‘qon Trikotaj (demo)", cover: "knit", createdAt: d("2026-07-01") }, 7, "Qo‘qon Trikotaj (demo)");
-  addProject({ id: "p_zarina_diplom", designerId: "u_zarina", title: "Kurs ishi: avangard chopon", season: "SS27", category: "Milliy libos", fabric: "Atlas", cover: "ikatDress", createdAt: d("2026-11-01") }, 2);
+  addProject({ id: "p_trench", photo: "atlas-ikat-coat", designerId: "u_dilnoza", title: "Atlas trench", season: "AW26", category: "Ustki kiyim", fabric: "Atlas + paxta gabardin", client: "Bahor Tekstil (demo)", summary: "Klassik trench siluetiga atlas astar va yoqa. 5 o‘lcham, fabrikada 300 dona tikildi.", cover: "ikat", createdAt: d("2026-09-02") }, 7, "Bahor Tekstil (demo)");
+  addProject({ id: "p_bluzka", photo: "collab-beige-blouse", designerId: "u_dilnoza", title: "Shoyi bluzka, 500 dona", season: "SS27", category: "Ayollar ko‘ylagi", fabric: "Tabiiy shoyi", client: "Oydin Atelier (demo)", summary: "Yengil shoyi bluzka, ikki xil yoqa varianti.", cover: "silk", createdAt: d("2026-06-10") }, 7, "Oydin Atelier (demo)");
+  addProject({ id: "p_kardigan", photo: "contest-vest", designerId: "u_dilnoza", title: "Trikotaj kardigan", season: "AW26", category: "Trikotaj", fabric: "Merino jun", summary: "Shaxsiy loyiha: katta to‘quvli kardigan.", cover: "knit", createdAt: d("2026-10-20") }, 4);
+  addProject({ id: "p_jasur_shirt", photo: "work-sketches", designerId: "u_jasur", title: "Erkaklar ko‘ylagi bazasi", season: "SS27", category: "Erkaklar ko‘ylagi", fabric: "Poplin", client: "Bahor Tekstil (demo)", cover: "linen", createdAt: d("2026-05-01") }, 7, "Bahor Tekstil (demo)");
+  addProject({ id: "p_jasur_coat", photo: "mood-cream-coat", designerId: "u_jasur", title: "Palto andozasi, 6 o‘lcham", season: "AW26", category: "Ustki kiyim", fabric: "Jun", cover: "weave", createdAt: d("2026-08-12") }, 6);
+  addProject({ id: "p_madina_dress", photo: "terracotta-dress", designerId: "u_madina", title: "Plisse ko‘ylak", season: "SS27", category: "Ayollar ko‘ylagi", fabric: "Shifon", cover: "pleat", createdAt: d("2026-07-15") }, 6);
+  addProject({ id: "p_madina_navruz", photo: "trio-stands", designerId: "u_madina", title: "«Navro‘z» kapsulasi", season: "SS27", category: "Kapsula kolleksiya", fabric: "Atlas, paxta", cover: "trio", createdAt: d("2026-10-01") }, 5);
+  addProject({ id: "p_malika_atlas", photo: "proj-ikat-fabric", designerId: "u_malika", title: "Atlas naqsh: zamonaviy talqin", season: "SS27", category: "Print va naqsh", fabric: "Shoyi, atlas", client: "Oydin Atelier (demo)", cover: "ikat", createdAt: d("2026-04-11") }, 7, "Oydin Atelier (demo)");
+  addProject({ id: "p_malika_adras", photo: "kimono-render", designerId: "u_malika", title: "Adras ko‘ylak", season: "AW26", category: "Milliy libos", fabric: "Adras", cover: "ikatDress", createdAt: d("2026-09-21") }, 5);
+  addProject({ id: "p_sardor_hoodie", photo: "suzani-hoodie", designerId: "u_sardor", title: "Oversize hudi, 3D", season: "AW26", category: "Ustki kiyim", fabric: "Futer", cover: "knit", createdAt: d("2026-08-01") }, 6);
+  addProject({ id: "p_nigora_toy", photo: "embroidered-back", designerId: "u_nigora", title: "Zardo‘zi to‘y kamzuli", season: "AW26", category: "To‘y libosi", fabric: "Baxmal, oltin ip", cover: "silk", createdAt: d("2026-06-01") }, 7);
+  addProject({ id: "p_bekzod_street", photo: "pomegranate-denim", designerId: "u_bekzod", title: "«Chilonzor» streetwear drop", season: "AW26", category: "Kapsula kolleksiya", fabric: "Denim, futer", cover: "denim", createdAt: d("2026-09-09") }, 5);
+  addProject({ id: "p_kamola_look", photo: "ikat-arch", designerId: "u_kamola", title: "Lookbook: kuz kampaniyasi", season: "AW26", category: "Stilistika", cover: "look", createdAt: d("2026-09-15") }, 3);
+  addProject({ id: "p_otabek_kids", photo: "mood-olive", designerId: "u_otabek", title: "Bolalar trikotaj to‘plami", season: "AW26", category: "Bolalar kiyimi", fabric: "Paxta trikotaj", client: "Qo‘qon Trikotaj (demo)", cover: "knit", createdAt: d("2026-07-01") }, 7, "Qo‘qon Trikotaj (demo)");
+  addProject({ id: "p_zarina_diplom", photo: "ikat-kimono", designerId: "u_zarina", title: "Kurs ishi: avangard chopon", season: "SS27", category: "Milliy libos", fabric: "Atlas", cover: "ikatDress", createdAt: d("2026-11-01") }, 2);
 
   // ---------- briefs ----------
   const briefs: Brief[] = [
@@ -166,23 +234,23 @@ export function buildSeed(): DB {
   ];
 
   const proposals: Proposal[] = [
-    { id: "pr_1", briefId: "b_dress", designerId: "u_dilnoza", price: 8_500_000, days: 21, message: "Poplin ko‘ylak bo‘yicha 6 ta loyiham bor. Grading DXF formatda, namunani hamkor sexda kuzataman.", status: "pending", createdAt: d("2026-12-10") },
-    { id: "pr_2", briefId: "b_dress", designerId: "u_jasur", price: 9_800_000, days: 18, message: "Andoza va grading bo‘yicha 15 yillik tajriba. Gerber fayllari bilan topshiraman.", status: "pending", createdAt: d("2026-12-10") },
-    { id: "pr_3", briefId: "b_dress", designerId: "u_madina", price: 6_200_000, days: 25, message: "Uslubingiz menga juda yaqin. 3 eskizni bir haftada ko‘rsataman.", status: "pending", createdAt: d("2026-12-11") },
-    { id: "pr_4", briefId: "b_atlas", designerId: "u_malika", price: 13_500_000, days: 30, message: "Atlas naqshlarini zamonaviy printga aylantirish mening asosiy yo‘nalishim.", status: "pending", createdAt: d("2026-12-08") },
+    { id: "pr_1", briefId: "b_dress", designerId: "u_dilnoza", price: 8_500_000, days: 21, message: "Poplin ko‘ylak bo‘yicha 6 ta loyiham bor. Grading DXF formatda, namunani hamkor sexda kuzataman.", status: "pending", stage: "saralangan", createdAt: d("2026-12-10") },
+    { id: "pr_2", briefId: "b_dress", designerId: "u_jasur", price: 9_800_000, days: 18, message: "Andoza va grading bo‘yicha 15 yillik tajriba. Gerber fayllari bilan topshiraman.", status: "pending", stage: "saralangan", createdAt: d("2026-12-10") },
+    { id: "pr_3", briefId: "b_dress", designerId: "u_madina", price: 6_200_000, days: 25, message: "Uslubingiz menga juda yaqin. 3 eskizni bir haftada ko‘rsataman.", status: "pending", stage: "korildi", createdAt: d("2026-12-11") },
+    { id: "pr_4", briefId: "b_atlas", designerId: "u_malika", price: 13_500_000, days: 30, message: "Atlas naqshlarini zamonaviy printga aylantirish mening asosiy yo‘nalishim.", status: "pending", stage: "korildi", createdAt: d("2026-12-08") },
     { id: "pr_5", briefId: "b_shirt", designerId: "u_dilnoza", price: 8_500_000, days: 30, message: "Grading S–XXL, DXF va PDF tech pack.", status: "accepted", createdAt: d("2026-11-21") },
-    { id: "pr_7", briefId: "b_toy", designerId: "u_nigora", price: 8_200_000, days: 45, message: "Zardo‘zi elementlarni qo‘lda tikaman, ikki marta kiyib ko‘rish bilan.", status: "pending", createdAt: d("2026-12-12") },
-    { id: "pr_8", briefId: "b_toy", designerId: "u_madina", price: 7_000_000, days: 40, message: "Romantik siluet va atlas: 2 eskizni 5 kunda ko‘rsataman.", status: "pending", createdAt: d("2026-12-12") },
-    { id: "pr_6", briefId: "b_kids", designerId: "u_otabek", price: 9_500_000, days: 28, message: "Qo‘qon Trikotaj bilan avval ishlaganmiz, mashinalaringizni bilaman.", status: "pending", createdAt: d("2026-12-06") },
+    { id: "pr_7", briefId: "b_toy", designerId: "u_nigora", price: 8_200_000, days: 45, message: "Zardo‘zi elementlarni qo‘lda tikaman, ikki marta kiyib ko‘rish bilan.", status: "pending", stage: "yangi", createdAt: d("2026-12-12") },
+    { id: "pr_8", briefId: "b_toy", designerId: "u_madina", price: 7_000_000, days: 40, message: "Romantik siluet va atlas: 2 eskizni 5 kunda ko‘rsataman.", status: "pending", stage: "korildi", createdAt: d("2026-12-12") },
+    { id: "pr_6", briefId: "b_kids", designerId: "u_otabek", price: 9_500_000, days: 28, message: "Qo‘qon Trikotaj bilan avval ishlaganmiz, mashinalaringizni bilaman.", status: "pending", stage: "intervyu", createdAt: d("2026-12-06") },
   ];
 
   // Active contract: Bahor Tekstil × Dilnoza (shirt grading). 30% already paid.
   const contracts: Contract[] = [
-    { id: "ct_shirt", briefId: "b_shirt", proposalId: "pr_5", designerId: "u_dilnoza", companyId: "c_bahor", total: 8_500_000, status: "active", ndaSigned: true, createdAt: d("2026-11-22") },
+    { id: "ct_shirt", briefId: "b_shirt", proposalId: "pr_5", designerId: "u_dilnoza", companyId: "c_bahor", total: 8_500_000, status: "active", ndaSigned: true, feePct: 5, createdAt: d("2026-11-22") },
   ];
 
   const milestones: Milestone[] = [
-    { id: "m_1", contractId: "ct_shirt", order: 1, title: "Eskizlar", pct: 30, amount: 2_550_000, status: "paid", fileName: "eskiz_v2.png", sha256: sha("m_1"), submittedAt: d("2026-11-29"), paidAt: d("2026-11-30") },
+    { id: "m_1", contractId: "ct_shirt", order: 1, title: "Eskizlar", pct: 30, amount: 2_550_000, status: "paid", fileName: "eskiz_v2.png", sha256: sha("m_1"), submittedAt: d("2026-11-29"), paidAt: d("2026-11-30"), fee: 127_500 },
     { id: "m_2", contractId: "ct_shirt", order: 2, title: "Tech pack + andoza", pct: 40, amount: 3_400_000, status: "held" },
     { id: "m_3", contractId: "ct_shirt", order: 3, title: "Namuna", pct: 30, amount: 2_550_000, status: "held" },
   ];

@@ -1,8 +1,9 @@
 import type { ArtVariant, StageType } from "@/lib/types";
 import { cn } from "@/lib/format";
+import { MOODBOARD_PHOTOS, artPhoto, photoFocus, photoUrl, stagePhoto } from "@/lib/photos";
 
-// Generated "photographs": CSS fabrics + SVG garment silhouettes.
-// They stand in for real photos until designers upload their own images.
+// Covers: real photos (lib/photos.ts) picked per variant + seed. The CSS fabric
+// and SVG silhouette stay underneath as the loading state and as a fallback.
 // <IkatDefs /> must be rendered once per page (the app shell does this).
 
 export function IkatDefs() {
@@ -74,9 +75,25 @@ function LookMark({ text }: { text: string }) {
   );
 }
 
+function Photo({ name, alt = "" }: { name: string; alt?: string }) {
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={photoUrl(name)}
+      alt={alt}
+      loading="lazy"
+      decoding="async"
+      draggable={false}
+      className="absolute inset-0 h-full w-full object-cover"
+      style={{ objectPosition: photoFocus(name) }}
+    />
+  );
+}
+
 /**
- * <Art variant="ikatDress" label="Atlas ko‘ylak" sub="SS27" className="aspect-[4/3] rounded-xl" />
+ * <Art variant="ikatDress" seed={project.id} label="Atlas ko‘ylak" sub="SS27" className="aspect-[4/3] rounded-xl" />
  * Size it with className (aspect ratio or height). Caption shows only when label is given.
+ * `seed` picks one photo from the variant's pool, `src` names one exactly; `photo={false}` keeps the drawing.
  */
 export function Art({
   variant,
@@ -84,21 +101,35 @@ export function Art({
   sub,
   className,
   look = "AW26",
+  seed,
+  photo = true,
+  src,
 }: {
   variant: ArtVariant;
   label?: string;
   sub?: string;
   className?: string;
   look?: string;
+  seed?: string;
+  photo?: boolean;
+  /** exact photo name from public/images/photos (overrides the pool) */
+  src?: string;
 }) {
-  const shade = Boolean(label) && variant !== "paper";
+  const pic = photo ? (src ?? artPhoto(variant, seed ?? label ?? "")) : undefined;
+  const shade = Boolean(label) && (Boolean(pic) || variant !== "paper");
   return (
-    <figure className={cn("art", `art-${variant}`, shade && "art-shade", "m-0", className)}>
-      {variant === "studio" && <Coat />}
-      {variant === "ikatDress" && <IkatDress />}
-      {variant === "trio" && <Trio />}
-      {variant === "paper" && <Flat />}
-      {variant === "look" && <LookMark text={look} />}
+    <figure className={cn("art", `art-${variant}`, pic && "art-photo", shade && "art-shade", "m-0", className)}>
+      {pic ? (
+        <Photo name={pic} alt={label ?? ""} />
+      ) : (
+        <>
+          {variant === "studio" && <Coat />}
+          {variant === "ikatDress" && <IkatDress />}
+          {variant === "trio" && <Trio />}
+          {variant === "paper" && <Flat />}
+          {variant === "look" && <LookMark text={look} />}
+        </>
+      )}
       {label && (
         <figcaption className="art-caption">
           {sub && <small>{sub}</small>}
@@ -169,12 +200,14 @@ export function StageThumb({
   isImage,
   fileName,
   className,
+  seed,
 }: {
   type: StageType;
   fileUrl?: string;
   isImage?: boolean;
   fileName?: string;
   className?: string;
+  seed?: string;
 }) {
   const box = cn("relative overflow-hidden rounded-xl border border-rule", className);
   if (fileUrl && isImage) {
@@ -192,10 +225,19 @@ export function StageThumb({
   if (type === "moodboard") {
     return (
       <div className={cn(box, "grid grid-cols-2 grid-rows-2 gap-[3px] bg-sheet p-[3px]")}>
-        <i className="rounded-md" style={{ background: "var(--sw-indigo)" }} />
-        <i className="art-ikat rounded-md" />
-        <i className="rounded-md" style={{ background: "var(--sw-saffron)" }} />
-        <i className="rounded-md" style={{ background: "var(--sw-cream)" }} />
+        {MOODBOARD_PHOTOS.map((n) => (
+          <i key={n} className="relative overflow-hidden rounded-md" style={{ background: "var(--sw-cream)" }}>
+            <Photo name={n} />
+          </i>
+        ))}
+      </div>
+    );
+  }
+  const stagePic = stagePhoto(type, seed);
+  if (stagePic) {
+    return (
+      <div className={cn(box, "art-paper")}>
+        <Photo name={stagePic} alt={fileName ?? ""} />
       </div>
     );
   }

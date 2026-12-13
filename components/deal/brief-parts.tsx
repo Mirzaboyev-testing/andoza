@@ -37,6 +37,7 @@ export function BriefHero({ brief, company, proposals }: { brief: Brief; company
     <section className="rise grid overflow-hidden rounded-3xl border border-rule bg-sheet md:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
       <Art
         variant={brief.cover}
+        seed={brief.id}
         label={brief.category}
         sub={`${brief.season} · ${nf(brief.quantity)} dona`}
         look={brief.season}
@@ -383,9 +384,9 @@ export function ProposalRanking({
           >
             <div className="grid md:grid-cols-[220px_minmax(0,1fr)]">
               <div className="grid h-32 grid-cols-[1.4fr_1fr] grid-rows-2 gap-1 p-1 sm:h-40 md:h-full md:min-h-[230px]">
-                <Art variant={a ?? "studio"} className="row-span-2 rounded-xl" />
-                <Art variant={b ?? "ikat"} className="rounded-xl" />
-                <Art variant={c ?? "pleat"} className="rounded-xl" />
+                <Art variant={a ?? "studio"} seed={`${p.designerId}-a`} className="row-span-2 rounded-xl" />
+                <Art variant={b ?? "ikat"} seed={`${p.designerId}-b`} className="rounded-xl" />
+                <Art variant={c ?? "pleat"} seed={`${p.designerId}-c`} className="rounded-xl" />
               </div>
               <div className="grid min-w-0 content-start gap-3.5 p-4 sm:p-5">
                 <div className="flex items-center gap-2">

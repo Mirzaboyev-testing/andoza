@@ -87,7 +87,7 @@ export function ProductView() {
         {/* gallery */}
         <section aria-label="Galereya" className="grid content-start gap-3">
           <div className="group relative overflow-hidden rounded-3xl border border-rule">
-            <ProductVisual type={p.type} cover={p.cover} className="aspect-[5/4]" />
+            <ProductVisual type={p.type} cover={p.cover} seed={p.id} className="aspect-[5/4]" />
             <span className="absolute left-3 top-3 z-10 rounded-full bg-sheet/90 px-3 py-1.5 font-mono text-[10.5px] font-medium uppercase tracking-[0.08em] text-ink backdrop-blur">
               {PRODUCT_TYPE_LABEL[p.type]}
             </span>

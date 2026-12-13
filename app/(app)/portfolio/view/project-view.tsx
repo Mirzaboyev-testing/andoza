@@ -85,7 +85,7 @@ export function ProcessCardView() {
             // eslint-disable-next-line @next/next/no-img-element
             <img src={heroImage.fileUrl} alt={`${project.title} — ${STAGE_LABEL[heroImage.type]}`} className="absolute inset-0 h-full w-full object-cover" />
           ) : (
-            <Art variant={project.cover} className="absolute inset-0 h-full w-full" />
+            <Art variant={project.cover} seed={project.id} src={project.photo} className="absolute inset-0 h-full w-full" />
           )}
           <div className="absolute inset-x-3 bottom-3 flex flex-wrap items-center justify-between gap-2">
             <span className="inline-flex items-center gap-2 rounded-full bg-sheet/90 px-3 py-1.5 text-[12.5px] font-semibold text-ink shadow-soft backdrop-blur">
@@ -186,6 +186,7 @@ export function ProcessCardView() {
                         fileUrl={s.fileUrl}
                         isImage={isImage(s.fileType, s.fileName)}
                         fileName={s.fileName}
+                        seed={project.id}
                         className="aspect-[3/4] w-full transition duration-300 group-hover:-translate-y-0.5 group-hover:shadow-soft"
                       />
                     </a>
@@ -333,7 +334,7 @@ export function ProcessCardView() {
                     id={`st-${s.type}`}
                     className="grid scroll-mt-24 grid-cols-[56px_minmax(0,1fr)] gap-4 border-b border-rule p-4 last:border-0 target:bg-accent-soft/50 sm:grid-cols-[72px_minmax(0,1fr)] sm:p-5"
                   >
-                    <StageThumb type={s.type} fileUrl={s.fileUrl} isImage={isImage(s.fileType, s.fileName)} fileName={s.fileName} className="aspect-[3/4] w-full" />
+                    <StageThumb type={s.type} fileUrl={s.fileUrl} isImage={isImage(s.fileType, s.fileName)} fileName={s.fileName} seed={project.id} className="aspect-[3/4] w-full" />
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
                         <p className="text-[15px] font-semibold">
