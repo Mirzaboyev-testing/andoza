@@ -33,6 +33,7 @@ import { IP_OWNER_LABEL } from "@/lib/rules";
 import { AiBadge, ToggleChip } from "./bits";
 import { ParsedQuote } from "./parsed-quote";
 import { BriefPreview, MatchList, MatchStrip } from "./brief-preview";
+import { AiSourceChip } from "@/components/ai/source-chip";
 
 // Aqlli brief: one sentence → structured, editable brief → matching designers.
 
@@ -395,6 +396,7 @@ export function SmartBrief({ companyName, today, initialText = "" }: { companyNa
         /* ================= Step 2: review ================= */
         parsed && (
           <div className="rise grid gap-6">
+            <AiSourceChip parsed={parsed} className="-mb-3" />
             <ParsedQuote text={parsedText} parsed={parsed} onEdit={() => setPhase("write")} />
 
             <ActionForm action={createBrief} className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start xl:grid-cols-[minmax(0,1fr)_370px]">

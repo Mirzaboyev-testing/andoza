@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useDB } from "@/lib/db";
 import { useRole } from "@/lib/session";
@@ -31,6 +32,11 @@ export function NewBriefView() {
           </>
         }
         description="Kategoriya, mato, muddat, byudjet va kerakli ko‘nikmalarni AI aniqlaydi. Siz tekshirasiz, mos dizaynerlar foiz bilan chiqadi."
+        actions={
+          <Link href="/ai" className="text-[13.5px] font-semibold text-accent underline-offset-4 hover:underline">
+            Eskiz bormi? AI studiyada tech pack qiling →
+          </Link>
+        }
       />
       <SmartBrief key={initialText} companyName={company?.user.name ?? user.name} today={today} initialText={initialText} />
     </div>

@@ -1,0 +1,26 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  // ANDOZA AI proxy. The Gemini key is a secret: `npx wrangler secret put GEMINI_API_KEY`
+  // (never put it in this file). Local dev reads .dev.vars (see .dev.vars.example).
+  "name": "andoza-ai",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-25",
+  "vars": {
+    // comma-separated list of sites allowed to call the proxy (exact origins, no trailing slash)
+    "ALLOWED_ORIGINS": "https://mirzaboyev-testing.github.io,http://localhost:3100,http://localhost:3000,http://localhost:3300,http://localhost:3301",
+    // Gemini model id; must stay in sync with DEFAULT_MODEL in lib/ai/gemini.ts
+    "MODEL": "gemini-3.1-flash-lite",
+    // "1" = answer with a canned sample, no Gemini call (local testing only)
+    "AI_MOCK": "0"
+  },
+  // Per-IP limit: 12 requests per 60 s per route, counted per Cloudflare location.
+  // https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/ (Wrangler >= 4.36.0).
+  // The code works without this binding (it just skips the check).
+  "ratelimits": [
+    {
+      "name": "RATE_LIMITER",
+      "namespace_id": "4207",
+      "simple": { "limit": 12, "period": 60 }
+    }
+  ]
+}

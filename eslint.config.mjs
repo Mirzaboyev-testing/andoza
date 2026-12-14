@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Wrangler's local bundles (ai-proxy dev runs)
+    "**/.wrangler/**",
   ]),
 ]);
 

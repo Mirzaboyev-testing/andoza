@@ -1,0 +1,16 @@
+{
+  // Type-check only (wrangler bundles with esbuild). Uses the TypeScript and @types/node
+  // installed at the repo root: `npm run typecheck` from ai-proxy/ after the root `npm install`.
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "types": ["node"],
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "isolatedModules": true
+  },
+  "include": ["src/**/*.ts", "test/**/*.ts"]
+}
