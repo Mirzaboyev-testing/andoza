@@ -45,12 +45,15 @@ jobs:
         run: npm ci && npm run build
         env:
           PAGES_BASE_PATH: /${{ github.event.repository.name }}
+          # AI proxy (Cloudflare Worker) URL; repo variable, empty = AI off, offline parser only
+          NEXT_PUBLIC_AI_URL: ${{ vars.AI_URL }}
 
       - name: Build dev
         working-directory: dev
         run: npm ci && npm run build
         env:
           PAGES_BASE_PATH: /${{ github.event.repository.name }}/dev
+          NEXT_PUBLIC_AI_URL: ${{ vars.AI_URL }}
 
       - name: Assemble site
         run: |

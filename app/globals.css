@@ -421,3 +421,49 @@ h3 {
     box-shadow: none !important;
   }
 }
+
+/* ---------- AI studiya (/ai): "Chop etish / PDF" prints only the tech pack sheet ---------- */
+@media print {
+  html:root:has(.ai-print) {
+    --paper: #ffffff;
+    --sheet: #ffffff;
+    --ink: #171922;
+    --muted: #4a4f5c;
+    --rule: #cfd2c8;
+    --accent: #2b3990;
+    --accent-soft: #e4e7f6;
+    --on-accent: #ffffff;
+    --rose: #b03069;
+    --rose-soft: #f6e3eb;
+    --ok: #22714a;
+    --ok-soft: #ddefe4;
+    --warn: #9a5b00;
+    --warn-soft: #f8ead2;
+    color-scheme: light;
+  }
+  body:has(.ai-print) header,
+  body:has(.ai-print) aside,
+  body:has(.ai-print) nav,
+  body:has(.ai-print) .ai-noprint {
+    display: none !important;
+  }
+  body:has(.ai-print) main {
+    grid-column: 1 / -1;
+    padding: 0 !important;
+  }
+  .ai-print {
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+  }
+  .ai-print section,
+  .ai-print tr,
+  .ai-print li {
+    break-inside: avoid;
+  }
+  .ai-print,
+  .ai-print * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}

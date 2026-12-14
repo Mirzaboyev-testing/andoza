@@ -18,6 +18,7 @@ export function sidebarFor(role: Role, slug: string): { title: string; items: Na
       {
         title: "Imkoniyatlar",
         items: [
+          { href: "/ai", label: "AI studiya", icon: "spark" },
           { href: "/works", label: "Ishlar", icon: "works" },
           { href: "/shop", label: "Do‘kon", icon: "shop" },
           { href: "/jobs", label: "Karyera", icon: "career" },
@@ -33,6 +34,7 @@ export function sidebarFor(role: Role, slug: string): { title: string; items: Na
       items: [
         { href: "/dashboard", label: "Umumiy ko‘rinish", icon: "home" },
         { href: "/briefs/new", label: "Yangi buyurtma (AI)", icon: "spark", match: "/briefs/new" },
+        { href: "/ai", label: "AI studiya", icon: "spark" },
         { href: "/briefs", label: "Mening buyurtmalarim", icon: "brief", match: "/briefs$|/briefs/view" },
         { href: "/contracts", label: "Shartnomalar", icon: "contract" },
         { href: "/grading", label: "Grading", icon: "career" },

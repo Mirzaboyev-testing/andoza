@@ -54,9 +54,13 @@ export interface ParsedBrief {
   estimated: DraftField[];
   questions: BriefQuestion[];
   evidence: Evidence[];
-  /** always the offline parser in the static build (no server to keep an API key) */
-  source: "heuristic";
+  /** "gemini" when the AI (proxy or demo key) answered, "heuristic" for the offline parser */
+  source: "heuristic" | "gemini";
   ms: number;
+  /** Gemini model id that answered (source "gemini") */
+  model?: string;
+  /** why the AI was not used and the offline parser answered instead (Uzbek, shown as a hint) */
+  fallbackReason?: string;
 }
 
 export interface MatchPreview {
