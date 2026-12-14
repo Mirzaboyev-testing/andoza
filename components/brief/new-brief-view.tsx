@@ -23,7 +23,7 @@ export function NewBriefView() {
   return (
     <div className="rise">
       <PageHeader
-        eyebrow="Aqlli brief · AI"
+        eyebrow="Aqlli buyurtma · AI"
         title={
           <>
             Bir jumla yozing.

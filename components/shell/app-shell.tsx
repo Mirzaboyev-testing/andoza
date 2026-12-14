@@ -78,7 +78,7 @@ export function AppShell({ user, children }: { user: User; children: React.React
                 href="/briefs/new"
                 className="inline-flex h-10 w-10 items-center justify-center gap-2 rounded-full bg-ink text-[13.5px] font-semibold text-sheet transition hover:opacity-90 md:w-auto md:px-4"
               >
-                <Icon name="spark" size={16} /> <span className="sr-only md:not-sr-only">Yangi brief</span>
+                <Icon name="spark" size={16} /> <span className="sr-only md:not-sr-only">Yangi buyurtma</span>
               </Link>
             )}
             {/* phones: the theme switch lives in the user menu */}
@@ -97,7 +97,7 @@ export function AppShell({ user, children }: { user: User; children: React.React
             <p className="display mt-2 text-[19px] leading-snug">
               {user.role === "designer"
                 ? `Faqat pul olganda: ${STANDARD_FEE_PCT}%; takroriy mijoz, talaba va junior uchun ${REDUCED_FEE_PCT}%`
-                : `Brief, arizalar va tanlash bepul. Komissiya ${CUSTOMER_FEE_PCT}%`}
+                : `Buyurtma, arizalar va tanlash bepul. Komissiya ${CUSTOMER_FEE_PCT}%`}
             </p>
             <p className="mt-2 text-[12.5px] opacity-70">
               {user.role === "designer" ? "Profil va ariza yuborish bepul" : "Escrow’ga aynan kelishilgan summa"}

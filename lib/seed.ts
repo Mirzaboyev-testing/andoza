@@ -287,7 +287,7 @@ export function buildSeed(): DB {
   // Designers rate customers too (payment discipline, clarity of the brief).
   reviews.push(
     { id: "rc_1", contractId: "ct_h1", designerId: "u_dilnoza", companyId: "c_bahor", author: "designer", rating: 5, text: "Pul ish boshlanishidan oldin escrow’ga tushdi, har bosqich bir kunda qabul qilindi.", createdAt: d("2026-11-03") },
-    { id: "rc_2", contractId: "ct_h2", designerId: "u_jasur", companyId: "c_bahor", author: "designer", rating: 5, text: "Brief aniq, izohlar bitta ro‘yxatda keldi. Yana ishlayman.", createdAt: d("2026-06-22") },
+    { id: "rc_2", contractId: "ct_h2", designerId: "u_jasur", companyId: "c_bahor", author: "designer", rating: 5, text: "Buyurtma aniq, izohlar bitta ro‘yxatda keldi. Yana ishlayman.", createdAt: d("2026-06-22") },
     { id: "rc_3", contractId: "ct_h3", designerId: "u_malika", companyId: "c_oydin", author: "designer", rating: 4, text: "Qabul biroz cho‘zildi, lekin to‘lov o‘z vaqtida o‘tdi.", createdAt: d("2026-06-03") },
     { id: "rc_4", contractId: "ct_h4", designerId: "u_otabek", companyId: "c_qoqon", author: "designer", rating: 5, text: "Fabrika texnologi bilan to‘g‘ridan-to‘g‘ri gaplashish imkonini berishdi.", createdAt: d("2026-10-03") },
   );
@@ -333,10 +333,10 @@ export function buildSeed(): DB {
   ];
 
   const notifications: Notification[] = [
-    { id: "n_1", userId: "u_dilnoza", text: "Bahor Tekstil sizni «Yozgi ayollar ko‘ylagi» briefiga taklif qildi", href: "/briefs/view?id=b_dress", read: false, createdAt: d("2026-12-10") },
+    { id: "n_1", userId: "u_dilnoza", text: "Bahor Tekstil sizni «Yozgi ayollar ko‘ylagi» buyurtmasiga taklif qildi", href: "/briefs/view?id=b_dress", read: false, createdAt: d("2026-12-10") },
     { id: "n_2", userId: "u_dilnoza", text: "«Eskizlar» qabul qilindi: 2 422 500 so‘m o‘tdi (komissiya 5%: 127 500 so‘m)", href: "/contracts/view?id=ct_shirt", read: true, createdAt: d("2026-11-30") },
-    { id: "n_4", userId: "c_shahlo", text: "«To‘y libosi» briefingizga 2 ta ariza keldi", href: "/briefs/view?id=b_toy", read: false, createdAt: d("2026-12-12") },
-    { id: "n_3", userId: "c_bahor", text: "«Yozgi ayollar ko‘ylagi» briefiga 3 ta ariza keldi", href: "/briefs/view?id=b_dress", read: false, createdAt: d("2026-12-11") },
+    { id: "n_4", userId: "c_shahlo", text: "«To‘y libosi» buyurtmangizga 2 ta ariza keldi", href: "/briefs/view?id=b_toy", read: false, createdAt: d("2026-12-12") },
+    { id: "n_3", userId: "c_bahor", text: "«Yozgi ayollar ko‘ylagi» buyurtmasiga 3 ta ariza keldi", href: "/briefs/view?id=b_dress", read: false, createdAt: d("2026-12-11") },
   ];
 
   // Demo sign-in: <first-name>@demo.andoza / demo1234 for every seeded account.

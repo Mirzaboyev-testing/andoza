@@ -260,7 +260,7 @@ export function UserMenu({
             <p className="text-[12px] text-muted">{subtitle}</p>
           </div>
           <Link href={profileHref} onClick={() => setOpen(false)} className="flex items-center gap-2.5 px-4 py-2.5 text-[13.5px] hover:bg-paper">
-            <Icon name="portfolio" size={16} /> {role === "designer" ? "Mening profilim" : "Mening brieflarim"}
+            <Icon name="portfolio" size={16} /> {role === "designer" ? "Mening profilim" : "Mening buyurtmalarim"}
           </Link>
           {more.map((it) => (
             <Link key={it.href} href={it.href} onClick={() => setOpen(false)} className="flex items-center gap-2.5 px-4 py-2.5 text-[13.5px] hover:bg-paper lg:hidden">

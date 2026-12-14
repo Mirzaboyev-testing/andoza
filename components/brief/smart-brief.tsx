@@ -476,7 +476,7 @@ export function SmartBrief({ companyName, today, initialText = "" }: { companyNa
                 <Card className="divide-y divide-rule overflow-hidden">
                   {/* 01 basics */}
                   <Section n="01" title="Asosiy">
-                    <Labeled htmlFor="b-title" label="Brief nomi" ai={isAi("title")}>
+                    <Labeled htmlFor="b-title" label="Buyurtma nomi" ai={isAi("title")}>
                       <input
                         id="b-title"
                         name="title"
@@ -754,7 +754,7 @@ export function SmartBrief({ companyName, today, initialText = "" }: { companyNa
                   </Section>
 
                   {/* 08 cover */}
-                  <Section n="08" title="Muqova" hint="Brief kartasidagi rasm">
+                  <Section n="08" title="Muqova" hint="Buyurtma kartasidagi rasm">
                     <fieldset>
                       <legend className="sr-only">Muqova tanlang</legend>
                       <div className="grid grid-cols-4 gap-2 sm:grid-cols-6">
@@ -785,7 +785,7 @@ export function SmartBrief({ companyName, today, initialText = "" }: { companyNa
                       {problem ?? "Tayyor. E’lon qilingach, eng mos 3 dizaynerga darhol xabar boradi."}
                     </p>
                     <SubmitButton size="lg" pendingText="E’lon qilinmoqda…" className="w-full sm:w-auto">
-                      Briefni e’lon qilish →
+                      Buyurtmani e’lon qilish →
                     </SubmitButton>
                   </div>
                 </Card>
@@ -800,7 +800,7 @@ export function SmartBrief({ companyName, today, initialText = "" }: { companyNa
                 <MatchList matches={matches} refreshing={refreshing || !matches} />
                 <div className="hidden lg:block">
                   <SubmitButton size="lg" pendingText="E’lon qilinmoqda…" className="w-full">
-                    Briefni e’lon qilish →
+                    Buyurtmani e’lon qilish →
                   </SubmitButton>
                 </div>
               </aside>

@@ -74,7 +74,7 @@ export function LoginView() {
           </p>
           <ul className="grid gap-2 text-[14.5px] text-muted">
             <li>✓ Isbotlangan portfolio: eskizdan namunagacha</li>
-            <li>✓ Bir jumlada brief, AI qolganini to‘ldiradi</li>
+            <li>✓ Bir jumlada buyurtma, AI qolganini to‘ldiradi</li>
             <li>✓ Pul platformada turadi, bosqichma-bosqich o‘tadi</li>
           </ul>
         </div>

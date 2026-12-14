@@ -490,7 +490,7 @@ export function buildEvents({
   if (pkg && proposal) {
     ev.push({ at: proposal.createdAt, seq: seq++, title: `«${pkg}» paketi buyurtma qilindi`, detail: `${som(proposal.price)} · ${proposal.days} kun`, tone: "muted" });
   } else {
-    if (brief) ev.push({ at: brief.createdAt, seq: seq++, title: "Brief e’lon qilindi", detail: brief.aiFilled ? "AI bilan to‘ldirilgan" : undefined, tone: "muted" });
+    if (brief) ev.push({ at: brief.createdAt, seq: seq++, title: "Buyurtma e’lon qilindi", detail: brief.aiFilled ? "AI bilan to‘ldirilgan" : undefined, tone: "muted" });
     if (proposal) ev.push({ at: proposal.createdAt, seq: seq++, title: `${designerName.split(" ")[0]} ariza yubordi`, detail: `${som(proposal.price)} · ${proposal.days} kun`, tone: "muted" });
   }
   ev.push({ at: contract.createdAt, seq: seq++, title: "Shartnoma tuzildi", detail: `NDA imzolandi · ${som(contract.total)} escrow’ga tushdi`, tone: "accent" });
@@ -613,11 +613,11 @@ export function ReviewForm({ contractId, name, mode }: { contractId: string; nam
       <p className="mt-1 text-[13.5px] text-muted">
         {designerSide
           ? "Baho buyurtmachi profilida chiqadi. Boshqa dizaynerlar kim o‘z vaqtida to‘lashini shundan biladi."
-          : "Sharh dizayner profilida chiqadi va keyingi brieflardagi moslik reytingiga ta’sir qiladi."}
+          : "Sharh dizayner profilida chiqadi va keyingi buyurtmalardagi moslik reytingiga ta’sir qiladi."}
       </p>
       <ActionForm action={designerSide ? reviewCustomer : leaveReview} className="mt-5 grid gap-4">
         <input type="hidden" name="contractId" value={contractId} />
-        <StarInput idPrefix={`rate-${mode}-${contractId}`} legend={designerSide ? "To‘lov intizomi va brief aniqligi" : "Baho"} />
+        <StarInput idPrefix={`rate-${mode}-${contractId}`} legend={designerSide ? "To‘lov intizomi va buyurtma aniqligi" : "Baho"} />
         <Field label={designerSide ? "Izoh" : "Sharh"}>
           <textarea
             id={id}
@@ -629,7 +629,7 @@ export function ReviewForm({ contractId, name, mode }: { contractId: string; nam
             className={inputClass}
             placeholder={
               designerSide
-                ? "Pul o‘z vaqtida tushdimi, brief aniqmidi, izohlar tushunarli keldimi?"
+                ? "Pul o‘z vaqtida tushdimi, buyurtma aniqmidi, izohlar tushunarli keldimi?"
                 : "Sifat, muddat, muloqot. Boshqa buyurtmachilarga nima foydali?"
             }
           />
@@ -646,7 +646,7 @@ export function ReviewCard({ review, authorName }: { review: Review; authorName:
   return (
     <Card className="p-5 sm:p-6">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <p className="label">{review.author === "designer" ? "Dizayner bahosi · to‘lov intizomi va brief" : "Buyurtmachi sharhi"}</p>
+        <p className="label">{review.author === "designer" ? "Dizayner bahosi · to‘lov intizomi va buyurtma" : "Buyurtmachi sharhi"}</p>
         <span className="font-mono text-[11px] text-muted">{dateUz(review.createdAt)}</span>
       </div>
       <p className="mt-2 text-[22px] leading-none tracking-[0.08em] text-warn" aria-label={`${review.rating} yulduz`}>

@@ -43,7 +43,7 @@ export function Pricing() {
             <p className="display text-[64px] leading-none [font-variant-numeric:lining-nums]">{CUSTOMER_FEE_PCT}%</p>
             <ul className="grid gap-2 text-[14.5px] leading-snug">
               {[
-                "Brief joylash va AI bilan to‘ldirish",
+                "Buyurtma joylash va AI bilan to‘ldirish",
                 "Arizalarni ko‘rish, saralash, yonma-yon solishtirish",
                 "Escrow’ga aynan kelishilgan summa, ustiga hech narsa qo‘shilmaydi",
                 "Dizayner profili, ishlari va sharhlari ochiq",

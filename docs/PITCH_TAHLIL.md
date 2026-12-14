@@ -11,7 +11,7 @@ Manbalar: tadqiqot fayli (**R**, § bo‘lim) va `andoza_master_tahlil.md` (**MT
   - Behance’da faqat bitta `From US$` narx bor, jarayon isboti yo‘q.
   - Pietra’da dizaynerlar `$0.99/dona` fabrika spami orasida qolib ketgan (R §1, §3).
   - Biznes egasi BOM, POM, DXF so‘rashni bilmaydi (R §4).
-- **M3. To‘lovsiz yo‘qolish.** Escrow bor joyda (Sewport 70/30 yoki 100% yakunda, Upwork bosqichli) brief → taklif → topshirish oqimi ishlaydi. StyleCareers va Coroflot’da platforma ichida shartnoma ham, xavfsiz to‘lov ham yo‘q (R §1, MT §1). Mahalliy to‘lanmagan buyurtmalar ulushi `[yetishmaydi]`.
+- **M3. To‘lovsiz yo‘qolish.** Escrow bor joyda (Sewport 70/30 yoki 100% yakunda, Upwork bosqichli) buyurtma → taklif → topshirish oqimi ishlaydi. StyleCareers va Coroflot’da platforma ichida shartnoma ham, xavfsiz to‘lov ham yo‘q (R §1, MT §1). Mahalliy to‘lanmagan buyurtmalar ulushi `[yetishmaydi]`.
 
 **Eng ildizlisi M3.** Kafolat bo‘lmasa, dizayner oldindan pul so‘raydi. Kompaniya esa sifatni oldindan tekshira olmagani uchun bermaydi. Shundan M2 va M1 kelib chiqadi.
 
@@ -47,7 +47,7 @@ Manbalar: tadqiqot fayli (**R**, § bo‘lim) va `andoza_master_tahlil.md` (**MT
 
 **Nega aynan shu:**
 - To‘g‘ridan-to‘g‘ri ildiz muammo M3’ni yopadi.
-- R topgan bo‘shliqni yopadi: umumiy platformalarda escrow bor, lekin fashion brief va texnik fayl isboti yo‘q (R §4). Paket shu ikkalasini birlashtiradi.
+- R topgan bo‘shliqni yopadi: umumiy platformalarda escrow bor, lekin fashion buyurtma va texnik fayl isboti yo‘q (R §4). Paket shu ikkalasini birlashtiradi.
 - Hammasi MVP’da ishlaydi, demo 60 soniya oladi.
 
 **Xavflar:**
@@ -70,14 +70,14 @@ Manbalar: tadqiqot fayli (**R**, § bo‘lim) va `andoza_master_tahlil.md` (**MT
 |---|---|---|
 | 0:00–0:25 | Muammo | «Dizayner ishini topshirdi, buyurtmachi to‘lamay yo‘qoldi.» Uchta muammo, ildizi bitta: kafolat yo‘q |
 | 0:25–0:50 | Yechim | «Kafolatlangan bitim»: pul oldindan, fayl qulfda, 72 soatda avtomatik to‘lov |
-| 0:50–2:05 | Demo | Bir jumla → AI brief → Top-5 → Tanlash (escrow) → topshirish → buyurtmachi suv belgili ko‘rinishni ko‘radi → qabul: 30% o‘tdi, fayl ochildi → buyurtmachi profili → junior: dars, sinov, belgi |
+| 0:50–2:05 | Demo | Bir jumla → AI buyurtma → Top-5 → Tanlash (escrow) → topshirish → buyurtmachi suv belgili ko‘rinishni ko‘radi → qabul: 30% o‘tdi, fayl ochildi → buyurtmachi profili → junior: dars, sinov, belgi |
 | 2:05–2:25 | Bozor | 1 409 eksportchi korxona (MT §1). Tech pack global narxi `$60–$250` (R §1, MT §2). Mahalliy bozor hajmi `[yetishmaydi]` |
 | 2:25–2:45 | Daromad | Buyurtmachi 0%. Dizayner to‘lov olganda 7% yoki 5%. Qo‘shimcha: do‘kon 10%, Pro obuna `[taxminiy]` |
 | 2:45–3:00 | Nega biz | Fashion tilida, ishlaydigan escrow mantig‘i, mahalliy CAD (Grafis, Gemini, Wilcom), so‘mda hisob |
 
 ## 6. Jyuri savollari
 
-1. **«Behance yoki Upwork bor-ku?»** Ularda escrow bor, lekin fashion brief va texnik fayl isboti yo‘q. Sewport hammasini paywall ortiga yopgan (8/1 149), Pietra’da fabrika spami bor (R §1, §4).
+1. **«Behance yoki Upwork bor-ku?»** Ularda escrow bor, lekin fashion buyurtma va texnik fayl isboti yo‘q. Sewport hammasini paywall ortiga yopgan (8/1 149), Pietra’da fabrika spami bor (R §1, §4).
 2. **«Buyurtmachi faylni ko‘rib qochsa-chi?»** Pul oldindan escrow’da turadi. Asl fayl qabulgacha qulflangan. Buyurtmachi 72 soat javob bermasa, pul dizaynerga o‘tadi.
 3. **«Pulni ushlab turish qonuniymi?»** Pulni biz emas, litsenziyali to‘lov hamkori hold orqali ushlab turadi `[tashqi manba, tekshiriladi]`. MVP’da demo balans ishlatilgan.
 4. **«Sifat bo‘yicha nizo bo‘lsa?»** Chek-list nimani topshirish kerakligini oldindan belgilaydi. Bosqichni izoh bilan qaytarish mumkin, ikkala tomon bir-birini baholaydi. Keyingi bosqichda mediator qo‘shiladi.

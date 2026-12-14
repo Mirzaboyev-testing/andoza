@@ -25,7 +25,7 @@ export const IP_OWNER_LABEL: Record<IpOwner, string> = {
 export const LEVEL_PERKS: Record<Level, string> = {
   talaba: "Komissiya 5%, oyiga 1 ta bepul mentor ko‘rigi",
   junior: "Komissiya 5% (standart 7%), mahorat sinovlari",
-  middle: "Komissiya 7% (takroriy mijoz bilan 5%), brieflarda yuqoriroq o‘rin",
+  middle: "Komissiya 7% (takroriy mijoz bilan 5%), buyurtmalarda yuqoriroq o‘rin",
   senior: "Mentor bo‘lish, fabrika loyihalariga birinchi taklif",
   "art-direktor": "Jamoa loyihalari va kolleksiya rahbarligi",
 };

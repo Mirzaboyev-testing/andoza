@@ -75,7 +75,7 @@ export function ContractView() {
               <Chip tone="outline">Boshlangan {dateUz(contract.createdAt)}</Chip>
               {brief && (
                 <Link href={`/briefs/view?id=${brief.id}`} className="ml-1 text-[13px] font-semibold text-accent underline-offset-4 hover:underline">
-                  Briefni ko‘rish →
+                  Buyurtmani ko‘rish →
                 </Link>
               )}
             </div>

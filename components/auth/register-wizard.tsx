@@ -151,7 +151,7 @@ export function RegisterWizard({ initialRole, next, onSignIn }: { initialRole: R
             {(
               [
                 { r: "designer", title: "Men dizaynerman", lines: ["Isbotlangan portfolio", "Mos buyurtmalar va xavfsiz to‘lov", "Andoza va print sotish"], art: "studio" },
-                { r: "company", title: "Menga dizayner kerak", lines: ["Fabrika, brend, do‘kon yoki shaxsiy mijoz", "Bir jumlada brief, AI to‘ldiradi", "Pul bosqichma-bosqich o‘tadi"], art: "ikatDress" },
+                { r: "company", title: "Menga dizayner kerak", lines: ["Fabrika, brend, do‘kon yoki shaxsiy mijoz", "Bir jumlada buyurtma, AI to‘ldiradi", "Pul bosqichma-bosqich o‘tadi"], art: "ikatDress" },
               ] as const
             ).map((o) => (
               <button
@@ -267,7 +267,7 @@ export function RegisterWizard({ initialRole, next, onSignIn }: { initialRole: R
                 <h2 data-step-title tabIndex={-1} className="display text-[30px] leading-tight outline-none">
                   Profilingiz
                 </h2>
-                <p className="mt-1 text-[14.5px] text-muted">Bu ma’lumotlar bo‘yicha sizga mos brieflar tanlanadi.</p>
+                <p className="mt-1 text-[14.5px] text-muted">Bu ma’lumotlar bo‘yicha sizga mos buyurtmalar tanlanadi.</p>
               </div>
               <fieldset className="grid gap-2.5">
                 <legend className="mb-2 text-[13.5px] font-semibold">
@@ -347,7 +347,7 @@ export function RegisterWizard({ initialRole, next, onSignIn }: { initialRole: R
                 <h2 data-step-title tabIndex={-1} className="display text-[30px] leading-tight outline-none">
                   Siz haqingizda
                 </h2>
-                <p className="mt-1 text-[14.5px] text-muted">Shunga qarab dizaynerlar va brief shablonlari tavsiya qilinadi.</p>
+                <p className="mt-1 text-[14.5px] text-muted">Shunga qarab dizaynerlar va buyurtma shablonlari tavsiya qilinadi.</p>
               </div>
               <fieldset className="grid gap-2">
                 <legend className="mb-2 text-[13.5px] font-semibold">Siz kimsiz?</legend>
@@ -382,7 +382,7 @@ export function RegisterWizard({ initialRole, next, onSignIn }: { initialRole: R
                   placeholder={NEED_PLACEHOLDER[kind]}
                   className={cn(authInput, "h-auto resize-none border-rule py-3 leading-relaxed")}
                 />
-                <p className="text-[12.5px] text-muted">Yozsangiz, keyingi sahifada AI uni to‘liq briefga aylantiradi.</p>
+                <p className="text-[12.5px] text-muted">Yozsangiz, keyingi sahifada AI uni to‘liq buyurtmaga aylantiradi.</p>
               </div>
             </>
           )}

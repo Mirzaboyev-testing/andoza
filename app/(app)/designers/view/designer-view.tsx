@@ -185,7 +185,7 @@ export function DesignerProfileView() {
           <div className="mt-5 flex w-fit max-w-full items-center gap-3 rounded-2xl border border-rule bg-sheet p-3 pr-4">
             <Ring value={best.score} />
             <p className="min-w-0 text-[13px] leading-snug">
-              <span className="block text-muted">Briefingizga moslik</span>
+              <span className="block text-muted">Buyurtmangizga moslik</span>
               <span className="block truncate font-semibold">«{best.title}»</span>
             </p>
           </div>
@@ -498,7 +498,7 @@ function ServicesTab({
         ) : mode === "owner" ? (
           <Empty title="Paketlar hali yo‘q">«Profilni tahrirlash» orqali 3 ta paketning narxi va muddatini belgilang — buyurtmachilar bir bosishda buyurtma qiladi.</Empty>
         ) : (
-          <Empty title="Paketlar hali yo‘q">Dizayner hali belgilangan narxli paket qo‘shmagan. Ochiq briefingizga taklif qilishingiz mumkin.</Empty>
+          <Empty title="Paketlar hali yo‘q">Dizayner hali belgilangan narxli paket qo‘shmagan. Ochiq buyurtmangizga taklif qilishingiz mumkin.</Empty>
         )}
       </section>
 

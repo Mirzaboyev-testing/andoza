@@ -48,7 +48,7 @@ export function CompanyProfileView() {
         title="Buyurtmachi topilmadi"
         text="Havola eskirgan yoki bu buyurtmachi sizning demo nusxangizda yo‘q."
         href="/briefs"
-        cta="Brieflarga"
+        cta="Buyurtmalarga"
       />
     );
   }
@@ -82,18 +82,18 @@ export function CompanyProfileView() {
             <Avatar name={user.name} id={user.id} hue={user.hue} size={84} className="ring-4 ring-sheet" />
             {own ? (
               <ButtonLink href="/briefs/new" size="sm">
-                ✦ Yangi brief
+                ✦ Yangi buyurtma
               </ButtonLink>
             ) : open.length > 0 ? (
               <a href="#ochiq" className="text-[13px] font-semibold text-accent hover:underline">
-                {open.length} ta ochiq brief ↓
+                {open.length} ta ochiq buyurtma ↓
               </a>
             ) : null}
           </div>
           <p className="label mt-4 text-accent!">Buyurtmachi · {COMPANY_KIND_LABEL[profile.kind]}</p>
           <h1 className="display mt-1.5 text-[34px] leading-[1.05] sm:text-[42px]">{user.name}</h1>
           <p className="mt-1.5 text-[14px] text-muted">
-            {user.city} · ANDOZA’da {new Date(user.createdAt).getFullYear()}-yildan · {trust.briefs} ta brief
+            {user.city} · ANDOZA’da {new Date(user.createdAt).getFullYear()}-yildan · {trust.briefs} ta buyurtma
           </p>
           <p className="mt-4 max-w-2xl text-[15px] leading-relaxed text-ink">{profile.about}</p>
           {user.bio && user.bio !== profile.about && <p className="mt-2 max-w-2xl text-[14px] italic leading-relaxed text-muted">«{user.bio}»</p>}
@@ -117,7 +117,7 @@ export function CompanyProfileView() {
 
       {/* open briefs */}
       <div id="ochiq" className="scroll-mt-24">
-        <SectionHead title="Ochiq brieflar" action={<span className="label">{open.length} ta</span>} />
+        <SectionHead title="Ochiq buyurtmalar" action={<span className="label">{open.length} ta</span>} />
       </div>
       {open.length ? (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
@@ -132,7 +132,7 @@ export function CompanyProfileView() {
           ))}
         </div>
       ) : (
-        <Empty title="Hozir ochiq brief yo‘q">Yangi brief e’lon qilinganda mos dizaynerlarga xabar boradi.</Empty>
+        <Empty title="Hozir ochiq buyurtma yo‘q">Yangi buyurtma e’lon qilinganda mos dizaynerlarga xabar boradi.</Empty>
       )}
 
       <div className="mt-2 grid gap-x-6 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">

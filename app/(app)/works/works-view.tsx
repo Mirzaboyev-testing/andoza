@@ -118,7 +118,7 @@ export function WorksView() {
                       designerId={w.designer.user.id}
                       designerName={w.designer.user.name}
                       briefs={briefsFor(w.designer)}
-                      label="Briefga taklif qilish"
+                      label="Buyurtmaga taklif qilish"
                       variant="ghost"
                       size="sm"
                       className="w-full"

@@ -35,7 +35,7 @@ export function budgetNote(price: number, brief: Brief): { text: string; cls: st
 
 export function deadlineNote(days: number, brief: Brief, now: Date = new Date()): { text: string; cls: string; fits: boolean } {
   const left = daysLeft(brief.deadline, now);
-  if (left <= 0) return { text: "brief muddati o‘tgan", cls: "text-warn", fits: false };
+  if (left <= 0) return { text: "buyurtma muddati o‘tgan", cls: "text-warn", fits: false };
   if (days <= left) return { text: `✓ muddatga sig‘adi · ${left - days} kun zaxira`, cls: "text-ok", fits: true };
   return { text: `muddatdan ${days - left} kun oshadi`, cls: "text-warn", fits: false };
 }

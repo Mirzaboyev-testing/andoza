@@ -63,7 +63,7 @@ export function ApplicantPipeline({
   const compareRef = useRef<HTMLDivElement>(null);
 
   if (!items.length)
-    return <Empty title="Hali ariza yo‘q">Dizaynerlar briefni tasmada ko‘rmoqda. Pastdagi mos dizaynerlarni o‘zingiz taklif qilishingiz mumkin.</Empty>;
+    return <Empty title="Hali ariza yo‘q">Dizaynerlar buyurtmani tasmada ko‘rmoqda. Pastdagi mos dizaynerlarni o‘zingiz taklif qilishingiz mumkin.</Empty>;
 
   const open = brief.status === "open";
   const pendingCount = items.filter((x) => x.proposal.status === "pending").length;
@@ -550,7 +550,7 @@ function ApplicantDetails({ id, a, brief }: { id: string; a: Applicant; brief: B
 
 function SkillList({ brief, a }: { brief: Brief; a: Applicant }) {
   const checks = skillChecks(brief, a.designer);
-  if (!checks.length) return <p className="text-[12.5px] text-muted">Briefda ko‘nikma ko‘rsatilmagan</p>;
+  if (!checks.length) return <p className="text-[12.5px] text-muted">Buyurtmada ko‘nikma ko‘rsatilmagan</p>;
   return (
     <ul className="flex flex-wrap gap-1.5">
       {checks.map((c) => (

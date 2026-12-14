@@ -360,27 +360,27 @@ export async function inviteToBrief(_prev: ActionResult | null, fd: FormData): P
   const designerId = text(fd, "designerId", 40);
   const briefId = text(fd, "briefId", 40);
   const message = text(fd, "message", 120);
-  if (!briefId) return { ok: false, message: "Briefni tanlang" };
+  if (!briefId) return { ok: false, message: "Buyurtmani tanlang" };
 
   const db = readDB();
   const brief = db.briefs.find((b) => b.id === briefId);
-  if (!brief || brief.companyId !== me.id) return { ok: false, message: "Brief topilmadi" };
-  if (brief.status !== "open") return { ok: false, message: "Bu brief endi ochiq emas" };
+  if (!brief || brief.companyId !== me.id) return { ok: false, message: "Buyurtma topilmadi" };
+  if (brief.status !== "open") return { ok: false, message: "Bu buyurtma endi ochiq emas" };
   const designer = db.users.find((u) => u.id === designerId && u.role === "designer");
   if (!designer) return { ok: false, message: "Dizayner topilmadi" };
   if (db.proposals.some((p) => p.briefId === briefId && p.designerId === designerId)) {
-    return { ok: false, message: `${designer.name} bu briefga taklif yuborib bo‘lgan` };
+    return { ok: false, message: `${designer.name} bu buyurtmaga taklif yuborib bo‘lgan` };
   }
   const href = `/briefs/view?id=${brief.id}`;
   if (db.notifications.some((n) => n.userId === designerId && n.href === href && n.text.includes("taklif qildi"))) {
-    return { ok: false, message: `${designer.name} bu briefga allaqachon taklif qilingan` };
+    return { ok: false, message: `${designer.name} bu buyurtmaga allaqachon taklif qilingan` };
   }
 
   mutate((d) => {
     d.notifications.push({
       id: newId("n"),
       userId: designerId,
-      text: `${me.name} sizni «${brief.title}» briefiga taklif qildi${message ? `: «${message}»` : ""}`,
+      text: `${me.name} sizni «${brief.title}» buyurtmasiga taklif qildi${message ? `: «${message}»` : ""}`,
       href,
       read: false,
       createdAt: nowIso(),

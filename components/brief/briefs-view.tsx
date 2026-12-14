@@ -62,11 +62,11 @@ function DesignerFeed({ user, db, sp, now }: { user: User; db: DB; sp: SP; now: 
   return (
     <div className="rise">
       <PageHeader
-        eyebrow="Brieflar tasmasi"
-        title="Sizga mos brieflar"
+        eyebrow="Buyurtmalar tasmasi"
+        title="Sizga mos buyurtmalar"
         description={
           <>
-            {all.length} ta ochiq brief, shundan <b className="font-semibold text-ink">{strong} tasi 70% dan yuqori</b> mos. Foiz mahorat pasporti,
+            {all.length} ta ochiq buyurtma, shundan <b className="font-semibold text-ink">{strong} tasi 70% dan yuqori</b> mos. Foiz mahorat pasporti,
             uslub DNK, reyting va tajribangizdan hisoblanadi.
           </>
         }
@@ -102,14 +102,14 @@ function DesignerFeed({ user, db, sp, now }: { user: User; db: DB; sp: SP; now: 
         </div>
       ) : (
         <Empty
-          title="Bu filtr bo‘yicha brief yo‘q"
+          title="Bu filtr bo‘yicha buyurtma yo‘q"
           action={
             <ButtonLink href="/briefs" variant="ghost">
               Filtrlarni tozalash
             </ButtonLink>
           }
         >
-          Boshqa kategoriya yoki ko‘nikmani tanlang. Yangi brieflar e’lon qilinganda sizga xabar keladi.
+          Boshqa kategoriya yoki ko‘nikmani tanlang. Yangi buyurtmalar e’lon qilinganda sizga xabar keladi.
         </Empty>
       )}
     </div>
@@ -161,14 +161,14 @@ function CompanyBriefs({ user, db, sp }: { user: User; db: DB; sp: SP }) {
     <div className="rise">
       <PageHeader
         eyebrow="Buyurtmachi"
-        title="Mening brieflarim"
-        description="Har bir brief uchun arizalar moslik foizi bo‘yicha saralanadi. Tanlaganingizda pul escrow’ga tushadi."
+        title="Mening buyurtmalarim"
+        description="Har bir buyurtma uchun arizalar moslik foizi bo‘yicha saralanadi. Tanlaganingizda pul escrow’ga tushadi."
         actions={
           <>
             <ButtonLink href={`/companies/view?slug=${user.slug}`} variant="ghost">
               Ochiq profilim
             </ButtonLink>
-            <ButtonLink href="/briefs/new">✦ Yangi brief</ButtonLink>
+            <ButtonLink href="/briefs/new">✦ Yangi buyurtma</ButtonLink>
           </>
         }
       />
@@ -206,11 +206,11 @@ function CompanyBriefs({ user, db, sp }: { user: User; db: DB; sp: SP }) {
       {briefs.length === 0 ? (
         <section className="relative grid overflow-hidden rounded-3xl bg-ink text-sheet md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
           <div className="grid content-center gap-4 p-7 sm:p-9">
-            <p className="font-mono text-[11px] uppercase tracking-[0.1em] opacity-70">Birinchi brief</p>
+            <p className="font-mono text-[11px] uppercase tracking-[0.1em] opacity-70">Birinchi buyurtma</p>
             <p className="display text-[32px] leading-[1.08] sm:text-[38px]">Bir jumla yozing. AI qolganini to‘ldiradi.</p>
             <div>
               <Link href="/briefs/new" className="inline-flex h-10 items-center rounded-full bg-sheet px-4 text-[13.5px] font-semibold text-ink">
-                Brief yozish →
+                Buyurtma yozish →
               </Link>
             </div>
           </div>
@@ -227,7 +227,7 @@ function CompanyBriefs({ user, db, sp }: { user: User; db: DB; sp: SP }) {
           ))}
           {shown.length === 0 && (
             <div className="sm:col-span-2 xl:col-span-3">
-              <Empty title="Bu holatda brief yo‘q">Boshqa holatni tanlang yoki yangi brief e’lon qiling.</Empty>
+              <Empty title="Bu holatda buyurtma yo‘q">Boshqa holatni tanlang yoki yangi buyurtma e’lon qiling.</Empty>
             </div>
           )}
           <Link
@@ -235,7 +235,7 @@ function CompanyBriefs({ user, db, sp }: { user: User; db: DB; sp: SP }) {
             className="pattern-paper group flex min-h-[260px] flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-rule p-6 text-center transition hover:border-ink/40"
           >
             <span className="grid h-12 w-12 place-items-center rounded-full bg-ink text-[20px] text-sheet transition group-hover:scale-105">✦</span>
-            <span className="display text-[22px] leading-tight">Yangi brief</span>
+            <span className="display text-[22px] leading-tight">Yangi buyurtma</span>
             <span className="max-w-[240px] text-[13px] text-muted">Bir jumla yozing — AI uni to‘liq texnik topshiriqqa aylantiradi.</span>
           </Link>
         </div>

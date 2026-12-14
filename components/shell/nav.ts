@@ -11,7 +11,7 @@ export function sidebarFor(role: Role, slug: string): { title: string; items: Na
         items: [
           { href: "/dashboard", label: "Umumiy ko‘rinish", icon: "home" },
           { href: `/designers/view?slug=${slug}`, label: "Mening profilim", icon: "portfolio", match: "/designers/view" },
-          { href: "/briefs", label: "Sizga mos brieflar", icon: "brief", match: "/briefs" },
+          { href: "/briefs", label: "Sizga mos buyurtmalar", icon: "brief", match: "/briefs" },
           { href: "/contracts", label: "Shartnomalar", icon: "contract" },
         ],
       },
@@ -31,8 +31,8 @@ export function sidebarFor(role: Role, slug: string): { title: string; items: Na
       title: "Ish joyi",
       items: [
         { href: "/dashboard", label: "Umumiy ko‘rinish", icon: "home" },
-        { href: "/briefs/new", label: "Yangi brief (AI)", icon: "spark", match: "/briefs/new" },
-        { href: "/briefs", label: "Mening brieflarim", icon: "brief", match: "/briefs$|/briefs/view" },
+        { href: "/briefs/new", label: "Yangi buyurtma (AI)", icon: "spark", match: "/briefs/new" },
+        { href: "/briefs", label: "Mening buyurtmalarim", icon: "brief", match: "/briefs$|/briefs/view" },
         { href: "/contracts", label: "Shartnomalar", icon: "contract" },
       ],
     },
@@ -51,7 +51,7 @@ export function sidebarFor(role: Role, slug: string): { title: string; items: Na
 export const TOP_NAV: NavItem[] = [
   { href: "/designers", label: "Dizaynerlar", icon: "users" },
   { href: "/works", label: "Ishlar", icon: "works" },
-  { href: "/briefs", label: "Brieflar", icon: "brief" },
+  { href: "/briefs", label: "Buyurtmalar", icon: "brief" },
   { href: "/shop", label: "Do‘kon", icon: "shop" },
   { href: "/jobs", label: "Karyera", icon: "career" },
 ];
@@ -62,7 +62,7 @@ export const TOP_NAV: NavItem[] = [
  */
 export function mobileNavFor(role: Role): NavItem[] {
   const home: NavItem = { href: "/dashboard", label: "Bosh", icon: "home" };
-  const briefs: NavItem = { href: "/briefs", label: "Brieflar", icon: "brief" };
+  const briefs: NavItem = { href: "/briefs", label: "Buyurtmalar", icon: "brief" };
   const contracts: NavItem = { href: "/contracts", label: "Shartnomalar", icon: "contract" };
   const shop: NavItem = { href: "/shop", label: "Do‘kon", icon: "shop" };
   return role === "designer"

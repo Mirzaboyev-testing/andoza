@@ -174,7 +174,7 @@ function DesignerHome({ user, db }: { user: User; db: DB }) {
     { done: true, title: "Hisob ochildi", text: "Profilingiz dizaynerlar katalogida ko‘rinadi", href: `/designers/view?slug=${user.slug}`, cta: "Profil" },
     { done: myProjects.length > 0, title: "Birinchi jarayon kartasi", text: "Eskizdan namunagacha bosqichlarni yuklang", href: "/portfolio/new", cta: "Qo‘shish" },
     { done: me.profile.verifiedSkills.length > 0, title: "Mahorat sinovi", text: "Pasportga birinchi ✓ belgini oling", href: "/jobs", cta: "Boshlash" },
-    { done: db.proposals.some((p) => p.designerId === user.id), title: "Birinchi ariza", text: "Sizga mos briefga narx va muddat yuboring", href: "/briefs", cta: "Brieflar" },
+    { done: db.proposals.some((p) => p.designerId === user.id), title: "Birinchi ariza", text: "Sizga mos buyurtmaga narx va muddat yuboring", href: "/briefs", cta: "Buyurtmalar" },
   ];
 
   return (
@@ -185,7 +185,7 @@ function DesignerHome({ user, db }: { user: User; db: DB }) {
           <h1 className="display mt-2 text-[38px] leading-[1.05] sm:text-[44px]">
             {hello}, {user.name.split(" ")[0]}
           </h1>
-          <p className="mt-1.5 text-[15px] text-muted">Bugun {good.length} ta brief sizga 70% dan yuqori mos keladi.</p>
+          <p className="mt-1.5 text-[15px] text-muted">Bugun {good.length} ta buyurtma sizga 70% dan yuqori mos keladi.</p>
         </div>
         <ButtonLink href="/portfolio/new" variant="solid">
           + Jarayon kartasi
@@ -229,14 +229,14 @@ function DesignerHome({ user, db }: { user: User; db: DB }) {
           value={me.profile.views.toLocaleString("ru-RU")}
           hint={me.profile.views > 0 ? "profil sahifangizni ko‘rganlar" : "Jarayon kartasi qo‘shsangiz ko‘payadi"}
         />
-        <Stat label="Mos brieflar" value={good.length} hint={`${pendingProposals} ta arizangiz kutilmoqda`} />
+        <Stat label="Mos buyurtmalar" value={good.length} hint={`${pendingProposals} ta arizangiz kutilmoqda`} />
         <Stat label="Escrow’da" value={somShort(held).replace(" so‘m", "")} hint="so‘m, bosqich qabul qilinsa o‘tadi" tone="accent" />
         <Stat label="Reyting" value={me.rating ? me.rating.toString().replace(".", ",") : "—"} hint={`${me.reviewCount} sharh · ${me.profile.onTime}% muddatida`} />
       </div>
 
       <EarningsCard e={earnings} />
 
-      <SectionHead title="Sizga mos brieflar" action={<Link href="/briefs" className="text-[13.5px] font-semibold text-accent">Hammasi →</Link>} />
+      <SectionHead title="Sizga mos buyurtmalar" action={<Link href="/briefs" className="text-[13.5px] font-semibold text-accent">Hammasi →</Link>} />
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {ranked.slice(0, 3).map(({ b, m }) => (
           <BriefCard key={b.id} brief={b} company={db.users.find((u) => u.id === b.companyId)} match={m.score} />
@@ -298,10 +298,10 @@ function CompanyHome({ user, db }: { user: User; db: DB }) {
   const myContracts = contractsOf(user.id, db);
   const isNew = briefs.length === 0;
   const steps: Step[] = [
-    { done: true, title: "Hisob ochildi", text: "Dizaynerlar sizning brieflaringizni ko‘radi", href: "/designers", cta: "Dizaynerlar" },
-    { done: briefs.length > 0, title: "Birinchi brief", text: "Bir jumla yozing, AI qolganini to‘ldiradi", href: "/briefs/new", cta: "Yozish" },
+    { done: true, title: "Hisob ochildi", text: "Dizaynerlar sizning buyurtmalaringizni ko‘radi", href: "/designers", cta: "Dizaynerlar" },
+    { done: briefs.length > 0, title: "Birinchi buyurtma", text: "Bir jumla yozing, AI qolganini to‘ldiradi", href: "/briefs/new", cta: "Yozish" },
     { done: db.proposals.some((p) => briefs.some((b) => b.id === p.briefId)), title: "Takliflarni oling", text: "Mos dizaynerlar narx va muddat yuboradi", href: "/designers", cta: "Taklif qilish" },
-    { done: myContracts.length > 0, title: "Dizaynerni tanlang", text: "Pul escrow’ga tushadi, bosqichma-bosqich o‘tadi", href: "/briefs", cta: "Brieflar" },
+    { done: myContracts.length > 0, title: "Dizaynerni tanlang", text: "Pul escrow’ga tushadi, bosqichma-bosqich o‘tadi", href: "/briefs", cta: "Buyurtmalar" },
   ];
   const top = firstOpen ? rankDesigners(firstOpen, db)[0] : undefined;
 
@@ -315,14 +315,14 @@ function CompanyHome({ user, db }: { user: User; db: DB }) {
           </h1>
           <p className="mt-1.5 text-[15px] text-muted">
             {fresh.length
-              ? `Brieflaringizga ${fresh.length} ta yangi ariza keldi.`
+              ? `Buyurtmalaringizga ${fresh.length} ta yangi ariza keldi.`
               : proposals.length
-                ? `Brieflaringizda ${proposals.length} ta faol ariza bor.`
-                : "Yangi brief e’lon qiling, mos dizaynerlar ariza yuboradi."}
+                ? `Buyurtmalaringizda ${proposals.length} ta faol ariza bor.`
+                : "Yangi buyurtma e’lon qiling, mos dizaynerlar ariza yuboradi."}
           </p>
         </div>
         <ButtonLink href="/briefs/new" variant="solid">
-          ✦ Yangi brief
+          ✦ Yangi buyurtma
         </ButtonLink>
       </header>
 
@@ -330,7 +330,7 @@ function CompanyHome({ user, db }: { user: User; db: DB }) {
 
       <section className="relative mb-6 grid overflow-hidden rounded-3xl bg-ink text-sheet md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
         <div className="grid content-center gap-4 p-7 sm:p-9">
-          <p className="font-mono text-[11px] uppercase tracking-[0.1em] opacity-70">Aqlli brief</p>
+          <p className="font-mono text-[11px] uppercase tracking-[0.1em] opacity-70">Aqlli buyurtma</p>
           <p className="display text-[34px] leading-[1.08] sm:text-[40px]">Bir jumla yozing. AI qolganini to‘ldiradi.</p>
           <p className="max-w-md rounded-2xl border border-sheet/20 px-4 py-3 text-[14.5px] italic opacity-85">
             «Bizga yozgi ayollar ko‘ylagi kerak, paxtadan, 500 dona, may oxirigacha.»
@@ -340,7 +340,7 @@ function CompanyHome({ user, db }: { user: User; db: DB }) {
               href={`/briefs/new?text=${encodeURIComponent("Bizga yozgi ayollar ko‘ylagi kerak, paxtadan, 500 dona, may oxirigacha tayyor bo‘lsin.")}`}
               className="inline-flex h-10 items-center rounded-full bg-sheet px-4 text-[13.5px] font-semibold text-ink"
             >
-              Brief yozish →
+              Buyurtma yozish →
             </Link>
           </div>
         </div>
@@ -352,13 +352,13 @@ function CompanyHome({ user, db }: { user: User; db: DB }) {
       </section>
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat label="Ochiq brieflar" value={open.length} hint={`${briefs.length} ta jami`} />
+        <Stat label="Ochiq buyurtmalar" value={open.length} hint={`${briefs.length} ta jami`} />
         <Stat label="Yangi arizalar" value={fresh.length} hint={`${proposals.length} ta faol ariza`} tone={fresh.length ? "rose" : undefined} />
         <Stat label="Escrow’da" value={somShort(held).replace(" so‘m", "")} hint="so‘m, bosqichlarga bo‘lingan" tone="accent" />
         <Stat label="Balans (demo)" value={somShort(me.profile.balance).replace(" so‘m", "")} hint="so‘m" />
       </div>
 
-      <SectionHead title="Brieflaringiz" action={<Link href="/briefs" className="text-[13.5px] font-semibold text-accent">Hammasi →</Link>} />
+      <SectionHead title="Buyurtmalaringiz" action={<Link href="/briefs" className="text-[13.5px] font-semibold text-accent">Hammasi →</Link>} />
       {briefs.length ? (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {briefs.slice(0, 3).map((b) => (
@@ -366,7 +366,7 @@ function CompanyHome({ user, db }: { user: User; db: DB }) {
           ))}
         </div>
       ) : (
-        <Empty title="Hali brief yo‘q" action={<ButtonLink href="/briefs/new">Birinchi briefni yozish</ButtonLink>}>
+        <Empty title="Hali buyurtma yo‘q" action={<ButtonLink href="/briefs/new">Birinchi buyurtmani yozish</ButtonLink>}>
           Bir jumla yozing, AI uni to‘liq texnik topshiriqqa aylantiradi.
         </Empty>
       )}

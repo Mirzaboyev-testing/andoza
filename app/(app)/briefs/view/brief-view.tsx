@@ -35,7 +35,7 @@ export function BriefView() {
   const db = useDB();
 
   const brief = db.briefs.find((b) => b.id === id);
-  if (!brief) return <NotFoundView title="Brief topilmadi" text="Havola eskirgan yoki bu brief demo nusxangizda yo‘q." href="/briefs" cta="Brieflarga" />;
+  if (!brief) return <NotFoundView title="Buyurtma topilmadi" text="Havola eskirgan yoki bu buyurtma demo nusxangizda yo‘q." href="/briefs" cta="Buyurtmalarga" />;
 
   const company = getCompany(brief.companyId, db);
   const proposals = db.proposals.filter((p) => p.briefId === brief.id);
@@ -48,7 +48,7 @@ export function BriefView() {
 
   const back = (
     <Link href="/briefs" className="label mb-4 inline-flex items-center gap-1.5 hover:text-ink">
-      ← Brieflar
+      ← Buyurtmalar
     </Link>
   );
 
@@ -90,9 +90,9 @@ export function BriefView() {
               <ProposalForm brief={brief} fee={fee} />
             ) : (
               <div className="rounded-2xl border border-dashed border-rule p-5 text-[13.5px] text-muted">
-                Bu brief bo‘yicha dizayner tanlangan. Arizalar qabul qilinmaydi.{" "}
+                Bu buyurtma bo‘yicha dizayner tanlangan. Arizalar qabul qilinmaydi.{" "}
                 <Link href="/briefs" className="font-semibold text-accent underline-offset-4 hover:underline">
-                  Ochiq brieflar →
+                  Ochiq buyurtmalar →
                 </Link>
               </div>
             )}
@@ -126,7 +126,7 @@ export function BriefView() {
       .slice(0, 3);
     const invited = new Set(
       db.notifications
-        .filter((n) => n.href === `/briefs/view?id=${brief.id}` && n.text.includes("briefiga taklif qildi"))
+        .filter((n) => n.href === `/briefs/view?id=${brief.id}` && n.text.includes("buyurtmasiga taklif qildi"))
         .map((n) => n.userId),
     );
     const top = recommendApplicant(ranked, brief);
@@ -143,14 +143,14 @@ export function BriefView() {
           <div className="min-w-0">
             <SectionHead className="mt-0!" title="Arizalar" action={<ProposalSlots count={slots} />} />
             <p className="-mt-1.5 mb-4 text-[13px] text-muted">
-              Moslik foizi bo‘yicha tartiblangan. Har bir briefga {PROPOSAL_LIMIT} tagacha faol ariza qabul qilinadi, rad etilgan ariza o‘rinni bo‘shatadi. Arizani ko‘rish, saralash va yollash bepul.
+              Moslik foizi bo‘yicha tartiblangan. Har bir buyurtmaga {PROPOSAL_LIMIT} tagacha faol ariza qabul qilinadi, rad etilgan ariza o‘rinni bo‘shatadi. Arizani ko‘rish, saralash va yollash bepul.
             </p>
             <ApplicantPipeline brief={brief} items={ranked} balance={balance} contractId={contract?.id} />
 
             {brief.status === "open" && !full && (
               <>
                 <SectionHead title="AI tavsiya qiladi" action={<span className="label">Hali ariza yubormagan</span>} />
-                <p className="-mt-1.5 mb-4 text-[14px] text-muted">Brief talablariga eng mos, lekin hali ariza yubormagan dizaynerlar. Bir bosishda taklif qiling.</p>
+                <p className="-mt-1.5 mb-4 text-[14px] text-muted">Buyurtma talablariga eng mos, lekin hali ariza yubormagan dizaynerlar. Bir bosishda taklif qiling.</p>
                 <Recommendations brief={brief} items={recs} invited={invited} />
               </>
             )}

@@ -96,7 +96,7 @@ export function DesignersView() {
             </ButtonLink>
             {isCompany ? (
               <ButtonLink href="/briefs/new" variant="ghost">
-                ✦ Brief yozib, mosini topish
+                ✦ Buyurtma yozib, mosini topish
               </ButtonLink>
             ) : (
               <ButtonLink href={`/designers/view?slug=${user.slug}`} variant="ghost">
@@ -120,7 +120,7 @@ export function DesignersView() {
             <div className="flex min-w-0 flex-1 items-center gap-3.5">
               <Art variant={brief.cover} seed={brief.id} className="h-16 w-16 flex-none rounded-xl" />
               <div className="min-w-0">
-                <p className="label text-accent!">✦ Brief bo‘yicha saralandi</p>
+                <p className="label text-accent!">✦ Buyurtma bo‘yicha saralandi</p>
                 <p className="display mt-1 truncate text-[20px] leading-tight">{brief.title}</p>
                 <p className="mt-0.5 truncate font-mono text-[11.5px] text-muted">
                   {somRange(brief.budgetFrom, brief.budgetTo)} · {dayMonth(brief.deadline)} gacha
@@ -130,7 +130,7 @@ export function DesignersView() {
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2 sm:justify-end">
               <p className="font-mono text-[11px] leading-relaxed text-accent">40% ko‘nikma · 25% uslub · 20% reyting · 15% tajriba</p>
               <Link href={`/briefs/view?id=${brief.id}`} className="text-[13px] font-semibold text-accent hover:underline">
-                Briefni ochish →
+                Buyurtmani ochish →
               </Link>
             </div>
           </div>

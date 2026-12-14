@@ -171,7 +171,7 @@ export async function signUp(input: SignUpInput): Promise<ActionResult> {
     db.notifications.push({
       id: newId("n"),
       userId: uid,
-      text: input.role === "designer" ? "Xush kelibsiz! Birinchi jarayon kartangizni qo‘shing — kompaniyalar shuni ko‘radi." : "Xush kelibsiz! Bir jumlada brief yozing — AI qolganini to‘ldiradi.",
+      text: input.role === "designer" ? "Xush kelibsiz! Birinchi jarayon kartangizni qo‘shing — kompaniyalar shuni ko‘radi." : "Xush kelibsiz! Bir jumlada buyurtma yozing — AI qolganini to‘ldiradi.",
       href: input.role === "designer" ? "/portfolio/new" : "/briefs/new",
       read: false,
       createdAt: nowIso(),

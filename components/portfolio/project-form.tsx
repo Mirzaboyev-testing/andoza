@@ -190,7 +190,7 @@ export function NewProjectForm({ designer }: { designer: { id?: string; name: st
           </div>
         </div>
         <p className="mt-3 text-[12.5px] leading-relaxed text-muted">
-          Har bosqich fayli yuklanganda vaqt va SHA-256 izi bilan muhrlanadi. To‘liq kartalar brieflarda moslik foizini oshiradi.
+          Har bosqich fayli yuklanganda vaqt va SHA-256 izi bilan muhrlanadi. To‘liq kartalar buyurtmalarda moslik foizini oshiradi.
         </p>
       </aside>
     </div>

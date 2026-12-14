@@ -289,7 +289,7 @@ const PILLARS = [
     n: "02",
     title: "Ishla",
     tag: "Buyurtma",
-    line: "Aqlli brief, foizli moslik va escrow: pul har bosqich qabul qilinganda o‘tadi.",
+    line: "Aqlli buyurtma, foizli moslik va escrow: pul har bosqich qabul qilinganda o‘tadi.",
   },
   {
     n: "03",
@@ -443,7 +443,7 @@ export function ProcessTeaser({ project, stages, designer }: { project: Project;
 
 const STEPS = [
   ["Buyurtmachi bir jumla yozadi", "«Yozgi ayollar ko‘ylagi, paxtadan, 500 dona, may oxirigacha.»"],
-  ["AI briefni to‘ldiradi", "Mato, o‘lcham, muddat, byudjet. Mos dizaynerlar moslik foizi bilan chiqadi."],
+  ["AI buyurtmani to‘ldiradi", "Mato, o‘lcham, muddat, byudjet. Mos dizaynerlar moslik foizi bilan chiqadi."],
   ["Ariza va escrow", "Buyurtmachi dizaynerni tanlaydi, pul escrow’ga tushadi, NDA avtomatik."],
   ["Bosqich fayl bilan", "Fayl muhrlanadi va qulflanadi. Qabul qilinsa yoki 72 soat javob bo‘lmasa, pul o‘tadi."],
   ["Sharh va yangi belgi", "Yakunda sharh va Mahorat pasportiga tasdiqlangan belgi."],
@@ -623,7 +623,7 @@ export function Trust() {
             <p className="label">Ikki tomonlama reyting</p>
             <p className="display mt-2 text-[24px] leading-tight">Dizaynerlar ham buyurtmachini baholaydi</p>
             <p className="mt-2 text-[14px] leading-relaxed text-muted">
-              Har shartnomadan keyin buyurtmachi ham baho oladi: to‘lov tezligi, aniq brief, muloqot. Kim qanday to‘lashini hamma oldindan ko‘radi.
+              Har shartnomadan keyin buyurtmachi ham baho oladi: to‘lov tezligi, aniq buyurtma, muloqot. Kim qanday to‘lashini hamma oldindan ko‘radi.
             </p>
           </div>
           <div className="bg-paper p-5 sm:p-6">
@@ -728,7 +728,7 @@ function PersonaButton({ p }: { p: Persona }) {
 
 export function DemoCta({ designers, customers }: { designers: Persona[]; customers: Persona[] }) {
   const groups = [
-    { title: "Men dizaynerman", line: "Portfolio, mos brieflar, shartnoma, do‘kon", list: designers },
+    { title: "Men dizaynerman", line: "Portfolio, mos buyurtmalar, shartnoma, do‘kon", list: designers },
     { title: "Menga dizayner kerak", line: "Fabrika, brend yoki shaxsiy buyurtma", list: customers },
   ];
   return (
@@ -781,7 +781,7 @@ export function LandingFooter() {
             Dizaynerlar
           </Link>
           <Link href="/briefs" className="text-muted hover:text-ink">
-            Brieflar
+            Buyurtmalar
           </Link>
           <a href="#dokon" className="text-muted hover:text-ink">
             Do‘kon

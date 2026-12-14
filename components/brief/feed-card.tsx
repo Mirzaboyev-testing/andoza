@@ -52,7 +52,7 @@ export function FeedCard({
                   Yangi
                 </Chip>
               )}
-              {brief.aiFilled && <span className="label self-center text-accent!">✦ AI brief</span>}
+              {brief.aiFilled && <span className="label self-center text-accent!">✦ AI buyurtma</span>}
             </div>
           )}
           <h3 className="display text-[19px] leading-[1.15] sm:text-[21px]">

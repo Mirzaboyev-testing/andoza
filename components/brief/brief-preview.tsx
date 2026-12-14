@@ -17,7 +17,7 @@ export function BriefPreview({ draft, companyName, now }: { draft: BriefDraft; c
       <Art variant={draft.cover} label={draft.category || "Kategoriya"} sub={draft.season} className="h-32" />
       <div className="grid gap-3 p-4">
         <div className="flex items-start justify-between gap-3">
-          <p className={cn("display text-[20px] leading-tight", !draft.title && "text-muted")}>{draft.title || "Brief nomi"}</p>
+          <p className={cn("display text-[20px] leading-tight", !draft.title && "text-muted")}>{draft.title || "Buyurtma nomi"}</p>
           <Chip tone="ok" className="flex-none">
             ● Ochiq
           </Chip>

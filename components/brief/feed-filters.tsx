@@ -65,7 +65,7 @@ export function FeedFilters({ initial }: { initial: Filters }) {
               if (timer.current) clearTimeout(timer.current);
               timer.current = setTimeout(() => go({ q: v }), 320);
             }}
-            placeholder="Brief, kategoriya yoki kompaniya"
+            placeholder="Buyurtma, kategoriya yoki kompaniya"
             className={cn(inputClass, "h-11 bg-sheet py-0 pl-10")}
           />
         </div>

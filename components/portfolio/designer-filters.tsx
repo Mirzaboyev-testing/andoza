@@ -141,7 +141,7 @@ export function DesignerFilters({
           {briefs && briefs.length > 0 && (
             <div className="relative md:w-[300px]">
               <label htmlFor="designer-brief" className="sr-only">
-                Brief bo‘yicha saralash
+                Buyurtma bo‘yicha saralash
               </label>
               <span aria-hidden className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-accent">
                 <Icon name="spark" size={16} />
@@ -155,7 +155,7 @@ export function DesignerFilters({
                   state.brief ? "border-accent bg-accent-soft text-accent" : "border-rule bg-paper text-ink hover:border-ink/30",
                 )}
               >
-                <option value="">Brief bo‘yicha saralash</option>
+                <option value="">Buyurtma bo‘yicha saralash</option>
                 {briefs.map((b) => (
                   <option key={b.value} value={b.value}>
                     {b.label}

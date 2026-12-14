@@ -44,7 +44,7 @@ export function BriefHero({ brief, company, proposals }: { brief: Brief; company
         <div className="flex flex-wrap items-center gap-2">
           <BriefStatusChip status={brief.status} />
           {brief.aiFilled && <Chip tone="accent">✦ AI to‘ldirgan</Chip>}
-          <span className="label ml-1">Brief · {brief.season}</span>
+          <span className="label ml-1">Buyurtma · {brief.season}</span>
         </div>
         <h1 className="display text-[34px] leading-[1.04] sm:text-[46px]">{brief.title}</h1>
         {company && (
@@ -366,7 +366,7 @@ export function MyProposal({
           <p className="text-muted">
             {briefOpen ? "Buyurtmachi bu safar arizangizni rad etdi. Vaqtingiz uchun rahmat." : "Bu safar boshqa dizayner tanlandi. Arizangiz uchun rahmat."}{" "}
             <Link href="/briefs" className="font-semibold text-accent underline-offset-4 hover:underline">
-              Sizga mos brieflar →
+              Sizga mos buyurtmalar →
             </Link>
           </p>
         )}
@@ -500,8 +500,8 @@ export function VisitorNote({ company, proposals }: { company?: CompanyView; pro
   return (
     <Card className="p-5 sm:p-6">
       <p className="label">Faqat ko‘rish</p>
-      <p className="display mt-2 text-[22px] leading-tight">Bu brief {company ? `${plainName(company.user.name)}ga` : "boshqa buyurtmachiga"} tegishli</p>
-      <p className="mt-2 text-[13.5px] text-muted">Arizalar va tanlov faqat brief egasiga ko‘rinadi. Hozircha {proposals} ta ariza bor.</p>
+      <p className="display mt-2 text-[22px] leading-tight">Bu buyurtma {company ? `${plainName(company.user.name)}ga` : "boshqa buyurtmachiga"} tegishli</p>
+      <p className="mt-2 text-[13.5px] text-muted">Arizalar va tanlov faqat buyurtma egasiga ko‘rinadi. Hozircha {proposals} ta ariza bor.</p>
     </Card>
   );
 }
@@ -531,12 +531,12 @@ export function ProposalsFull() {
   return (
     <Card className="p-5 sm:p-6">
       <ProposalSlots count={PROPOSAL_LIMIT} />
-      <p className="display mt-3 text-[24px] leading-tight">Bu briefga {PROPOSAL_LIMIT} ta ariza yig‘ildi</p>
+      <p className="display mt-3 text-[24px] leading-tight">Bu buyurtmaga {PROPOSAL_LIMIT} ta ariza yig‘ildi</p>
       <p className="mt-2 text-[13.5px] text-muted">
-        Har bir briefga {PROPOSAL_LIMIT} tagacha ariza qabul qilinadi: buyurtmachi har birini ko‘rib chiqadi, dizaynerlar esa yuzlab raqib orasida yo‘qolib ketmaydi.
+        Har bir buyurtmaga {PROPOSAL_LIMIT} tagacha ariza qabul qilinadi: buyurtmachi har birini ko‘rib chiqadi, dizaynerlar esa yuzlab raqib orasida yo‘qolib ketmaydi.
       </p>
       <Link href="/briefs" className="mt-4 inline-flex text-[13.5px] font-semibold text-accent underline-offset-4 hover:underline">
-        Boshqa mos brieflar →
+        Boshqa mos buyurtmalar →
       </Link>
     </Card>
   );
