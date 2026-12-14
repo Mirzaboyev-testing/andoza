@@ -1,10 +1,12 @@
 import { mutate, newId } from "@/lib/db";
 import { currentUserSync } from "@/lib/session";
 import { EXPERIENCE_KIND_LABEL } from "@/lib/rules";
+import { updateProfile } from "@/lib/actions/portfolio";
 import type { ActionResult, ExperienceItem, ExperienceKind } from "@/lib/types";
 
 // Designer profile, LinkedIn part: the experience timeline (ish, ta’lim,
-// sertifikat, tanlov). Runs in the browser against the localStorage store.
+// sertifikat, tanlov) and spoken languages. Runs in the browser against the
+// localStorage store.
 
 const NEED_DESIGNER: ActionResult = { ok: false, message: "Tajribani faqat dizayner o‘z profiliga qo‘shadi" };
 const MAX_ITEMS = 30;
@@ -29,6 +31,48 @@ function period(raw: string): string | null {
 /** Months since year 0, for comparing "2021" with "2021-09". */
 const monthIndex = (p: string) => Number(p.slice(0, 4)) * 12 + (p.length > 4 ? Number(p.slice(5, 7)) - 1 : 0);
 
+/** This month as a monthIndex: "2026-12" in December 2026. */
+function thisMonth(): number {
+  const now = new Date();
+  return now.getFullYear() * 12 + now.getMonth();
+}
+
+/* ---------------- saveProfile (edit form: profile + languages) ---------------- */
+
+const MAX_LANGUAGES = 6;
+
+/** "o'zbek, Rus ,rus;  Ingliz (B2)" → ["O‘zbek", "Rus", "Ingliz (B2)"]: trimmed, de-duplicated, at most 6. */
+export function parseLanguages(raw: string): string[] {
+  const out: string[] = [];
+  const seen = new Set<string>();
+  for (const part of raw.split(/[,;\n]/)) {
+    let v = part.replace(/\s+/g, " ").trim().slice(0, 30);
+    if (!v) continue;
+    v = v.replace(/([OoGg])['`ʻʼ‘’]/g, "$1‘").replace(/['`ʼ]/g, "’");
+    v = v.charAt(0).toUpperCase() + v.slice(1);
+    const key = v.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(v);
+    if (out.length >= MAX_LANGUAGES) break;
+  }
+  return out;
+}
+
+/** The «Profilni tahrirlash» form: everything updateProfile saves, plus `languages`. */
+export async function saveProfile(prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
+  const result = await updateProfile(prev, fd);
+  if (!result.ok || !fd.has("languages")) return result;
+  const me = currentUserSync();
+  if (!me || me.role !== "designer") return NEED_DESIGNER;
+  const languages = parseLanguages(text(fd, "languages", 300));
+  mutate((db) => {
+    const profile = db.designers.find((p) => p.userId === me.id);
+    if (profile) profile.languages = languages.length ? languages : undefined;
+  });
+  return result;
+}
+
 /* ---------------- addExperience ---------------- */
 
 export async function addExperience(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
@@ -47,7 +91,7 @@ export async function addExperience(_prev: ActionResult | null, fd: FormData): P
   if (org.length < 2) return { ok: false, message: "Tashkilot yoki o‘quv yurti nomini yozing" };
   const from = period(fromRaw);
   if (!from) return { ok: false, message: "Boshlanish sanasini yozing: 2021 yoki 2021-09" };
-  if (monthIndex(from) > monthIndex(`${new Date().getFullYear() + 1}`)) return { ok: false, message: "Boshlanish sanasi kelajakda bo‘lmasin" };
+  if (monthIndex(from) > thisMonth()) return { ok: false, message: "Boshlanish sanasi kelajakda bo‘lmasin" };
   const to = toRaw ? period(toRaw) : undefined;
   if (to === null) return { ok: false, message: "Tugash sanasini 2025 yoki 2025-06 ko‘rinishida yozing (yoki bo‘sh qoldiring)" };
   if (to && monthIndex(to) < monthIndex(from)) return { ok: false, message: "Tugash sanasi boshlanishdan oldin bo‘lmasin" };

@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { Notification, Role } from "@/lib/types";
 import { cn, timeAgo } from "@/lib/format";
 import { logout, markNotificationsRead, resetDemo } from "@/lib/actions/auth";
+import { STORAGE_NS } from "@/lib/env";
 import { Avatar } from "@/components/ui/primitives";
 import { Icon } from "./icons";
 import type { NavItem } from "./nav";
@@ -91,7 +92,7 @@ export function MobileTabs({ items }: { items: NavItem[] }) {
           const on = isActive(pathname, it);
           return (
             <li key={it.href}>
-              <Link href={it.href} className={cn("flex flex-col items-center gap-1 px-3 py-2.5 text-[11px] font-medium", on ? "text-ink" : "text-muted")}>
+              <Link href={it.href} className={cn("flex flex-col items-center gap-1 px-2 py-2.5 text-[11px] font-medium", on ? "text-ink" : "text-muted")}>
                 <span className={cn("grid h-7 w-10 place-items-center rounded-full", on && "bg-accent-soft text-accent")}>
                   <Icon name={it.icon} size={19} />
                 </span>
@@ -127,26 +128,44 @@ function isDarkNow() {
   return attr ? attr === "dark" : window.matchMedia("(prefers-color-scheme: dark)").matches;
 }
 
-export function ThemeToggle() {
+/** Same key as the inline script in app/layout.tsx (per site, so dev and main don't share it). */
+const THEME_KEY = `${STORAGE_NS}:theme`;
+
+function useTheme(): [dark: boolean, toggle: () => void] {
   const dark = useSyncExternalStore(subscribeTheme, isDarkNow, () => false);
   const toggle = () => {
     const next = !dark;
     document.documentElement.dataset.theme = next ? "dark" : "light";
     try {
-      localStorage.setItem("andoza:theme", next ? "dark" : "light");
+      localStorage.setItem(THEME_KEY, next ? "dark" : "light");
     } catch {
       /* storage blocked */
     }
     window.dispatchEvent(new Event("andoza-theme"));
   };
+  return [dark, toggle];
+}
+
+export function ThemeToggle({ className }: { className?: string }) {
+  const [dark, toggle] = useTheme();
   return (
     <button
       type="button"
       onClick={toggle}
       aria-label={dark ? "Yorug‘ rejim" : "Qorong‘i rejim"}
-      className="grid h-10 w-10 place-items-center rounded-full border border-rule bg-sheet text-muted transition hover:text-ink"
+      className={cn("grid h-10 w-10 place-items-center rounded-full border border-rule bg-sheet text-muted transition hover:text-ink", className)}
     >
       <Icon name={dark ? "sun" : "moon"} />
+    </button>
+  );
+}
+
+/** Theme switch as a user-menu row (phones, where the header has no room for the round button). */
+function ThemeMenuItem({ className }: { className?: string }) {
+  const [dark, toggle] = useTheme();
+  return (
+    <button type="button" onClick={toggle} className={cn("flex w-full items-center gap-2.5 px-4 py-2.5 text-left text-[13.5px] hover:bg-paper", className)}>
+      <Icon name={dark ? "sun" : "moon"} size={16} /> {dark ? "Yorug‘ rejim" : "Qorong‘i rejim"}
     </button>
   );
 }
@@ -197,7 +216,25 @@ export function NotificationBell({ items }: { items: Notification[] }) {
   );
 }
 
-export function UserMenu({ name, hue, role, subtitle, profileHref }: { name: string; hue: number; role: Role; subtitle: string; profileHref: string }) {
+export function UserMenu({
+  id,
+  name,
+  hue,
+  role,
+  subtitle,
+  profileHref,
+  more = [],
+}: {
+  /** user id: persona photo */
+  id?: string;
+  name: string;
+  hue: number;
+  role: Role;
+  subtitle: string;
+  profileHref: string;
+  /** sections that don't fit in the phone tab bar (shown below lg only) */
+  more?: NavItem[];
+}) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   useOutside(ref, () => setOpen(false));
@@ -210,7 +247,7 @@ export function UserMenu({ name, hue, role, subtitle, profileHref }: { name: str
         aria-haspopup="menu"
         aria-expanded={open}
       >
-        <Avatar name={name} hue={hue} size={32} />
+        <Avatar name={name} id={id} hue={hue} size={32} />
         <span className="hidden max-w-[150px] truncate text-left text-[13px] font-semibold leading-tight sm:block">
           {name}
           <span className="block text-[11px] font-normal text-muted">{role === "designer" ? "Dizayner" : "Buyurtmachi"}</span>
@@ -225,14 +262,25 @@ export function UserMenu({ name, hue, role, subtitle, profileHref }: { name: str
           <Link href={profileHref} onClick={() => setOpen(false)} className="flex items-center gap-2.5 px-4 py-2.5 text-[13.5px] hover:bg-paper">
             <Icon name="portfolio" size={16} /> {role === "designer" ? "Mening profilim" : "Mening brieflarim"}
           </Link>
-          <Link href="/login?mode=signin" onClick={() => setOpen(false)} className="flex items-center gap-2.5 px-4 py-2.5 text-[13.5px] hover:bg-paper">
+          {more.map((it) => (
+            <Link key={it.href} href={it.href} onClick={() => setOpen(false)} className="flex items-center gap-2.5 px-4 py-2.5 text-[13.5px] hover:bg-paper lg:hidden">
+              <Icon name={it.icon} size={16} /> {it.label}
+            </Link>
+          ))}
+          <ThemeMenuItem className="sm:hidden" />
+          <Link href="/login?mode=signin" onClick={() => setOpen(false)} className="flex items-center gap-2.5 border-t border-rule px-4 py-2.5 text-[13.5px] hover:bg-paper">
             <Icon name="users" size={16} /> Boshqa rolga o‘tish
           </Link>
-          <form action={resetDemo}>
-            <button className="flex w-full items-center gap-2.5 px-4 py-2.5 text-left text-[13.5px] hover:bg-paper">
-              <Icon name="reset" size={16} /> Demo ma’lumotlarini tiklash
-            </button>
-          </form>
+          <button
+            type="button"
+            onClick={() => {
+              setOpen(false);
+              void resetDemo();
+            }}
+            className="flex w-full items-center gap-2.5 px-4 py-2.5 text-left text-[13.5px] hover:bg-paper"
+          >
+            <Icon name="reset" size={16} /> Demo ma’lumotlarini tiklash
+          </button>
           <form action={logout} className="border-t border-rule">
             <button className="flex w-full items-center gap-2.5 px-4 py-2.5 text-left text-[13.5px] text-rose hover:bg-paper">
               <Icon name="logout" size={16} /> Chiqish

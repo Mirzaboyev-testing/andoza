@@ -110,6 +110,8 @@ export interface DesignerProfile {
   experience?: ExperienceItem[];
   /** spoken languages, e.g. ["O‘zbek", "Rus", "Ingliz"] */
   languages?: string[];
+  /** accepted orders done before joining ANDOZA (off-platform history); counted toward the level */
+  pastOrders?: number;
 }
 
 export type ExperienceKind = "ish" | "talim" | "sertifikat" | "tanlov";
@@ -177,6 +179,8 @@ export interface Stage {
   sha256: string;
   createdAt: string;
   approvedBy?: string; // company name that accepted it
+  /** seeded thumbnail photo(s) from public/images/photos: 1 for a stage, up to 4 for a moodboard; missing = drawing */
+  photos?: string[];
 }
 
 export type BriefStatus = "open" | "in_progress" | "closed";
@@ -275,6 +279,12 @@ export interface Milestone {
   paidAt?: string;
   /** platform commission withheld from this payout (so‘m), set when paid */
   fee?: number;
+  /** what this milestone must contain, fixed when the contract is made (old data: see planFor) */
+  checklist?: string[];
+  /** expected file formats for this milestone */
+  formats?: string[];
+  /** Jarayon kartasi stage this milestone becomes when the contract completes */
+  stage?: StageType;
 }
 
 export interface Review {
@@ -310,6 +320,8 @@ export interface Product {
   sha256?: string;
   exclusiveSold?: boolean;
   createdAt: string;
+  /** exact cover photo (public/images/photos/<name>.jpg); "" = the drawing; missing = picked from the cover pool */
+  photo?: string;
 }
 
 export interface Order {

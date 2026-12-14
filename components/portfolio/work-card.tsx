@@ -47,18 +47,18 @@ export function WorkCard({ w, action, className }: { w: WorkItem; action?: React
         <div className="mt-auto pt-3.5">
           <div className="flex items-center justify-between gap-3 border-t border-rule pt-3">
             <Link href={`/designers/view?slug=${d.user.slug}`} className="flex min-w-0 items-center gap-2.5 rounded-full">
-              <Avatar name={d.user.name} hue={d.user.hue} size={32} />
+              <Avatar name={d.user.name} id={d.user.id} hue={d.user.hue} size={32} />
               <span className="min-w-0">
                 <span className="block truncate text-[13.5px] font-semibold leading-tight underline-offset-4 hover:underline">{d.user.name}</span>
                 <span className="block truncate text-[11.5px] text-muted">
-                  {LEVEL_LABEL[d.profile.level]} · <span className={d.profile.available ? "font-semibold text-ok" : ""}>{d.profile.available ? "● Bo‘sh" : "Band"}</span>
+                  {LEVEL_LABEL[d.profile.level]} · <span className={d.profile.available ? "font-semibold text-ok" : ""}>{d.profile.available ? "● Buyurtma oladi" : "Band"}</span>
                 </span>
               </span>
             </Link>
             <span className="grid flex-none justify-items-end gap-1">
               <StageDots done={done} />
               <span className="font-mono text-[11px] text-muted">
-                {w.done}/{STAGE_ORDER.length} jarayon
+                {w.done}/{STAGE_ORDER.length} bosqich
               </span>
             </span>
           </div>

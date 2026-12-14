@@ -216,7 +216,7 @@ export function DesignerFilters({
               onChange={(e) => set("available", e.target.checked)}
             />
             <span aria-hidden className={cn("h-2 w-2 rounded-full", state.available ? "bg-ok" : "bg-rule")} />
-            Faqat bo‘sh
+            Buyurtma oladi
           </label>
           {active && (
             <button

@@ -6,7 +6,8 @@ import { useDB } from "@/lib/db";
 import { useUser } from "@/lib/session";
 import { getDesigner } from "@/lib/queries";
 import { LICENSE_LABEL, PRODUCT_TYPE_LABEL, SKILL_LABEL } from "@/lib/labels";
-import { dateUz, shortHash, som, somShort, stamp, timeAgo } from "@/lib/format";
+import { dateUz, daysLeft, shortHash, som, somShort, stamp, timeAgo } from "@/lib/format";
+import { SHOP_FEE_PCT, splitPayout } from "@/lib/rules";
 import type { ArtVariant, Product, ProductType, StageType } from "@/lib/types";
 import { Art, StageThumb } from "@/components/art/art";
 import { Avatar, Chip } from "@/components/ui/primitives";
@@ -14,6 +15,7 @@ import { NotFoundView } from "@/components/ui/page-states";
 import { ProductVisual } from "@/components/shop/product-visual";
 import { PreorderMeter, ProductCard, fromPrice, licensesOf, ratingText } from "@/components/shop/product-card";
 import { BuyBox } from "@/components/shop/buy-box";
+import { pageTitle } from "@/lib/env";
 
 type Detail = { stage?: StageType; art?: ArtVariant; label: string; sub: string };
 const DETAILS: Record<ProductType, [Detail, Detail]> = {
@@ -53,13 +55,17 @@ export function ProductView() {
   const owned = db.orders
     .filter((o) => o.productId === p.id && o.buyerId === user.id)
     .map((o) => ({ license: o.license, orderId: o.id, createdAt: o.createdAt, price: o.price }));
-  const options = p.exclusiveSold
+  // an ended pre-order takes no more orders (buyers still see their certificates)
+  const preorderEnded = Boolean(p.preorder && daysLeft(p.preorder.endsAt) <= 0);
+  const options = p.exclusiveSold || preorderEnded
     ? []
     : licensesOf(p)
         .filter((l) => !owned.some((o) => o.license === l))
         .map((l) => ({ license: l, price: p.prices[l] ?? 0 }));
   const orders = db.orders.filter((o) => o.productId === p.id).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-  const revenue = orders.reduce((s, o) => s + o.price, 0);
+  // what reached the seller: price minus the platform's shop share (old orders have no stored fee)
+  const sellerNet = orders.reduce((s, o) => s + o.price - (o.fee ?? splitPayout(o.price, SHOP_FEE_PCT).fee), 0);
+  const company = user.role === "company" ? db.companies.find((c) => c.userId === user.id) : undefined;
 
   const live = (x: Product) => !x.exclusiveSold && x.id !== p.id;
   const more = db.products.filter((x) => live(x) && x.designerId === p.designerId).slice(0, 3);
@@ -70,7 +76,7 @@ export function ProductView() {
 
   return (
     <div className="rise">
-      <title>{`${p.title} · ANDOZA`}</title>
+      <title>{pageTitle(p.title)}</title>
       <nav aria-label="Yo‘l" className="mb-5 flex min-w-0 items-center gap-2 font-mono text-[11.5px] uppercase tracking-[0.06em] text-muted">
         <Link href="/shop" className="hover:text-ink">
           Do‘kon
@@ -87,7 +93,7 @@ export function ProductView() {
         {/* gallery */}
         <section aria-label="Galereya" className="grid content-start gap-3">
           <div className="group relative overflow-hidden rounded-3xl border border-rule">
-            <ProductVisual type={p.type} cover={p.cover} seed={p.id} className="aspect-[5/4]" />
+            <ProductVisual type={p.type} cover={p.cover} seed={p.id} src={p.photo} className="aspect-[5/4]" />
             <span className="absolute left-3 top-3 z-10 rounded-full bg-sheet/90 px-3 py-1.5 font-mono text-[10.5px] font-medium uppercase tracking-[0.08em] text-ink backdrop-blur">
               {PRODUCT_TYPE_LABEL[p.type]}
             </span>
@@ -131,7 +137,7 @@ export function ProductView() {
 
           {author && (
             <Link href={`/designers/view?slug=${author.slug}`} className="lift flex items-center gap-3 rounded-2xl border border-rule bg-sheet p-3.5">
-              <Avatar name={author.name} hue={author.hue} size={46} />
+              <Avatar name={author.name} id={author.id} hue={author.hue} size={46} />
               <span className="min-w-0 flex-1">
                 <span className="label block">Muallif</span>
                 <span className="display block truncate text-[19px] leading-tight">{author.name}</span>
@@ -154,7 +160,7 @@ export function ProductView() {
               ["Formatlar", p.formats.join(" · ")],
               ["O‘lchamlar", p.sizes ?? "—"],
               ["Litsenziyalar", licensesOf(p).map((l) => LICENSE_LABEL[l]).join(" · ")],
-              ["Fayl", p.fileName ? `✓ ${p.fileName}` : "Xariddan so‘ng"],
+              ["Fayl", p.fileName ? `✓ ${p.fileName}` : p.formats.includes("Tayyor kiyim") ? "Yo‘q, tayyor kiyim" : "Demo: fayl biriktirilmagan"],
             ].map(([k, v]) => (
               <div key={k} className="min-w-0 bg-sheet px-4 py-3">
                 <dt className="label">{k}</dt>
@@ -175,10 +181,10 @@ export function ProductView() {
               <div className="grid grid-cols-3 gap-px overflow-hidden rounded-2xl border border-rule bg-rule">
                 {[
                   ["Sotuvlar", String(p.sales)],
-                  ["ANDOZA orqali", revenue ? somShort(revenue).replace(" so‘m", "") : "0"],
+                  [`Sizga (${SHOP_FEE_PCT}% ulushdan keyin)`, sellerNet ? somShort(sellerNet).replace(" so‘m", "") : "0"],
                   ["Reyting", p.rating ? p.rating.toString().replace(".", ",") : "—"],
                 ].map(([k, v]) => (
-                  <div key={k} className="bg-sheet p-4">
+                  <div key={k} className="flex flex-col justify-between bg-sheet p-4">
                     <p className="label">{k}</p>
                     <p className="display mt-1.5 text-[28px] leading-none [font-variant-numeric:lining-nums_tabular-nums]">{v}</p>
                   </div>
@@ -195,7 +201,7 @@ export function ProductView() {
                       const b = users.get(o.buyerId);
                       return (
                         <li key={o.id} className="flex items-center gap-3 px-4 py-3">
-                          <Avatar name={b?.name ?? "?"} hue={b?.hue} size={32} />
+                          <Avatar name={b?.name ?? "?"} id={b?.id} hue={b?.hue} size={32} />
                           <span className="min-w-0 flex-1">
                             <span className="block truncate text-[13.5px] font-semibold">{b?.name ?? "Xaridor"}</span>
                             <span className="block font-mono text-[11px] text-muted">{timeAgo(o.createdAt)}</span>
@@ -220,12 +226,20 @@ export function ProductView() {
                   options={options}
                   owned={owned}
                   preorder={Boolean(p.preorder)}
+                  readyMade={p.formats.includes("Tayyor kiyim")}
                   fileUrl={p.fileUrl}
                   fileName={p.fileName}
                   sha256={p.sha256}
                   designerName={author?.name ?? "Dizayner"}
                   buyerName={user.name}
+                  balance={company?.balance}
                 />
+              )}
+              {preorderEnded && !p.exclusiveSold && (
+                <div className="pattern-paper rounded-2xl border border-dashed border-rule p-5 text-center">
+                  <p className="display text-[22px]">Oldindan buyurtma muddati tugagan</p>
+                  <p className="mt-1.5 text-[13.5px] text-muted">Bu partiyaga buyurtma endi qabul qilinmaydi. Muallifning boshqa ishlarini ko‘ring.</p>
+                </div>
               )}
               {p.exclusiveSold && !owned.some((o) => o.license === "eksklyuziv") && (
                 <div className="pattern-paper rounded-2xl border border-dashed border-rule p-5 text-center">

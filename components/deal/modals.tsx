@@ -7,7 +7,7 @@ import { Avatar, Button, Field, Ring, inputClass } from "@/components/ui/primiti
 import { acceptProposal, requestChanges, submitMilestone } from "@/lib/actions/deals";
 import { cn, som } from "@/lib/format";
 import { AUTO_RELEASE_HOURS, CUSTOMER_FEE_PCT } from "@/lib/rules";
-import { planFor, splitTotal } from "./plan";
+import { MILESTONE_PLAN, planFor, splitTotal, type PlanStep } from "./plan";
 import { PlanTape } from "./visuals";
 
 // Client-side modals of the deal flow. Every action re-validates on the server.
@@ -16,6 +16,8 @@ import { PlanTape } from "./visuals";
 
 export function ChooseProposalModal(props: {
   proposalId: string;
+  /** user id: picks the persona photo for the avatar */
+  designerId?: string;
   designerName: string;
   designerHue: number;
   designerMeta: string;
@@ -26,6 +28,8 @@ export function ChooseProposalModal(props: {
   others: number;
   /** IP_OWNER_LABEL of the brief */
   ipLabel: string;
+  /** milestone plan of this brief (planForBrief) */
+  plan?: readonly PlanStep[];
 }) {
   const first = props.designerName.split(" ")[0];
   return (
@@ -45,6 +49,7 @@ export function ChooseProposalModal(props: {
 
 function ChooseBody({
   proposalId,
+  designerId,
   designerName,
   designerHue,
   designerMeta,
@@ -54,10 +59,11 @@ function ChooseBody({
   balance,
   others,
   ipLabel,
+  plan: steps,
   first,
 }: Parameters<typeof ChooseProposalModal>[0] & { first: string }) {
   const close = useCloseModal();
-  const plan = splitTotal(price);
+  const plan = splitTotal(price, steps ?? MILESTONE_PLAN);
   // Customers pay no commission: escrow receives exactly the agreed price.
   const serviceFee = Math.round((price * CUSTOMER_FEE_PCT) / 100);
   const payNow = price + serviceFee;
@@ -69,7 +75,7 @@ function ChooseBody({
       <input type="hidden" name="proposalId" value={proposalId} />
 
       <div className="flex items-center gap-3">
-        <Avatar name={designerName} hue={designerHue} size={46} />
+        <Avatar name={designerName} id={designerId} hue={designerHue} size={46} />
         <div className="min-w-0 flex-1">
           <p className="display truncate text-[21px] leading-tight">{designerName}</p>
           <p className="truncate text-[12.5px] text-muted">
@@ -262,7 +268,7 @@ function SubmitBody({ milestoneId, checklist, formats }: { milestoneId: string; 
           {file ? (
             <>
               <span className="max-w-full truncate font-mono text-[13px] font-semibold">{file.name}</span>
-              <span className="text-[12px] text-muted">{(file.size / 1024 / 1024).toFixed(2).replace(".", ",")} MB · boshqasini tanlash</span>
+              <span className="text-[12px] text-muted">{file.size >= 1024 * 1024 ? `${(file.size / 1024 / 1024).toFixed(1).replace(".", ",")} MB` : `${Math.max(1, Math.round(file.size / 1024))} KB`} · boshqasini tanlash</span>
             </>
           ) : (
             <>

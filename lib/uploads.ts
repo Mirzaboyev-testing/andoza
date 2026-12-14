@@ -5,6 +5,8 @@ import { isImage } from "./format";
 // Mualliflik muhri. To fit in browser storage, images are downscaled to a JPEG
 // preview and small non-image files are kept as data URLs; large non-image files
 // keep only their name and hash (the seal still works).
+// { original: true } (shop files, which buyers download): never downscale; a file
+// too large for browser storage keeps only its name and hash.
 
 export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
 const MAX_INLINE_BYTES = 400 * 1024;
@@ -46,13 +48,13 @@ async function imagePreview(file: File): Promise<string> {
 }
 
 /** Save a File from FormData. Returns null when no file was chosen. Throws on oversize. */
-export async function saveUpload(file: File | string | null | undefined): Promise<SavedFile | null> {
+export async function saveUpload(file: File | string | null | undefined, opts: { original?: boolean } = {}): Promise<SavedFile | null> {
   if (!file || typeof file === "string" || file.size === 0) return null;
   if (file.size > MAX_UPLOAD_BYTES) throw new Error("Fayl 10 MB dan katta");
   const sha256 = await sha256Hex(await file.arrayBuffer());
   let url = "";
   try {
-    if (isImage(file.type, file.name) && !/svg/i.test(file.type) && !/\.svg$/i.test(file.name)) {
+    if (!opts.original && isImage(file.type, file.name) && !/svg/i.test(file.type) && !/\.svg$/i.test(file.name)) {
       url = await imagePreview(file);
     } else if (file.size <= MAX_INLINE_BYTES) {
       url = await readAsDataUrl(file);

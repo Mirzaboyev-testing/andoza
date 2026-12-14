@@ -30,7 +30,7 @@ export function NewBriefView() {
             <br className="hidden sm:block" /> <em className="italic text-accent">Qolganini AI to‘ldiradi.</em>
           </>
         }
-        description="Kategoriya, mato, muddat, byudjet va kerakli ko‘nikmalarni AI aniqlaydi. Siz tekshirasiz, mos dizaynerlar foiz bilan chiqadi."
+        description="Kategoriya, mato, muddat, byudjet va kerakli ko‘nikmalarni AI aniqlaydi. Siz tekshirasiz, mos dizaynerlar moslik foizi bilan chiqadi."
       />
       <SmartBrief key={initialText} companyName={company?.user.name ?? user.name} today={today} initialText={initialText} />
     </div>

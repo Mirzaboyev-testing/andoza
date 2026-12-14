@@ -134,6 +134,11 @@ export const LICENSE_RULE: Record<License, string> = {
   eksklyuziv: "Barcha huquq xaridorga o‘tadi, dizayn do‘kondan olinadi.",
 };
 
+/** License rule for a product; a ready-made garment (formats: «Tayyor kiyim») is worn, not sewn by the buyer. */
+export function licenseRule(license: License, readyMade = false): string {
+  return readyMade && license === "shaxsiy" ? "Xaridor o‘zi kiyadi. Qayta sotish uchun emas." : LICENSE_RULE[license];
+}
+
 export const JOB_TYPE_LABEL: Record<JobType, string> = {
   doimiy: "Doimiy ish",
   amaliyot: "Amaliyot",

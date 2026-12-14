@@ -16,6 +16,7 @@ import { StageUploadButton } from "@/components/portfolio/stage-upload";
 import { MentorRequestButton } from "@/components/portfolio/mentor-request";
 import { CopyHash, SealVerifier, type SealEntry, type SealSample } from "@/components/portfolio/seal-verifier";
 import { STAGE_HINT } from "@/components/portfolio/options";
+import { pageTitle } from "@/lib/env";
 
 const num = (t: StageType) => String(STAGE_ORDER.indexOf(t) + 1).padStart(2, "0");
 const seedText = (s: Stage) => `andoza:${s.id}`;
@@ -65,7 +66,7 @@ export function ProcessCardView() {
 
   return (
     <div className="rise">
-      <title>{`${project.title} · Jarayon kartasi · ANDOZA`}</title>
+      <title>{pageTitle(`${project.title} · Jarayon kartasi`)}</title>
       <nav aria-label="Yo‘l" className="mb-5 flex min-w-0 items-center gap-2 text-[13px] text-muted">
         <Link href="/designers" className="hover:text-ink">
           Dizaynerlar
@@ -124,7 +125,7 @@ export function ProcessCardView() {
             <p className="label pb-1.5 leading-relaxed">
               bosqich
               <br />
-              tasdiqlangan
+              muhrlangan
             </p>
           </div>
           <div className="mt-4 grid max-w-md grid-cols-7 gap-1" aria-hidden>
@@ -138,7 +139,7 @@ export function ProcessCardView() {
               href={`/designers/view?slug=${d.user.slug}`}
               className="flex items-center gap-3 rounded-2xl border border-rule bg-sheet p-3 pr-4 transition hover:border-ink/30"
             >
-              <Avatar name={d.user.name} hue={d.user.hue} size={44} />
+              <Avatar name={d.user.name} id={d.user.id} hue={d.user.hue} size={44} />
               <span className="min-w-0 flex-1">
                 <span className="block truncate font-semibold">{d.user.name}</span>
                 <span className="block truncate text-[12.5px] text-muted">
@@ -151,7 +152,7 @@ export function ProcessCardView() {
             </Link>
             {isCompany && (
               <ButtonLink href={`/designers/view?slug=${d.user.slug}`} className="mt-3 w-full sm:w-auto">
-                Shu dizaynerga buyurtma berish
+                Dizayner profili va paketlari
               </ButtonLink>
             )}
           </div>
@@ -187,6 +188,7 @@ export function ProcessCardView() {
                         isImage={isImage(s.fileType, s.fileName)}
                         fileName={s.fileName}
                         seed={project.id}
+                        photos={s.photos}
                         className="aspect-[3/4] w-full transition duration-300 group-hover:-translate-y-0.5 group-hover:shadow-soft"
                       />
                     </a>
@@ -334,7 +336,15 @@ export function ProcessCardView() {
                     id={`st-${s.type}`}
                     className="grid scroll-mt-24 grid-cols-[56px_minmax(0,1fr)] gap-4 border-b border-rule p-4 last:border-0 target:bg-accent-soft/50 sm:grid-cols-[72px_minmax(0,1fr)] sm:p-5"
                   >
-                    <StageThumb type={s.type} fileUrl={s.fileUrl} isImage={isImage(s.fileType, s.fileName)} fileName={s.fileName} seed={project.id} className="aspect-[3/4] w-full" />
+                    <StageThumb
+                      type={s.type}
+                      fileUrl={s.fileUrl}
+                      isImage={isImage(s.fileType, s.fileName)}
+                      fileName={s.fileName}
+                      seed={project.id}
+                      photos={s.photos}
+                      className="aspect-[3/4] w-full"
+                    />
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
                         <p className="text-[15px] font-semibold">
@@ -426,7 +436,7 @@ export function ProcessCardView() {
 function ProjectMissing() {
   return (
     <div className="rise mx-auto grid max-w-xl justify-items-center gap-5 py-10 text-center">
-      <title>Karta topilmadi · ANDOZA</title>
+      <title>{pageTitle("Karta topilmadi")}</title>
       <div className="grid w-full max-w-sm grid-cols-3 gap-2">
         <StageThumb type="sketch" className="aspect-[3/4]" />
         <div className="pattern-paper aspect-[3/4] rounded-xl border-[1.5px] border-dashed border-rule" />
@@ -448,7 +458,7 @@ function MentorNote({ note, db }: { note: MentorReview; db: DB }) {
     <Card className="p-5 sm:p-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:gap-6">
         <div className="flex items-center gap-3 sm:w-[210px] sm:flex-none sm:flex-col sm:items-start">
-          <Avatar name={name} hue={mentor?.user.hue ?? 230} size={52} />
+          <Avatar name={name} id={mentor?.user.id} hue={mentor?.user.hue ?? 230} size={52} />
           <div className="min-w-0">
             {mentor ? (
               <Link href={`/designers/view?slug=${mentor.user.slug}`} className="block truncate font-semibold hover:underline">

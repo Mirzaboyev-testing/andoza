@@ -7,7 +7,7 @@ import { COMPANY_KIND_LABEL, LEVEL_LABEL } from "@/lib/labels";
 import { somShort } from "@/lib/format";
 import type { User } from "@/lib/types";
 import { IkatDefs } from "@/components/art/art";
-import { MOBILE_NAV, TOP_NAV, sidebarFor } from "./nav";
+import { TOP_NAV, mobileNavFor, moreNavFor, sidebarFor } from "./nav";
 import { MobileTabs, NotificationBell, SideNav, ThemeToggle, TopNav, UserMenu } from "./shell-client";
 import { Icon } from "./icons";
 import { CUSTOMER_FEE_PCT, REDUCED_FEE_PCT, STANDARD_FEE_PCT } from "@/lib/rules";
@@ -76,14 +76,15 @@ export function AppShell({ user, children }: { user: User; children: React.React
             {user.role === "company" && (
               <Link
                 href="/briefs/new"
-                className="hidden h-10 items-center gap-2 rounded-full bg-ink px-4 text-[13.5px] font-semibold text-sheet transition hover:opacity-90 md:inline-flex"
+                className="inline-flex h-10 w-10 items-center justify-center gap-2 rounded-full bg-ink text-[13.5px] font-semibold text-sheet transition hover:opacity-90 md:w-auto md:px-4"
               >
-                <Icon name="spark" size={16} /> Yangi brief
+                <Icon name="spark" size={16} /> <span className="sr-only md:not-sr-only">Yangi brief</span>
               </Link>
             )}
-            <ThemeToggle />
+            {/* phones: the theme switch lives in the user menu */}
+            <ThemeToggle className="hidden sm:grid" />
             <NotificationBell items={notifications} />
-            <UserMenu name={user.name} hue={user.hue} role={user.role} subtitle={subtitle} profileHref={profileHref} />
+            <UserMenu id={user.id} name={user.name} hue={user.hue} role={user.role} subtitle={subtitle} profileHref={profileHref} more={moreNavFor(user.role, user.slug)} />
           </div>
         </div>
       </header>
@@ -95,7 +96,7 @@ export function AppShell({ user, children }: { user: User; children: React.React
             <p className="font-mono text-[10.5px] uppercase tracking-[0.1em] opacity-70">{user.role === "designer" ? "Komissiya" : "Buyurtmachi uchun"}</p>
             <p className="display mt-2 text-[19px] leading-snug">
               {user.role === "designer"
-                ? `Faqat pul olganda: ${STANDARD_FEE_PCT}%, takroriy mijozda ${REDUCED_FEE_PCT}%`
+                ? `Faqat pul olganda: ${STANDARD_FEE_PCT}%; takroriy mijoz, talaba va junior uchun ${REDUCED_FEE_PCT}%`
                 : `Brief, arizalar va tanlash bepul. Komissiya ${CUSTOMER_FEE_PCT}%`}
             </p>
             <p className="mt-2 text-[12.5px] opacity-70">
@@ -106,7 +107,7 @@ export function AppShell({ user, children }: { user: User; children: React.React
         <main className="min-w-0 pb-28 pt-7 lg:pb-16">{children}</main>
       </div>
 
-      <MobileTabs items={MOBILE_NAV} />
+      <MobileTabs items={mobileNavFor(user.role)} />
     </div>
   );
 }

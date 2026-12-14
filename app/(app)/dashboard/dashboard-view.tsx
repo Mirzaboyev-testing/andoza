@@ -5,6 +5,7 @@ import { useDB } from "@/lib/db";
 import { useUser } from "@/lib/session";
 import {
   briefsOfCompany,
+  coverTiles,
   projectsOf,
   savedDesigners,
   contractsOf,
@@ -18,10 +19,10 @@ import {
 import { matchScore, rankDesigners } from "@/lib/match";
 import { som, somShort } from "@/lib/format";
 import { designerEarnings, feeRuleLine, type DesignerEarnings } from "@/lib/earnings";
-import { FEE_REASON_LABEL, REDUCED_FEE_PCT } from "@/lib/rules";
+import { FEE_REASON_LABEL, REDUCED_FEE_PCT, activeProposals } from "@/lib/rules";
 import type { DB, User } from "@/lib/types";
 import { Art } from "@/components/art/art";
-import { BriefCard, DesignerCard } from "@/components/cards/cards";
+import { BriefCard, CoverTileArt, DesignerCard } from "@/components/cards/cards";
 import { EscrowTape, StitchGrid, StyleDna } from "@/components/ui/data-viz";
 import { ButtonLink, Card, Empty, SectionHead, Stat } from "@/components/ui/primitives";
 
@@ -165,6 +166,8 @@ function DesignerHome({ user, db }: { user: User; db: DB }) {
     .reduce((s, m) => s + m.amount, 0);
   const pendingProposals = db.proposals.filter((p) => p.designerId === user.id && p.status === "pending").length;
   const myProjects = projectsOf(user.id, db);
+  // Hero mosaic: the latest own work (with its title and season), then the next ones; empty slots are drawings.
+  const [heroMain, heroB, heroC] = coverTiles(myProjects, me.profile.covers, 3, db);
   const isNew = myProjects.length === 0;
   const earnings = designerEarnings(user.id, db);
   const steps: Step[] = [
@@ -214,9 +217,9 @@ function DesignerHome({ user, db }: { user: User; db: DB }) {
           </div>
         </div>
         <div className="hidden grid-cols-2 grid-rows-2 gap-1.5 p-1.5 md:grid">
-          <Art variant={me.profile.covers[0] ?? "studio"} label="So‘nggi ish" sub="AW26" className="row-span-2 rounded-2xl" />
-          <Art variant={me.profile.covers[1] ?? "ikat"} className="rounded-2xl" />
-          <Art variant={me.profile.covers[2] ?? "pleat"} className="rounded-2xl" />
+          <CoverTileArt tile={heroMain ?? { variant: "studio" }} caption className="row-span-2 rounded-2xl" />
+          <CoverTileArt tile={heroB ?? { variant: "ikat" }} className="rounded-2xl" />
+          <CoverTileArt tile={heroC ?? { variant: "pleat" }} className="rounded-2xl" />
         </div>
       </section>
 
@@ -224,8 +227,7 @@ function DesignerHome({ user, db }: { user: User; db: DB }) {
         <Stat
           label="Profil ko‘rishlar"
           value={me.profile.views.toLocaleString("ru-RU")}
-          hint={me.profile.views > 0 ? "↑ 18% shu oy" : "Jarayon kartasi qo‘shsangiz ko‘payadi"}
-          tone={me.profile.views > 0 ? "ok" : undefined}
+          hint={me.profile.views > 0 ? "profil sahifangizni ko‘rganlar" : "Jarayon kartasi qo‘shsangiz ko‘payadi"}
         />
         <Stat label="Mos brieflar" value={good.length} hint={`${pendingProposals} ta arizangiz kutilmoqda`} />
         <Stat label="Escrow’da" value={somShort(held).replace(" so‘m", "")} hint="so‘m, bosqich qabul qilinsa o‘tadi" tone="accent" />
@@ -273,7 +275,9 @@ function CompanyHome({ user, db }: { user: User; db: DB }) {
   const { hello, date } = greeting();
   const briefs = briefsOfCompany(user.id, db);
   const open = briefs.filter((b) => b.status === "open");
+  // Pending = still in the pipeline; new = not opened yet (stage «yangi», the default).
   const proposals = db.proposals.filter((p) => briefs.some((b) => b.id === p.briefId) && p.status === "pending");
+  const fresh = proposals.filter((p) => (p.stage ?? "yangi") === "yangi");
   const held = contractsOf(user.id, db)
     .filter((c) => c.status === "active")
     .flatMap((c) => milestonesOf(c.id, db))
@@ -310,7 +314,11 @@ function CompanyHome({ user, db }: { user: User; db: DB }) {
             {hello}, {user.name.replace(" (demo)", "")}
           </h1>
           <p className="mt-1.5 text-[15px] text-muted">
-            {proposals.length ? `Brieflaringizga ${proposals.length} ta yangi ariza keldi.` : "Yangi brief e’lon qiling, mos dizaynerlar ariza yuboradi."}
+            {fresh.length
+              ? `Brieflaringizga ${fresh.length} ta yangi ariza keldi.`
+              : proposals.length
+                ? `Brieflaringizda ${proposals.length} ta faol ariza bor.`
+                : "Yangi brief e’lon qiling, mos dizaynerlar ariza yuboradi."}
           </p>
         </div>
         <ButtonLink href="/briefs/new" variant="solid">
@@ -345,7 +353,7 @@ function CompanyHome({ user, db }: { user: User; db: DB }) {
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label="Ochiq brieflar" value={open.length} hint={`${briefs.length} ta jami`} />
-        <Stat label="Yangi arizalar" value={proposals.length} hint="ko‘rib chiqish kutilmoqda" tone="rose" />
+        <Stat label="Yangi arizalar" value={fresh.length} hint={`${proposals.length} ta faol ariza`} tone={fresh.length ? "rose" : undefined} />
         <Stat label="Escrow’da" value={somShort(held).replace(" so‘m", "")} hint="so‘m, bosqichlarga bo‘lingan" tone="accent" />
         <Stat label="Balans (demo)" value={somShort(me.profile.balance).replace(" so‘m", "")} hint="so‘m" />
       </div>
@@ -354,7 +362,7 @@ function CompanyHome({ user, db }: { user: User; db: DB }) {
       {briefs.length ? (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {briefs.slice(0, 3).map((b) => (
-            <BriefCard key={b.id} brief={b} company={user} proposals={db.proposals.filter((p) => p.briefId === b.id).length} />
+            <BriefCard key={b.id} brief={b} company={user} proposals={activeProposals(db.proposals, b.id).length} />
           ))}
         </div>
       ) : (

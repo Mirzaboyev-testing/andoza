@@ -1,11 +1,17 @@
 "use client";
 
-import { createContext, useCallback, useContext, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 
 type Tone = "default" | "ok" | "error";
 type Toast = { id: number; text: string; tone: Tone };
 
 const Ctx = createContext<(text: string, tone?: Tone) => void>(() => {});
+
+/**
+ * Non-React code (e.g. lib/db.ts) can show a toast too:
+ * window.dispatchEvent(new CustomEvent("andoza-toast", { detail: { text, tone: "error", ms: 9000 } }))
+ */
+const TOAST_EVENT = "andoza-toast";
 
 /** Show a toast from any client component: const toast = useToast(); toast("Saqlandi", "ok") */
 export function useToast() {
@@ -16,11 +22,20 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   const [items, setItems] = useState<Toast[]>([]);
   const next = useRef(1);
 
-  const push = useCallback((text: string, tone: Tone = "default") => {
+  const push = useCallback((text: string, tone: Tone = "default", ms = 3200) => {
     const id = next.current++;
     setItems((xs) => [...xs, { id, text, tone }]);
-    setTimeout(() => setItems((xs) => xs.filter((t) => t.id !== id)), 3200);
+    setTimeout(() => setItems((xs) => xs.filter((t) => t.id !== id)), ms);
   }, []);
+
+  useEffect(() => {
+    const onEvent = (e: Event) => {
+      const d = (e as CustomEvent<{ text?: string; tone?: Tone; ms?: number } | null>).detail;
+      if (d?.text) push(d.text, d.tone, d.ms);
+    };
+    window.addEventListener(TOAST_EVENT, onEvent);
+    return () => window.removeEventListener(TOAST_EVENT, onEvent);
+  }, [push]);
 
   return (
     <Ctx.Provider value={push}>

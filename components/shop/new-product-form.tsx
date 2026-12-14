@@ -3,7 +3,8 @@
 import { useState } from "react";
 import type { ArtVariant, License, ProductType } from "@/lib/types";
 import { LICENSE_LABEL, LICENSE_RULE, PRODUCT_TYPE_LABEL } from "@/lib/labels";
-import { cn, somShort } from "@/lib/format";
+import { cn, som, somShort } from "@/lib/format";
+import { SHOP_FEE_PCT, splitPayout } from "@/lib/rules";
 import { createProduct } from "@/lib/actions/shop";
 import { ActionForm, SubmitButton } from "@/components/ui/action-form";
 import { Art } from "@/components/art/art";
@@ -36,6 +37,8 @@ const COVERS: { v: ArtVariant; name: string }[] = [
 ];
 
 const digits = (s: string) => s.replace(/\D/g, "").slice(0, 10);
+const FEE_EXAMPLE = 120_000;
+const PRICE_HINT = `Bo‘sh qoldirilgan litsenziya taklif qilinmaydi. Kamida bittasini to‘ldiring. Har sotuvdan ANDOZA ${SHOP_FEE_PCT}% ulush oladi: ${som(FEE_EXAMPLE)}lik sotuvdan sizga ${som(splitPayout(FEE_EXAMPLE, SHOP_FEE_PCT).net)}.`;
 const grouped = (s: string) => (s ? Number(s).toLocaleString("ru-RU").replace(/\s/g, " ") : "");
 
 function Section({ n, title, hint, children }: { n: string; title: string; hint?: string; children: React.ReactNode }) {
@@ -130,7 +133,7 @@ export function NewProductForm({ designerName, tomorrow }: { designerName: strin
           </div>
         </Section>
 
-        <Section n="02" title="Fayl va format" hint="Fayl xariddan so‘ng ochiladi. U yuklanganda SHA-256 bilan muhrlanadi.">
+        <Section n="02" title="Fayl va format" hint="Fayl xariddan so‘ng asl holida ochiladi va yuklanganda SHA-256 bilan muhrlanadi. 400 KB dan katta fayl demo’da faqat nomi va muhri bilan saqlanadi.">
           <fieldset className="grid gap-2">
             <legend className="label mb-1.5">Formatlar</legend>
             <div className="flex flex-wrap gap-2">
@@ -190,7 +193,7 @@ export function NewProductForm({ designerName, tomorrow }: { designerName: strin
           </div>
         </Section>
 
-        <Section n="03" title="Litsenziya narxlari" hint="Bo‘sh qoldirilgan litsenziya taklif qilinmaydi. Kamida bittasini to‘ldiring.">
+        <Section n="03" title="Litsenziya narxlari" hint={PRICE_HINT}>
           {LICENSES.map((l) => (
             <div key={l} className="grid gap-2 rounded-xl border border-rule bg-paper p-3.5 sm:grid-cols-[minmax(0,1fr)_200px] sm:items-center sm:gap-4">
               <div className="min-w-0">

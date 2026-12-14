@@ -15,7 +15,7 @@ const MAX_TEXT = 600;
 
 async function requireCompany() {
   const user = await getCurrentUser();
-  if (!user || user.role !== "company") throw new Error("Faqat kompaniya hisobi uchun");
+  if (!user || user.role !== "company") throw new Error("Faqat buyurtmachi hisobi uchun");
   return user;
 }
 
@@ -94,7 +94,7 @@ function list(fd: FormData, key: string): string[] {
 /** Publish the brief, notify the 3 best-matching designers, go to the brief page. */
 export async function createBrief(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
   const user = await getCurrentUser();
-  if (!user || user.role !== "company") return { ok: false, message: "Brief e’lon qilish uchun kompaniya sifatida kiring." };
+  if (!user || user.role !== "company") return { ok: false, message: "Brief e’lon qilish uchun buyurtmachi sifatida kiring." };
 
   const draft = sanitizeDraft({
     title: String(fd.get("title") ?? ""),

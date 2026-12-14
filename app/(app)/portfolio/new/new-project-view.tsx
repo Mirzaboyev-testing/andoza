@@ -31,7 +31,7 @@ export function NewProjectView() {
         }
         description="Bitta rasm emas — moodboard’dan lookbook’gacha 7 bosqich. Kompaniya natijani emas, jarayonni ko‘radi va sizga ishonadi."
       />
-      <NewProjectForm designer={{ name: user.name, hue: user.hue, title: d?.profile.title ?? "Dizayner" }} />
+      <NewProjectForm designer={{ id: user.id, name: user.name, hue: user.hue, title: d?.profile.title ?? "Dizayner" }} />
     </div>
   );
 }

@@ -11,8 +11,12 @@ import { STORAGE_NS } from "./env";
 //   useDB()   — React hook: re-renders the component when data changes
 // During the static build (no window) everything reads the seed data.
 
-const KEY = `${STORAGE_NS}:db:v4`;
-const OLD_KEYS = [`${STORAGE_NS}:db:v1`, `${STORAGE_NS}:db:v2`, `${STORAGE_NS}:db:v3`];
+const KEY = `${STORAGE_NS}:db:v5`;
+const OLD_KEYS = [`${STORAGE_NS}:db:v1`, `${STORAGE_NS}:db:v2`, `${STORAGE_NS}:db:v3`, `${STORAGE_NS}:db:v4`];
+
+/** Shown once when a save fails (quota exceeded), through the toast provider's "andoza-toast" event. */
+const STORAGE_FULL_MESSAGE = "Brauzer xotirasi to‘ldi — o‘zgarishlar saqlanmaydi. «Demo ma’lumotlarini tiklash»ni bosing.";
+let warnedFull = false;
 
 let seedCache: DB | null = null;
 function seed(): DB {
@@ -40,9 +44,16 @@ function persist(): void {
   if (typeof window === "undefined" || !state) return;
   try {
     window.localStorage.setItem(KEY, JSON.stringify(state));
+    warnedFull = false;
   } catch {
-    // Quota exceeded or storage blocked: keep working in memory for this session.
+    // Quota exceeded or storage blocked: keep working in memory for this session,
+    // and tell the visitor once (actions still report success, so changes would silently vanish).
     console.warn("ANDOZA: brauzer xotirasiga saqlab bo‘lmadi, ma’lumotlar faqat shu sessiyada qoladi");
+    if (!warnedFull) {
+      warnedFull = true;
+      // Next tick, so the warning lands after the action's own toast.
+      setTimeout(() => window.dispatchEvent(new CustomEvent("andoza-toast", { detail: { text: STORAGE_FULL_MESSAGE, tone: "error", ms: 9000 } })), 0);
+    }
   }
 }
 

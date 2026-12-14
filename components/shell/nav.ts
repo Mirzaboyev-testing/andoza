@@ -10,7 +10,7 @@ export function sidebarFor(role: Role, slug: string): { title: string; items: Na
         title: "Ish joyi",
         items: [
           { href: "/dashboard", label: "Umumiy ko‘rinish", icon: "home" },
-          { href: `/designers/view?slug=${slug}`, label: "Mening portfolim", icon: "portfolio", match: "/designers/view" },
+          { href: `/designers/view?slug=${slug}`, label: "Mening profilim", icon: "portfolio", match: "/designers/view" },
           { href: "/briefs", label: "Sizga mos brieflar", icon: "brief", match: "/briefs" },
           { href: "/contracts", label: "Shartnomalar", icon: "contract" },
         ],
@@ -20,8 +20,8 @@ export function sidebarFor(role: Role, slug: string): { title: string; items: Na
         items: [
           { href: "/works", label: "Ishlar", icon: "works" },
           { href: "/shop", label: "Do‘kon", icon: "shop" },
-          { href: "/jobs", label: "Karyera va tanlovlar", icon: "career" },
-          { href: "/designers", label: "Hamkasblar", icon: "users", match: "/designers$" },
+          { href: "/jobs", label: "Karyera", icon: "career" },
+          { href: "/designers", label: "Dizaynerlar", icon: "users", match: "/designers$" },
         ],
       },
     ];
@@ -42,7 +42,7 @@ export function sidebarFor(role: Role, slug: string): { title: string; items: Na
         { href: "/works", label: "Ishlar", icon: "works" },
         { href: "/designers", label: "Dizaynerlar", icon: "users" },
         { href: "/shop", label: "Do‘kon", icon: "shop" },
-        { href: "/jobs", label: "Vakansiyalar", icon: "career" },
+        { href: "/jobs", label: "Karyera", icon: "career" },
       ],
     },
   ];
@@ -56,10 +56,24 @@ export const TOP_NAV: NavItem[] = [
   { href: "/jobs", label: "Karyera", icon: "career" },
 ];
 
-export const MOBILE_NAV: NavItem[] = [
-  { href: "/dashboard", label: "Bosh", icon: "home" },
-  { href: "/briefs", label: "Brieflar", icon: "brief" },
-  { href: "/designers", label: "Dizaynerlar", icon: "users" },
-  { href: "/shop", label: "Do‘kon", icon: "shop" },
-  { href: "/jobs", label: "Karyera", icon: "career" },
-];
+/**
+ * Phone tab bar: five tabs per role (Shartnomalar is the money flow, so both roles get it).
+ * Sidebar items that don't fit are listed in the user menu on phones (see moreNavFor).
+ */
+export function mobileNavFor(role: Role): NavItem[] {
+  const home: NavItem = { href: "/dashboard", label: "Bosh", icon: "home" };
+  const briefs: NavItem = { href: "/briefs", label: "Brieflar", icon: "brief" };
+  const contracts: NavItem = { href: "/contracts", label: "Shartnomalar", icon: "contract" };
+  const shop: NavItem = { href: "/shop", label: "Do‘kon", icon: "shop" };
+  return role === "designer"
+    ? [home, briefs, contracts, shop, { href: "/jobs", label: "Karyera", icon: "career" }]
+    : [home, briefs, contracts, { href: "/designers", label: "Dizaynerlar", icon: "users" }, shop];
+}
+
+/** Sidebar items missing from the phone tab bar (the profile and "Yangi brief" have their own buttons). */
+export function moreNavFor(role: Role, slug: string): NavItem[] {
+  const tabs = mobileNavFor(role).map((t) => t.href);
+  return sidebarFor(role, slug)
+    .flatMap((g) => g.items)
+    .filter((it) => !tabs.includes(it.href) && it.icon !== "portfolio" && it.href !== "/briefs/new");
+}

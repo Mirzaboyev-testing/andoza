@@ -10,6 +10,7 @@ import { Art } from "@/components/art/art";
 import { ActionForm, SubmitButton } from "@/components/ui/action-form";
 import { Avatar, ButtonLink, Card, Chip, Field, Ring, inputClass } from "@/components/ui/primitives";
 import { ProposalPriceFields } from "./fee";
+import { plainName } from "./plan";
 
 export type { RankedProposal } from "./hiring";
 
@@ -48,7 +49,7 @@ export function BriefHero({ brief, company, proposals }: { brief: Brief; company
         <h1 className="display text-[34px] leading-[1.04] sm:text-[46px]">{brief.title}</h1>
         {company && (
           <div className="flex items-center gap-3">
-            <Avatar name={company.user.name} hue={company.user.hue} size={38} />
+            <Avatar name={company.user.name} id={company.user.id} hue={company.user.hue} size={38} />
             <div className="min-w-0">
               <p className="truncate text-[14.5px] font-semibold">{company.user.name}</p>
               <p className="truncate text-[12.5px] text-muted">
@@ -293,7 +294,7 @@ const STAGE_HINT: Record<ApplicantStage, string> = {
   yangi: "Buyurtmachi arizangizni hali ochmagan. Har bir o‘zgarish bildirishnomada keladi.",
   korildi: "Buyurtmachi arizangizni ko‘rdi. Saralansangiz, bildirishnoma keladi.",
   saralangan: "Siz qisqa ro‘yxatdasiz: buyurtmachi saralanganlar orasidan tanlaydi.",
-  intervyu: "Buyurtmachi sizni intervyuga chaqirdi. Savollar va qo‘ng‘iroqqa tayyor turing.",
+  intervyu: "Siz intervyu bosqichidasiz: yakuniy ro‘yxatdasiz. Buyurtmachi qaror qilgach bildirishnoma keladi.",
 };
 
 function MyStatusChip({ proposal, briefOpen }: { proposal: Proposal; briefOpen: boolean }) {
@@ -346,7 +347,7 @@ export function MyProposal({
               {APPLICANT_STAGES.map((s, i) => (
                 <li key={s} aria-current={i === at ? "step" : undefined} className="grid min-w-0 gap-1.5">
                   <span aria-hidden className={cn("h-1.5 rounded-full", i <= at ? "bg-accent" : "bg-rule")} />
-                  <span className={cn("truncate text-[11.5px]", i === at ? "font-semibold text-ink" : "text-muted")}>{APPLICANT_STAGE_LABEL[s]}</span>
+                  <span className={cn("truncate text-[11.5px]", i === at ? "font-semibold text-ink" : "text-muted")}>{s === "yangi" ? "Yuborildi" : APPLICANT_STAGE_LABEL[s]}</span>
                 </li>
               ))}
             </ol>
@@ -393,7 +394,7 @@ export function Recommendations({
         return (
           <Card key={d.user.id} className="grid content-start gap-3.5 p-4">
             <div className="flex items-center gap-3">
-              <Avatar name={d.user.name} hue={d.user.hue} size={42} />
+              <Avatar name={d.user.name} id={d.user.id} hue={d.user.hue} size={42} />
               <div className="min-w-0 flex-1">
                 <Link href={`/designers/view?slug=${d.user.slug}`} className="display block truncate text-[19px] leading-tight underline-offset-4 hover:underline">
                   {d.user.name}
@@ -499,7 +500,7 @@ export function VisitorNote({ company, proposals }: { company?: CompanyView; pro
   return (
     <Card className="p-5 sm:p-6">
       <p className="label">Faqat ko‘rish</p>
-      <p className="display mt-2 text-[22px] leading-tight">Bu brief {company?.user.name ?? "boshqa buyurtmachi"}ga tegishli</p>
+      <p className="display mt-2 text-[22px] leading-tight">Bu brief {company ? `${plainName(company.user.name)}ga` : "boshqa buyurtmachiga"} tegishli</p>
       <p className="mt-2 text-[13.5px] text-muted">Arizalar va tanlov faqat brief egasiga ko‘rinadi. Hozircha {proposals} ta ariza bor.</p>
     </Card>
   );
@@ -544,9 +545,14 @@ export function ProposalsFull() {
 /* ---------------- customer trust card ---------------- */
 
 export function TrustCard({ company, trust, own = false }: { company: CompanyView; trust: CompanyTrust; own?: boolean }) {
-  const fresh = trust.contracts === 0;
+  // no contracts AND no reviews = truly new; reviews from earlier work count as history
+  const fresh = trust.contracts === 0 && trust.ratingCount === 0;
   const stats: Array<{ label: string; value: string; hint?: string; tone?: "ok" | "rose" }> = [
-    { label: "Escrow’ga qo‘ygan", value: trust.escrowTotal ? somShort(trust.escrowTotal).replace(" so‘m", "") : "—", hint: trust.escrowTotal ? "so‘m, jami" : "hali shartnoma yo‘q" },
+    {
+      label: "Escrow’ga qo‘ygan",
+      value: trust.escrowTotal ? somShort(trust.escrowTotal).replace(" so‘m", "") : "—",
+      hint: trust.escrowTotal ? "so‘m, jami" : trust.ratingCount ? "ANDOZA’da hali shartnoma yo‘q" : "hali shartnoma yo‘q",
+    },
     { label: "To‘langan bosqich", value: String(trust.paidMilestones), hint: `${trust.completed} ta yakunlangan shartnoma` },
     {
       label: "O‘rtacha javob",
@@ -570,7 +576,7 @@ export function TrustCard({ company, trust, own = false }: { company: CompanyVie
             {COMPANY_KIND_LABEL[company.profile.kind]} · {company.user.city}
           </p>
         </div>
-        <Avatar name={company.user.name} hue={company.user.hue} size={40} />
+        <Avatar name={company.user.name} id={company.user.id} hue={company.user.hue} size={40} />
       </div>
       <dl className="mt-4 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-rule bg-rule">
         {stats.map((x) => (

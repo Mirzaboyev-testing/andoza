@@ -10,12 +10,13 @@ import { matchScore, rankDesigners } from "@/lib/match";
 import { CATEGORIES, SKILL_LABEL } from "@/lib/labels";
 import { cn } from "@/lib/format";
 import { normalizeUz } from "@/lib/ai/heuristic";
-import type { BriefStatus, DB, Skill, User } from "@/lib/types";
+import type { BriefStatus, DB, Proposal, Skill, User } from "@/lib/types";
 import { Art } from "@/components/art/art";
 import { ButtonLink, Empty, PageHeader, Stat } from "@/components/ui/primitives";
 import { FeedFilters } from "./feed-filters";
 import { FeedCard } from "./feed-card";
 import { CompanyBriefCard, type Candidate } from "./company-card";
+import { activeProposals } from "@/lib/rules";
 
 // /briefs — role-aware: designers get the ranked feed, companies their own briefs.
 
@@ -94,7 +95,7 @@ function DesignerFeed({ user, db, sp, now }: { user: User; db: DB; sp: SP; now: 
               proposed={proposedIds.has(b.id)}
               isNew={now.getTime() - new Date(b.createdAt).getTime() < 3 * 86400000}
               now={now}
-              proposals={db.proposals.filter((p) => p.briefId === b.id).length}
+              proposals={activeProposals(db.proposals, b.id).length}
               trust={trustOf(b.companyId)}
             />
           ))}
@@ -130,11 +131,13 @@ function CompanyBriefs({ user, db, sp }: { user: User; db: DB; sp: SP }) {
   const shown = status === "all" ? briefs : briefs.filter((b) => b.status === status);
   const count = (k: BriefStatus | "all") => (k === "all" ? briefs.length : briefs.filter((b) => b.status === k).length);
   const myProposals = db.proposals.filter((p) => briefs.some((b) => b.id === p.briefId));
-  const pendingTotal = myProposals.filter((p) => p.status === "pending").length;
+  // "Yangi" = the pipeline's first stage (not yet looked at), not every pending application
+  const isNew = (p: Proposal) => p.status === "pending" && (p.stage ?? "yangi") === "yangi";
+  const newTotal = myProposals.filter(isNew).length;
 
   const rows = shown.map((b) => {
     const ps = db.proposals.filter((p) => p.briefId === b.id);
-    const pending = ps.filter((p) => p.status === "pending").length;
+    const fresh = ps.filter(isNew).length;
     let candidate: Candidate | undefined;
     const accepted = ps.find((p) => p.status === "accepted");
     const scored = (accepted ? [accepted] : ps.filter((p) => p.status !== "rejected"))
@@ -151,7 +154,7 @@ function CompanyBriefs({ user, db, sp }: { user: User; db: DB; sp: SP }) {
       const u = best && db.users.find((x) => x.id === best.designerId);
       if (best && u) candidate = { user: u, score: best.match.score, kind: "ai" };
     }
-    return { b, proposals: ps.length, pending, candidate };
+    return { b, proposals: ps.length, fresh, candidate };
   });
 
   return (
@@ -172,7 +175,7 @@ function CompanyBriefs({ user, db, sp }: { user: User; db: DB; sp: SP }) {
 
       <div className="grid grid-cols-3 gap-3">
         <Stat label="Ochiq" value={count("open")} hint="ariza qabul qilmoqda" tone="ok" />
-        <Stat label="Yangi arizalar" value={pendingTotal} hint="ko‘rib chiqing" tone="rose" />
+        <Stat label="Yangi arizalar" value={newTotal} hint="hali ko‘rilmagan" tone="rose" />
         <Stat label="Jarayonda" value={count("in_progress")} hint="shartnoma faol" tone="accent" />
       </div>
 
@@ -220,7 +223,7 @@ function CompanyBriefs({ user, db, sp }: { user: User; db: DB; sp: SP }) {
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {rows.map((r) => (
-            <CompanyBriefCard key={r.b.id} brief={r.b} proposals={r.proposals} pending={r.pending} candidate={r.candidate} />
+            <CompanyBriefCard key={r.b.id} brief={r.b} proposals={r.proposals} fresh={r.fresh} candidate={r.candidate} />
           ))}
           {shown.length === 0 && (
             <div className="sm:col-span-2 xl:col-span-3">

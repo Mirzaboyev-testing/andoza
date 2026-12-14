@@ -144,7 +144,7 @@ export function QuickLogin({ next, highlight }: { next: string | null; highlight
                   onClick={() => enter(r.id, r.name)}
                   className="group flex w-full min-w-0 items-center gap-3 rounded-2xl border border-rule bg-sheet px-3 py-2.5 text-left transition hover:border-ink/40 hover:shadow-soft"
                 >
-                  <Avatar name={r.name} hue={r.hue} size={38} />
+                  <Avatar name={r.name} id={r.id} hue={r.hue} size={38} />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-[14.5px] font-semibold">{r.name}</span>
                     <span className="block truncate text-[12.5px] text-muted">{r.sub}</span>

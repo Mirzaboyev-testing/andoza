@@ -81,7 +81,7 @@ export function MatchList({ matches, refreshing }: { matches: MatchPreview[] | n
                   className="group flex items-center gap-3 rounded-2xl border border-rule bg-paper p-3 transition hover:border-ink/30"
                 >
                   <span className="relative flex-none">
-                    <Avatar name={m.name} hue={m.hue} size={42} />
+                    <Avatar name={m.name} id={m.designerId} hue={m.hue} size={42} />
                     <span className="absolute -left-1 -top-1 grid h-5 w-5 place-items-center rounded-full border-2 border-sheet bg-ink font-mono text-[9.5px] font-semibold text-sheet">
                       {i + 1}
                     </span>
@@ -126,7 +126,7 @@ export function MatchStrip({ matches }: { matches: MatchPreview[] | null }) {
     <a href="#matches" className="flex items-center gap-3 rounded-2xl border border-rule bg-sheet p-3 lg:hidden">
       <span className="flex -space-x-2.5">
         {matches.map((m) => (
-          <Avatar key={m.designerId} name={m.name} hue={m.hue} size={34} className="ring-2 ring-sheet" />
+          <Avatar key={m.designerId} name={m.name} id={m.designerId} hue={m.hue} size={34} className="ring-2 ring-sheet" />
         ))}
       </span>
       <span className="min-w-0 flex-1 text-[13px] leading-snug">

@@ -14,11 +14,7 @@ import { ShopSearch } from "@/components/shop/shop-search";
 
 const TYPES: { key: "all" | ProductType; label: string }[] = [
   { key: "all", label: "Hammasi" },
-  { key: "andoza", label: "Andozalar" },
-  { key: "print", label: "Printlar" },
-  { key: "techpack-shablon", label: "Tech pack shablon" },
-  { key: "kapsula", label: "Kapsula" },
-  { key: "3d", label: "3D" },
+  ...(Object.keys(PRODUCT_TYPE_LABEL) as ProductType[]).map((key) => ({ key, label: PRODUCT_TYPE_LABEL[key] })),
 ];
 const SORTS = [
   { key: "popular", label: "Mashhur" },
@@ -111,7 +107,7 @@ export function ShopView() {
       {browsing && feature && (
         <section className="mb-10 grid gap-4 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
           <Link href={`/shop/view?id=${feature.id}`} className="group relative block overflow-hidden rounded-3xl border border-rule">
-            <ProductVisual type={feature.type} cover={feature.cover} seed={feature.id} className="aspect-[4/5] sm:aspect-[16/10] lg:aspect-auto lg:h-full lg:min-h-[460px]" />
+            <ProductVisual type={feature.type} cover={feature.cover} seed={feature.id} src={feature.photo} className="aspect-[4/5] sm:aspect-[16/10] lg:aspect-auto lg:h-full lg:min-h-[460px]" />
             <div
               className="absolute inset-x-0 bottom-0 z-10 grid gap-3 p-5 pt-16 sm:p-8 sm:pt-32"
               style={{ ...onPhoto, background: "linear-gradient(transparent, rgba(10,12,20,.72))" }}
@@ -176,7 +172,7 @@ export function ShopView() {
 
             {bestseller && (
               <Link href={`/shop/view?id=${bestseller.id}`} className="lift group flex gap-4 rounded-3xl border border-rule bg-sheet p-3">
-                <ProductVisual type={bestseller.type} cover={bestseller.cover} seed={bestseller.id} className="aspect-square w-28 flex-none rounded-2xl sm:w-32" />
+                <ProductVisual type={bestseller.type} cover={bestseller.cover} seed={bestseller.id} src={bestseller.photo} className="aspect-square w-28 flex-none rounded-2xl sm:w-32" />
                 <div className="grid min-w-0 content-center gap-1 py-1 pr-1">
                   <p className="label text-rose!">{drop ? "№ 1 · eng ko‘p sotilgan" : "№ 2 · ko‘p sotilgan"}</p>
                   <p className="display truncate text-[21px] leading-tight group-hover:text-accent">{bestseller.title}</p>
@@ -286,7 +282,7 @@ export function ShopView() {
               if (!p) return null;
               return (
                 <Link key={o.id} href={`/shop/view?id=${p.id}`} className="lift flex min-w-0 items-center gap-3 rounded-2xl border border-rule bg-sheet p-2.5">
-                  <ProductVisual type={p.type} cover={p.cover} seed={p.id} className="h-14 w-16 flex-none rounded-xl" />
+                  <ProductVisual type={p.type} cover={p.cover} seed={p.id} src={p.photo} className="h-14 w-16 flex-none rounded-xl" />
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-[14px] font-semibold">{p.title}</p>
                     <p className="truncate font-mono text-[11px] text-muted">

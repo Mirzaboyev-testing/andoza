@@ -12,7 +12,6 @@ import { Card, Chip } from "@/components/ui/primitives";
 import { NotFoundView } from "@/components/ui/page-states";
 import { AUTO_RELEASE_HOURS, IP_OWNER_LABEL, isAboutCompany, isAboutDesigner } from "@/lib/rules";
 import { currentMilestone, previewable } from "@/components/deal/plan";
-import { useReleaseOverdue } from "@/components/deal/live";
 import { MeasuringTape } from "@/components/deal/visuals";
 import {
   CompletedBanner,
@@ -24,6 +23,7 @@ import {
   ReviewForm,
   buildEvents,
 } from "@/components/deal/contract-parts";
+import { pageTitle } from "@/lib/env";
 
 export function ContractView() {
   const sp = useSearchParams();
@@ -31,7 +31,6 @@ export function ContractView() {
   const user = useUser();
   const db = useDB();
   // 72-hour rule: pay overdue submitted milestones (effect on mount + every tick, never in render)
-  useReleaseOverdue();
   const contract = db.contracts.find((c) => c.id === id);
   // Only the two parties may open the workspace.
   if (!contract || (contract.designerId !== user.id && contract.companyId !== user.id))
@@ -60,7 +59,7 @@ export function ContractView() {
 
   return (
     <div className="rise">
-      <title>{`Shartnoma: ${brief?.title ?? contract.id} · ANDOZA`}</title>
+      <title>{pageTitle(`Shartnoma: ${brief?.title ?? "ANDOZA"}`)}</title>
       <Link href="/contracts" className="label mb-4 inline-flex items-center gap-1.5 hover:text-ink">
         ← Shartnomalar
       </Link>
@@ -68,7 +67,7 @@ export function ContractView() {
       <header className="mb-6 grid gap-5">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="min-w-0 max-w-3xl">
-            <p className="label text-accent!">Shartnoma · {contract.id}</p>
+            <p className="label text-accent!">Shartnoma № {contract.id.replace(/^ct_/, "").toUpperCase()}</p>
             <h1 className="display mt-2 text-[32px] leading-[1.05] sm:text-[44px]">{brief?.title ?? "Shartnoma"}</h1>
             <div className="mt-3 flex flex-wrap items-center gap-2">
               {contract.ndaSigned && <Chip tone="ok">NDA ✓</Chip>}
@@ -153,7 +152,7 @@ export function ContractView() {
             <h2 className="display text-[20px] leading-tight">Qanday himoyalangan</h2>
             <ul className="mt-3 grid gap-3 text-[13px]">
               <li>
-                <b className="font-semibold">Pul escrow’da.</b> <span className="text-muted">Buyurtmachi pulni oldindan qo‘yadi, dizayner ishlashni bilib boshlaydi.</span>
+                <b className="font-semibold">Pul escrow’da.</b> <span className="text-muted">Buyurtmachi pulni oldindan qo‘yadi, dizayner pul borligini ko‘rib ishni boshlaydi.</span>
               </li>
               <li>
                 <b className="font-semibold">Har fayl muhrlanadi.</b> <span className="text-muted">SHA-256 va vaqt mualliflikni isbotlaydi.</span>

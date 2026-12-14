@@ -6,7 +6,8 @@ import { SKILL_LABEL } from "@/lib/labels";
 import { cn, dayMonth, somRange } from "@/lib/format";
 import { matchScore } from "@/lib/match";
 import { openBriefs } from "@/lib/queries";
-import { inviteToBrief, updateProfile } from "@/lib/actions/portfolio";
+import { inviteToBrief } from "@/lib/actions/portfolio";
+import { saveProfile } from "@/lib/actions/profile";
 import { Art } from "@/components/art/art";
 import { ActionForm, SubmitButton } from "@/components/ui/action-form";
 import { Modal, useCloseModal } from "@/components/ui/modal";
@@ -14,7 +15,7 @@ import { useToast } from "@/components/ui/toast";
 import { Button, Field, Ring, buttonClass, inputClass } from "@/components/ui/primitives";
 import { PACKAGE_TIERS, TIER_LABEL } from "./options";
 
-/* ---------------- Buyurtma berish (company → invite to an open brief) ---------------- */
+/* ---------------- Briefga taklif qilish (company → invite to an open brief) ---------------- */
 
 export type InviteBrief = { id: string; title: string; cover: ArtVariant; budget: string; deadline: string; score: number };
 
@@ -93,7 +94,7 @@ export function InviteButton({
   designerId,
   designerName,
   briefs,
-  label = "Buyurtma berish",
+  label = "Briefga taklif qilish",
   variant = "solid",
   size = "md",
   className,
@@ -109,7 +110,7 @@ export function InviteButton({
 }) {
   return (
     <Modal
-      title="Buyurtma berish"
+      title="Briefga taklif qilish"
       description={`${designerName}ni ochiq briefingizga taklif qiling`}
       trigger={(open) => (
         <Button variant={variant} size={size} onClick={open} className={className}>
@@ -147,6 +148,8 @@ export type EditableProfile = {
   available: boolean;
   skills: Skill[];
   verifiedSkills: Skill[];
+  /** spoken languages, e.g. ["O‘zbek", "Rus"] */
+  languages: string[];
   /** current packages, or starter ones when the designer has none yet */
   packages: ServicePackage[];
 };
@@ -157,7 +160,7 @@ const toMln = (n: number) => String(Math.round(n / 100_000) / 10).replace(".", "
 function EditForm({ p }: { p: EditableProfile }) {
   const close = useCloseModal();
   return (
-    <ActionForm action={updateProfile} onSuccess={close} className="grid gap-4">
+    <ActionForm action={saveProfile} onSuccess={close} className="grid gap-4">
       <Field label="Mutaxassislik">
         <input id="profile-title" name="title" defaultValue={p.title} required maxLength={80} className={inputClass} />
       </Field>
@@ -180,6 +183,16 @@ function EditForm({ p }: { p: EditableProfile }) {
           <input id="profile-rate-to" name="rateTo" defaultValue={toMln(p.rateTo)} inputMode="decimal" required className={cn(inputClass, "font-mono")} />
         </Field>
       </div>
+      <Field label="Tillar (vergul bilan)" hint="Ko‘pi bilan 6 ta, masalan: O‘zbek, Rus, Ingliz (B2)">
+        <input
+          id="profile-languages"
+          name="languages"
+          defaultValue={p.languages.join(", ")}
+          maxLength={200}
+          placeholder="O‘zbek, Rus, Ingliz"
+          className={inputClass}
+        />
+      </Field>
 
       <label
         htmlFor="profile-available"

@@ -15,3 +15,8 @@ export const IS_DEV_SITE = BASE_PATH.endsWith("/dev");
  * so testing on dev never touches the main demo data (same github.io origin).
  */
 export const STORAGE_NS = `andoza${BASE_PATH.replace(/^\/[^/]+/, "")}`;
+
+/** Browser-tab title for client-rendered pages: "X · ANDOZA" (or "X · ANDOZA dev" on the dev preview). */
+export function pageTitle(title: string): string {
+  return `${title} · ${IS_DEV_SITE ? "ANDOZA dev" : "ANDOZA"}`;
+}

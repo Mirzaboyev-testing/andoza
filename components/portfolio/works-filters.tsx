@@ -156,8 +156,8 @@ export function WorksFilters({
           >
             <input id="works-available" type="checkbox" className="sr-only" checked={state.available} onChange={(e) => set("available", e.target.checked)} />
             <span aria-hidden className={cn("h-2 w-2 flex-none rounded-full", state.available ? "bg-ok" : "bg-rule")} />
-            <span className="sm:hidden">Faqat bo‘sh</span>
-            <span className="hidden sm:inline">Faqat bo‘sh dizaynerlar</span>
+            <span className="sm:hidden">Buyurtma oladi</span>
+            <span className="hidden sm:inline">Faqat buyurtma oladiganlar</span>
           </label>
           {active && (
             <button

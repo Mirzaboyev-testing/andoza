@@ -5,6 +5,11 @@ import type { ApplicantStage, DB, ExperienceKind, IpOwner, Level, Review } from 
 /** Brief proposal cap (Coroflot "5 replies" idea): the 6th designer can't propose. */
 export const PROPOSAL_LIMIT = 5;
 
+/** Applications that take one of the PROPOSAL_LIMIT slots: a rejected one frees its slot. */
+export function activeProposals<T extends { briefId: string; status: string }>(proposals: readonly T[], briefId: string): T[] {
+  return proposals.filter((p) => p.briefId === briefId && p.status !== "rejected");
+}
+
 /**
  * If the customer neither approves nor returns a submitted milestone within this
  * time, the money is released to the designer automatically (Fiverr: 3 days).
@@ -18,9 +23,9 @@ export const IP_OWNER_LABEL: Record<IpOwner, string> = {
 
 /** What each career level unlocks (shown on the career page and profile). */
 export const LEVEL_PERKS: Record<Level, string> = {
-  talaba: "Komissiya 5%, oyiga 1 ta bepul mentor ko‘rigi, «Junior uchun» brieflar",
+  talaba: "Komissiya 5%, oyiga 1 ta bepul mentor ko‘rigi",
   junior: "Komissiya 5% (standart 7%), mahorat sinovlari",
-  middle: "Brieflarda yuqoriroq o‘rin, xizmat paketlari",
+  middle: "Komissiya 7% (takroriy mijoz bilan 5%), brieflarda yuqoriroq o‘rin",
   senior: "Mentor bo‘lish, fabrika loyihalariga birinchi taklif",
   "art-direktor": "Jamoa loyihalari va kolleksiya rahbarligi",
 };

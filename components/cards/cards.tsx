@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Brief, User } from "@/lib/types";
-import type { DesignerView } from "@/lib/queries";
+import type { CoverTile, DesignerView } from "@/lib/queries";
 import { LEVEL_LABEL, SKILL_LABEL } from "@/lib/labels";
 import { dayMonth, somRange } from "@/lib/format";
 import { Art } from "@/components/art/art";
@@ -8,18 +8,38 @@ import { Avatar, Chip, Ring } from "@/components/ui/primitives";
 
 // Shared cards used on several pages (dashboard, discover, feeds).
 
+/**
+ * One cover-mosaic tile: the designer's own work (its photo, uploaded image or cover pool,
+ * seeded by the project id), or a plain drawing when there is no work for this slot.
+ */
+export function CoverTileArt({ tile, caption = false, className }: { tile: CoverTile; caption?: boolean; className?: string }) {
+  const p = tile.project;
+  return (
+    <Art
+      variant={tile.variant}
+      seed={p?.id}
+      src={p?.photo}
+      image={tile.image}
+      photo={Boolean(p)}
+      label={caption ? p?.title : undefined}
+      sub={caption ? p?.season : undefined}
+      className={className}
+    />
+  );
+}
+
 export function DesignerCard({ d, match }: { d: DesignerView; match?: number }) {
-  const [a, b, c] = d.profile.covers;
+  const [a, b, c] = d.tiles;
   return (
     <Link href={`/designers/view?slug=${d.user.slug}`} className="lift group block overflow-hidden rounded-2xl border border-rule bg-sheet">
       <div className="grid h-36 grid-cols-[1.5fr_1fr] grid-rows-2 gap-1 p-1">
-        <Art variant={a ?? "studio"} seed={`${d.user.id}-a`} className="row-span-2 rounded-xl" />
-        <Art variant={b ?? "ikat"} seed={`${d.user.id}-b`} className="rounded-xl" />
-        <Art variant={c ?? "pleat"} seed={`${d.user.id}-c`} className="rounded-xl" />
+        <CoverTileArt tile={a ?? { variant: "studio" }} className="row-span-2 rounded-xl" />
+        <CoverTileArt tile={b ?? { variant: "ikat" }} className="rounded-xl" />
+        <CoverTileArt tile={c ?? { variant: "pleat" }} className="rounded-xl" />
       </div>
       <div className="p-4 pt-3">
         <div className="flex items-center gap-3">
-          <Avatar name={d.user.name} hue={d.user.hue} size={42} />
+          <Avatar name={d.user.name} id={d.user.id} hue={d.user.hue} size={42} />
           <div className="min-w-0 flex-1">
             <p className="display truncate text-[19px] leading-tight">{d.user.name}</p>
             <p className="truncate text-[12.5px] text-muted">{d.profile.title}</p>
@@ -39,7 +59,7 @@ export function DesignerCard({ d, match }: { d: DesignerView; match?: number }) 
           </span>
           <span className="flex items-center gap-2">
             {d.rating > 0 && <span className="text-ink">★ {d.rating.toString().replace(".", ",")}</span>}
-            <span className={d.profile.available ? "font-semibold text-ok" : ""}>{d.profile.available ? "● Bo‘sh" : "Band"}</span>
+            <span className={d.profile.available ? "font-semibold text-ok" : ""}>{d.profile.available ? "● Buyurtma oladi" : "Band"}</span>
           </span>
         </div>
       </div>

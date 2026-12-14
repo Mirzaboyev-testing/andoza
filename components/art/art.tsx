@@ -1,6 +1,6 @@
 import type { ArtVariant, StageType } from "@/lib/types";
 import { cn } from "@/lib/format";
-import { MOODBOARD_PHOTOS, artPhoto, photoFocus, photoUrl, stagePhoto } from "@/lib/photos";
+import { artPhoto, photoFocus, photoUrl, seedIndex } from "@/lib/photos";
 
 // Covers: real photos (lib/photos.ts) picked per variant + seed. The CSS fabric
 // and SVG silhouette stay underneath as the loading state and as a fallback.
@@ -75,17 +75,18 @@ function LookMark({ text }: { text: string }) {
   );
 }
 
-function Photo({ name, alt = "" }: { name: string; alt?: string }) {
+/** A named photo from public/images/photos, or (with `url`) an uploaded image. */
+function Photo({ name, url, alt = "" }: { name: string; url?: string; alt?: string }) {
   return (
     // eslint-disable-next-line @next/next/no-img-element
     <img
-      src={photoUrl(name)}
+      src={url ?? photoUrl(name)}
       alt={alt}
       loading="lazy"
       decoding="async"
       draggable={false}
       className="absolute inset-0 h-full w-full object-cover"
-      style={{ objectPosition: photoFocus(name) }}
+      style={{ objectPosition: url ? "50% 35%" : photoFocus(name) }}
     />
   );
 }
@@ -93,7 +94,8 @@ function Photo({ name, alt = "" }: { name: string; alt?: string }) {
 /**
  * <Art variant="ikatDress" seed={project.id} label="Atlas ko‘ylak" sub="SS27" className="aspect-[4/3] rounded-xl" />
  * Size it with className (aspect ratio or height). Caption shows only when label is given.
- * `seed` picks one photo from the variant's pool, `src` names one exactly; `photo={false}` keeps the drawing.
+ * `seed` picks one photo from the variant's pool, `src` names one exactly (`src=""` = the drawing),
+ * `image` shows an uploaded image URL; `photo={false}` keeps the drawing.
  */
 export function Art({
   variant,
@@ -104,6 +106,7 @@ export function Art({
   seed,
   photo = true,
   src,
+  image,
 }: {
   variant: ArtVariant;
   label?: string;
@@ -112,15 +115,19 @@ export function Art({
   look?: string;
   seed?: string;
   photo?: boolean;
-  /** exact photo name from public/images/photos (overrides the pool) */
+  /** exact photo name from public/images/photos (overrides the pool); "" = the drawing */
   src?: string;
+  /** uploaded image URL (e.g. the newest stage file); overrides src and the pool */
+  image?: string;
 }) {
+  const url = photo ? image : undefined;
   const pic = photo ? (src ?? artPhoto(variant, seed ?? label ?? "")) : undefined;
-  const shade = Boolean(label) && (Boolean(pic) || variant !== "paper");
+  const shown = Boolean(url) || Boolean(pic);
+  const shade = Boolean(label) && (shown || variant !== "paper");
   return (
-    <figure className={cn("art", `art-${variant}`, pic && "art-photo", shade && "art-shade", "m-0", className)}>
-      {pic ? (
-        <Photo name={pic} alt={label ?? ""} />
+    <figure className={cn("art", `art-${variant}`, shown && "art-photo", shade && "art-shade", "m-0", className)}>
+      {url || pic ? (
+        <Photo name={pic ?? ""} url={url} alt={label ?? ""} />
       ) : (
         <>
           {variant === "studio" && <Coat />}
@@ -190,9 +197,14 @@ function StageSvg({ type }: { type: StageType }) {
   }
 }
 
+/** Fabric swatches drawn when a moodboard has no photo of its own. */
+const MOOD_SWATCHES: ArtVariant[] = ["ikat", "linen", "silk", "weave"];
+
 /**
  * Thumbnail for a Process Card stage. Shows the uploaded image when there is one,
- * otherwise a drawing typical for that stage.
+ * then the stage's own seeded photo(s) (`photos`), otherwise a drawing typical
+ * for that stage. It never borrows a photo from a shared pool, so one card's
+ * sample or lookbook never shows up on another designer's card.
  */
 export function StageThumb({
   type,
@@ -201,13 +213,17 @@ export function StageThumb({
   fileName,
   className,
   seed,
+  photos,
 }: {
   type: StageType;
   fileUrl?: string;
   isImage?: boolean;
   fileName?: string;
   className?: string;
+  /** project id: varies the drawn moodboard swatches between cards */
   seed?: string;
+  /** Stage.photos: 1 photo for a stage, up to 4 for a moodboard */
+  photos?: string[];
 }) {
   const box = cn("relative overflow-hidden rounded-xl border border-rule", className);
   if (fileUrl && isImage) {
@@ -222,22 +238,27 @@ export function StageThumb({
       </div>
     );
   }
+  const own = (photos ?? []).filter(Boolean);
   if (type === "moodboard") {
+    const shift = seed ? seedIndex(seed, MOOD_SWATCHES.length) : 0;
     return (
       <div className={cn(box, "grid grid-cols-2 grid-rows-2 gap-[3px] bg-sheet p-[3px]")}>
-        {MOODBOARD_PHOTOS.map((n) => (
-          <i key={n} className="relative overflow-hidden rounded-md" style={{ background: "var(--sw-cream)" }}>
-            <Photo name={n} />
-          </i>
-        ))}
+        {MOOD_SWATCHES.map((_, i) => {
+          const swatch = MOOD_SWATCHES[(i + shift) % MOOD_SWATCHES.length]!;
+          const pic = own[i];
+          return (
+            <i key={i} className={cn("art relative overflow-hidden rounded-md", `art-${swatch}`)}>
+              {pic && <Photo name={pic} />}
+            </i>
+          );
+        })}
       </div>
     );
   }
-  const stagePic = stagePhoto(type, seed);
-  if (stagePic) {
+  if (own[0]) {
     return (
       <div className={cn(box, "art-paper")}>
-        <Photo name={stagePic} alt={fileName ?? ""} />
+        <Photo name={own[0]} alt={fileName ?? ""} />
       </div>
     );
   }

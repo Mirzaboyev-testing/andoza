@@ -3,9 +3,9 @@ import { getCurrentUser } from "@/lib/session";
 import { saveUpload, type SavedFile } from "@/lib/uploads";
 import { SKILL_LABEL } from "@/lib/labels";
 import { som } from "@/lib/format";
-import { AUTO_RELEASE_HOURS, PROPOSAL_LIMIT, addHours, contractFeePct, feeFor, isAboutCompany, isAboutDesigner, splitPayout } from "@/lib/rules";
+import { AUTO_RELEASE_HOURS, PROPOSAL_LIMIT, activeProposals, addHours, contractFeePct, feeFor, isAboutCompany, isAboutDesigner, splitPayout } from "@/lib/rules";
 import type { ActionResult, Contract, DB, Milestone, Notification, Stage, User } from "@/lib/types";
-import { planFor, plainName, splitTotal } from "@/components/deal/plan";
+import { planFor, planForBrief, plainName, splitTotal } from "@/components/deal/plan";
 
 // Kelishuv: proposals → contract with escrow → milestones → review.
 // Static build: these are plain async functions over the browser store.
@@ -32,7 +32,8 @@ function str(fd: FormData, key: string): string {
 
 /** "8 500 000" / "8500000" → 8500000; NaN when empty or not a number. */
 function int(fd: FormData, key: string): number {
-  const raw = str(fd, key).replace(/[\s  ]/g, "");
+  // the preview (components/deal/fee.tsx) also accepts "8.500.000" and "8 500 000 so‘m"
+  const raw = str(fd, key).replace(/so[‘'’`]?m/gi, "").replace(/[\s\u00a0\u202f.,_]/g, "");
   if (!/^\d+$/.test(raw)) return Number.NaN;
   return Number(raw);
 }
@@ -77,7 +78,7 @@ export async function sendProposal(_prev: ActionResult | null, fd: FormData): Pr
     if (!db.designers.some((d) => d.userId === user.id)) throw new DealError("Dizayner profili topilmadi");
     if (db.proposals.some((p) => p.briefId === brief.id && p.designerId === user.id))
       throw new DealError("Siz bu briefga ariza yuborgansiz");
-    if (db.proposals.filter((p) => p.briefId === brief.id).length >= PROPOSAL_LIMIT)
+    if (activeProposals(db.proposals, brief.id).length >= PROPOSAL_LIMIT)
       throw new DealError(`Bu briefga ${PROPOSAL_LIMIT} ta ariza yig‘ildi`);
 
     db.proposals.push({
@@ -165,7 +166,7 @@ export async function acceptProposal(_prev: ActionResult | null, fd: FormData): 
       feePct: fee.pct,
       createdAt: now,
     });
-    for (const m of splitTotal(total)) {
+    for (const m of splitTotal(total, planForBrief(brief))) {
       db.milestones.push({
         id: newId("m"),
         contractId,
@@ -174,6 +175,9 @@ export async function acceptProposal(_prev: ActionResult | null, fd: FormData): 
         pct: m.pct,
         amount: m.amount,
         status: "held",
+        checklist: m.checklist,
+        formats: m.formats,
+        stage: m.stage,
       });
     }
 
@@ -213,7 +217,7 @@ export async function inviteDesigner(_prev: ActionResult | null, fd: FormData): 
     if (!designer) throw new DealError("Dizayner topilmadi");
     if (db.proposals.some((p) => p.briefId === brief.id && p.designerId === designer.id))
       throw new DealError(`${designer.name} allaqachon ariza yuborgan`);
-    if (db.proposals.filter((p) => p.briefId === brief.id).length >= PROPOSAL_LIMIT)
+    if (activeProposals(db.proposals, brief.id).length >= PROPOSAL_LIMIT)
       throw new DealError(`Briefga ${PROPOSAL_LIMIT} ta ariza yig‘ildi, yangi dizayner taklif qilib bo‘lmaydi`);
 
     const href = `/briefs/view?id=${brief.id}`;

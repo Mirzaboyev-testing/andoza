@@ -16,10 +16,23 @@ export function FeedFilters({ initial }: { initial: Filters }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [text, setText] = useState(initial.q);
+  const [pushed, setPushed] = useState(initial.q);
+  const [prevQ, setPrevQ] = useState(initial.q);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // ?q= changed from outside (e.g. the "Filtrlarni tozalash" link) → reflect it in the box,
+  // so the next filter change doesn't bring the old search back.
+  if (initial.q !== prevQ) {
+    setPrevQ(initial.q);
+    if (initial.q !== pushed) {
+      setText(initial.q);
+      setPushed(initial.q);
+    }
+  }
 
   function go(next: Partial<Filters>) {
     const f = { ...initial, q: text, ...next };
+    setPushed(f.q.trim());
     const p = new URLSearchParams();
     if (f.q.trim()) p.set("q", f.q.trim());
     if (f.category) p.set("category", f.category);
@@ -109,6 +122,7 @@ export function FeedFilters({ initial }: { initial: Filters }) {
           <button
             type="button"
             onClick={() => {
+              if (timer.current) clearTimeout(timer.current);
               setText("");
               go({ q: "", category: "", skill: "", top: false });
             }}

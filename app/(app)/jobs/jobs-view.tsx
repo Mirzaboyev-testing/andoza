@@ -149,7 +149,7 @@ function DesignerCareer({ user, db, type }: { user: User; db: DB; type: "all" | 
                 <span className={cn("text-[12.5px] leading-snug", state === "now" ? "opacity-75" : "text-muted")}>{LEVEL_RULE[l]}</span>
                 <span className={cn("mt-1.5 grid gap-0.5 border-t border-dashed pt-2", state === "now" ? "border-sheet/30" : "border-rule")}>
                   <span className={cn("font-mono text-[10px] uppercase tracking-[0.08em]", state === "now" ? "opacity-70" : state === "done" ? "text-ok" : "text-muted")}>
-                    {state === "next" ? "Ochiladi" : "✦ Sizda"}
+                    {state === "next" ? "Ochiladi" : state === "now" ? "✦ Sizda" : "✓ O‘tilgan"}
                   </span>
                   <span className={cn("text-[12.5px] leading-snug", state === "next" && "text-muted")}>{LEVEL_PERKS[l]}</span>
                 </span>
@@ -292,7 +292,7 @@ function DesignerCareer({ user, db, type }: { user: User; db: DB; type: "all" | 
                     return (
                       <li key={r.id} className="grid gap-2.5 px-4 py-4 sm:px-5">
                         <div className="flex items-center gap-3">
-                          <Avatar name={u?.name ?? "?"} hue={u?.hue} size={36} />
+                          <Avatar name={u?.name ?? "?"} id={u?.id} hue={u?.hue} size={36} />
                           <div className="min-w-0 flex-1">
                             {u ? (
                               <Link href={`/designers/view?slug=${u.slug}`} className="block truncate font-semibold hover:text-accent">
@@ -354,7 +354,7 @@ function DesignerCareer({ user, db, type }: { user: User; db: DB; type: "all" | 
                       {r.status === "done" && r.text && (
                         <div className="rounded-xl bg-paper p-3.5">
                           <p className="flex items-center gap-2 text-[12.5px]">
-                            <Avatar name={mentor?.name ?? "?"} hue={mentor?.hue} size={24} />
+                            <Avatar name={mentor?.name ?? "?"} id={mentor?.id} hue={mentor?.hue} size={24} />
                             <b className="font-semibold">{mentor?.name ?? "Mentor"}</b>
                             <span className="text-muted">· {r.doneAt ? dateUz(r.doneAt) : ""}</span>
                           </p>
@@ -403,7 +403,7 @@ function DesignerCareer({ user, db, type }: { user: User; db: DB; type: "all" | 
                         <span className="flex -space-x-2">
                           {entrants.slice(0, 4).map((e) => {
                             const u = users.get(e.designerId);
-                            return <Avatar key={e.id} name={u?.name ?? "?"} hue={u?.hue} size={26} className="ring-2 ring-sheet" />;
+                            return <Avatar key={e.id} name={u?.name ?? "?"} id={u?.id} hue={u?.hue} size={26} className="ring-2 ring-sheet" />;
                           })}
                         </span>
                       )}
@@ -473,7 +473,7 @@ function JobRow({ job, company, fit, verified, applied }: { job: Job; company?: 
   return (
     <article className="grid gap-4 rounded-2xl border border-rule bg-sheet p-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:p-5">
       <div className="flex min-w-0 gap-3.5">
-        <Avatar name={company?.name ?? "?"} hue={company?.hue} size={44} />
+        <Avatar name={company?.name ?? "?"} id={company?.id} hue={company?.hue} size={44} />
         <div className="grid min-w-0 gap-1.5">
           <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
             <h3 className="display text-[21px] leading-tight">{job.title}</h3>
@@ -577,7 +577,7 @@ function CompanyCareer({ user, db }: { user: User; db: DB }) {
                               const u = users.get(a.designerId);
                               return u ? (
                                 <Link key={a.id} href={`/designers/view?slug=${u.slug}`} aria-label={u.name} title={u.name} className="rounded-full transition hover:-translate-y-0.5">
-                                  <Avatar name={u.name} hue={u.hue} size={28} className="ring-2 ring-sheet" />
+                                  <Avatar name={u.name} id={u.id} hue={u.hue} size={28} className="ring-2 ring-sheet" />
                                 </Link>
                               ) : null;
                             })}
@@ -594,7 +594,7 @@ function CompanyCareer({ user, db }: { user: User; db: DB }) {
                         if (!u) return null;
                         return (
                           <li key={a.id} className="flex flex-wrap items-start gap-3 px-5 py-4">
-                            <Avatar name={u.name} hue={u.hue} size={38} />
+                            <Avatar name={u.name} id={u.id} hue={u.hue} size={38} />
                             <div className="min-w-0 flex-1">
                               <div className="flex flex-wrap items-baseline gap-x-2">
                                 <Link href={`/designers/view?slug=${u.slug}`} className="font-semibold hover:text-accent">
@@ -638,7 +638,7 @@ function CompanyCareer({ user, db }: { user: User; db: DB }) {
                               href={`/designers/view?slug=${u.slug}`}
                               className="inline-flex h-9 items-center gap-2 rounded-full border border-rule bg-sheet pl-1 pr-3 text-[13px] font-medium hover:border-ink/40"
                             >
-                              <Avatar name={u.name} hue={u.hue} size={28} />
+                              <Avatar name={u.name} id={u.id} hue={u.hue} size={28} />
                               {u.name}
                             </Link>
                           );
@@ -681,7 +681,7 @@ function CompanyCareer({ user, db }: { user: User; db: DB }) {
                               href={`/designers/view?slug=${u.slug}`}
                               className="inline-flex h-9 items-center gap-2 rounded-full border border-rule pl-1 pr-3 text-[13px] font-medium hover:border-ink/40"
                             >
-                              <Avatar name={u.name} hue={u.hue} size={28} />
+                              <Avatar name={u.name} id={u.id} hue={u.hue} size={28} />
                               {u.name}
                             </Link>
                           ) : null;

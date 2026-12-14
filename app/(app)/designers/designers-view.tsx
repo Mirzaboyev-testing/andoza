@@ -164,7 +164,7 @@ export function DesignersView() {
               </ButtonLink>
             }
           >
-            Qidiruvni qisqartiring yoki filtrlardan birini olib tashlang. «Faqat bo‘sh» ko‘pincha ro‘yxatni toraytiradi.
+            Qidiruvni qisqartiring yoki filtrlardan birini olib tashlang. «Buyurtma oladi» ko‘pincha ro‘yxatni toraytiradi.
           </Empty>
         )}
       </DesignerFilters>

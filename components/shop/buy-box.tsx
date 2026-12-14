@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import type { License } from "@/lib/types";
-import { LICENSE_LABEL, LICENSE_RULE } from "@/lib/labels";
+import { LICENSE_LABEL, licenseRule } from "@/lib/labels";
 import { cn, shortHash, som, stamp } from "@/lib/format";
 import { buyProduct } from "@/lib/actions/shop";
 import { ActionForm, SubmitButton } from "@/components/ui/action-form";
@@ -10,29 +10,36 @@ import { ActionForm, SubmitButton } from "@/components/ui/action-form";
 export type OwnedLicense = { license: License; orderId: string; createdAt: string; price: number };
 
 /**
- * License selector + "Sotib olish" (demo payment) and, once bought,
- * the license certificate with the download link and the authorship note.
+ * License selector + "Sotib olish" (customers pay from their demo balance,
+ * designers make a demo payment) and, once bought, the license certificate
+ * with the download link and the authorship note.
  */
 export function BuyBox({
   productId,
   options,
   owned,
   preorder,
+  readyMade = false,
   fileUrl,
   fileName,
   sha256,
   designerName,
   buyerName,
+  balance,
 }: {
   productId: string;
   options: { license: License; price: number }[];
   owned: OwnedLicense[];
   preorder: boolean;
+  /** ready-made garment: nothing to download */
+  readyMade?: boolean;
   fileUrl?: string;
   fileName?: string;
   sha256?: string;
   designerName: string;
   buyerName: string;
+  /** customer's demo balance (undefined for designers, who have no wallet) */
+  balance?: number;
 }) {
   const [selected, setSelected] = useState<License | undefined>(options[0]?.license);
   const current = options.find((o) => o.license === selected) ?? options[0];
@@ -70,7 +77,7 @@ export function BuyBox({
               <dd className="text-ink">{som(o.price)}</dd>
             </div>
           </dl>
-          <p className="mt-3 text-[12.5px] text-muted">{LICENSE_RULE[o.license]}</p>
+          <p className="mt-3 text-[12.5px] text-muted">{licenseRule(o.license, readyMade)}</p>
           {fileUrl ? (
             <a
               href={fileUrl}
@@ -134,7 +141,7 @@ export function BuyBox({
                       <span className="text-[15px] font-semibold">{LICENSE_LABEL[o.license]}</span>
                       <span className="font-mono text-[13.5px] font-semibold [font-variant-numeric:tabular-nums]">{som(o.price)}</span>
                     </span>
-                    <span className="text-[12.5px] leading-snug text-muted">{LICENSE_RULE[o.license]}</span>
+                    <span className="text-[12.5px] leading-snug text-muted">{licenseRule(o.license, readyMade)}</span>
                   </span>
                 </label>
               );
@@ -143,7 +150,10 @@ export function BuyBox({
           <SubmitButton size="lg" className="w-full" pendingText="Rasmiylashtirilmoqda…">
             {preorder ? "Oldindan buyurtma" : "Sotib olish"} · {som(current.price)}
           </SubmitButton>
-          <p className="text-center text-[12px] text-muted">Demo: haqiqiy to‘lov olinmaydi. Guvohnoma va fayl shu yerda paydo bo‘ladi.</p>
+          <p className="text-center text-[12px] text-muted">
+            {balance !== undefined ? `Narx demo balansingizdan yechiladi (balans: ${som(balance)}).` : "Demo: haqiqiy to‘lov olinmaydi."}{" "}
+            {readyMade ? "Buyurtma guvohnomasi" : fileUrl || fileName ? "Guvohnoma va fayl" : "Guvohnoma"} shu yerda paydo bo‘ladi.
+          </p>
         </ActionForm>
       )}
     </div>

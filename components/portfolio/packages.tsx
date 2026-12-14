@@ -4,7 +4,7 @@ import { useState } from "react";
 import type { Milestone, ServicePackage } from "@/lib/types";
 import { cn, dayMonth, som, somShort } from "@/lib/format";
 import { orderPackage } from "@/lib/actions/portfolio";
-import { splitTotal } from "@/components/deal/plan";
+import { planFromDeliverables, splitTotal } from "@/components/deal/plan";
 import { ActionForm, SubmitButton } from "@/components/ui/action-form";
 import { EscrowTape } from "@/components/ui/data-viz";
 import { Modal, useCloseModal } from "@/components/ui/modal";
@@ -23,7 +23,7 @@ function OrderForm({ pkg, designer, balance }: { pkg: ServicePackage; designer: 
   const after = balance - total;
   const enough = after >= 0;
   const due = new Date(openedAt + pkg.days * DAY_MS).toISOString();
-  const preview: Milestone[] = splitTotal(total).map((m) => ({
+  const preview: Milestone[] = splitTotal(total, planFromDeliverables(pkg.deliverables)).map((m) => ({
     id: `preview-${m.order}`,
     contractId: "preview",
     order: m.order,
@@ -31,12 +31,15 @@ function OrderForm({ pkg, designer, balance }: { pkg: ServicePackage; designer: 
     pct: m.pct,
     amount: m.amount,
     status: "held",
+    checklist: m.checklist,
+    formats: m.formats,
+    stage: m.stage,
   }));
 
   return (
     <div className="grid gap-5">
       <div className="flex items-center gap-3 rounded-2xl border border-rule bg-paper p-3">
-        <Avatar name={designer.name} hue={designer.hue} size={42} />
+        <Avatar name={designer.name} id={designer.id} hue={designer.hue} size={42} />
         <div className="min-w-0 flex-1">
           <p className="truncate text-[14.5px] font-semibold">{designer.name}</p>
           <p className="truncate text-[12.5px] text-muted">
@@ -110,7 +113,7 @@ function OrderPackageButton({ pkg, designer, balance, inverted }: { pkg: Service
   return (
     <Modal
       title="Paketni buyurtma qilish"
-      description="Narx va muddat oldindan belgilangan, taklif kutish shart emas"
+      description="Narx va muddat oldindan belgilangan, ariza kutish shart emas"
       trigger={(open) => (
         <button
           type="button"

@@ -2,7 +2,7 @@
 
 import { useId, useState } from "react";
 import { cn, som } from "@/lib/format";
-import { CUSTOMER_FEE_PCT, REDUCED_FEE_PCT, REVENUE_STREAMS, STANDARD_FEE_PCT, splitPayout } from "@/lib/rules";
+import { AUTO_RELEASE_HOURS, CUSTOMER_FEE_PCT, REDUCED_FEE_PCT, REVENUE_STREAMS, STANDARD_FEE_PCT, splitPayout } from "@/lib/rules";
 import { Chip } from "@/components/ui/primitives";
 import { Wrap } from "./sections";
 
@@ -69,7 +69,7 @@ export function Pricing() {
                 "Profil, portfolio va ariza yuborish bepul",
                 `${STANDARD_FEE_PCT}%: har bosqich puli dizaynerga o‘tganda ushlanadi`,
                 `${REDUCED_FEE_PCT}%: takroriy mijoz bilan, talaba va junior uchun`,
-                "Pul escrow’da kafolatlangan, 72 soatda avtomatik o‘tadi",
+                `Pul escrow’da kafolatlangan; topshirilgan bosqichga ${AUTO_RELEASE_HOURS} soatda javob bo‘lmasa, avtomatik o‘tadi`,
               ].map((t) => (
                 <li key={t} className="grid grid-cols-[18px_minmax(0,1fr)] gap-2">
                   <span aria-hidden className="text-accent">✓</span>
@@ -109,7 +109,7 @@ export function Pricing() {
         {/* other revenue lines */}
         <div className="mt-12">
           <p className="label">Daromad yo‘llari</p>
-          <p className="display mt-2 text-[26px] leading-tight sm:text-[30px]">Komissiyadan tashqari, buyurtmachiga tegmasdan</p>
+          <p className="display mt-2 text-[26px] leading-tight sm:text-[30px]">Hammasi buyurtmachiga tegmaydi</p>
           <ul className="mt-5 grid gap-px overflow-hidden rounded-2xl border border-rule bg-rule sm:grid-cols-2 lg:grid-cols-5">
             {REVENUE_STREAMS.map((r) => (
               <li key={r.title} className="grid content-start gap-2 bg-sheet p-4 sm:p-5">

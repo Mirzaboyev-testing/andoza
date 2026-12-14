@@ -11,27 +11,22 @@ import {
   getDesigner,
   getUserBySlug,
   reviewsOfCompany,
+  verifiedClient,
   type CompanyTrust,
   type DesignerView,
 } from "@/lib/queries";
 import { matchScore } from "@/lib/match";
 import { COMPANY_KIND_LABEL } from "@/lib/labels";
-import { AUTO_RELEASE_HOURS } from "@/lib/rules";
+import { AUTO_RELEASE_HOURS, activeProposals } from "@/lib/rules";
 import { cn, dateUz, somShort } from "@/lib/format";
 import { BriefCard } from "@/components/cards/cards";
 import { Avatar, ButtonLink, Empty, SectionHead } from "@/components/ui/primitives";
 import { NotFoundView } from "@/components/ui/page-states";
 import { TrustChip } from "@/components/brief/bits";
+import { pageTitle } from "@/lib/env";
 
 // Buyurtmachi profili: the customer's payment record, computed by the platform.
 // Answers the designer's real question before taking a brief: "will they pay?"
-
-const MONTHS = ["yanvar", "fevral", "mart", "aprel", "may", "iyun", "iyul", "avgust", "sentabr", "oktabr", "noyabr", "dekabr"];
-
-function since(iso: string): string {
-  const d = new Date(iso);
-  return `${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
-}
 
 function hoursLabel(h: number): string {
   if (h < 1) return "1 soat";
@@ -62,8 +57,14 @@ export function CompanyProfileView() {
   const trust = companyTrust(user.id, db);
   const reviews = reviewsOfCompany(user.id, db);
   const open = briefsOfCompany(user.id, db).filter((b) => b.status === "open");
+  // Worked with: contracts, reviews either way (customer about designer or designer about customer)
+  // and process cards where this customer accepted a stage.
   const designerIds = Array.from(
-    new Set([...db.contracts.filter((c) => c.companyId === user.id).map((c) => c.designerId), ...reviews.map((r) => r.designerId)]),
+    new Set([
+      ...db.contracts.filter((c) => c.companyId === user.id).map((c) => c.designerId),
+      ...db.reviews.filter((r) => r.companyId === user.id).map((r) => r.designerId),
+      ...db.projects.filter((p) => verifiedClient(p, db)?.id === user.id).map((p) => p.designerId),
+    ]),
   );
   const designers = designerIds.map((id) => getDesigner(id, db)).filter((d): d is DesignerView => Boolean(d));
   const me = viewer.role === "designer" ? getDesigner(viewer.id, db) : undefined;
@@ -71,14 +72,14 @@ export function CompanyProfileView() {
 
   return (
     <div className="rise">
-      <title>{`${user.name} · ANDOZA`}</title>
+      <title>{pageTitle(user.name)}</title>
 
       {/* header */}
       <header className="mb-6 overflow-hidden rounded-3xl border border-rule bg-sheet">
         <div className="pattern-paper h-20 border-b border-rule sm:h-24" aria-hidden />
         <div className="px-5 pb-6 sm:px-8 sm:pb-7">
           <div className="-mt-11 flex flex-wrap items-end justify-between gap-3">
-            <Avatar name={user.name} hue={user.hue} size={84} className="ring-4 ring-sheet" />
+            <Avatar name={user.name} id={user.id} hue={user.hue} size={84} className="ring-4 ring-sheet" />
             {own ? (
               <ButtonLink href="/briefs/new" size="sm">
                 ✦ Yangi brief
@@ -92,7 +93,7 @@ export function CompanyProfileView() {
           <p className="label mt-4 text-accent!">Buyurtmachi · {COMPANY_KIND_LABEL[profile.kind]}</p>
           <h1 className="display mt-1.5 text-[34px] leading-[1.05] sm:text-[42px]">{user.name}</h1>
           <p className="mt-1.5 text-[14px] text-muted">
-            {user.city} · ANDOZA’da {since(user.createdAt)}dan · {trust.briefs} ta brief
+            {user.city} · ANDOZA’da {new Date(user.createdAt).getFullYear()}-yildan · {trust.briefs} ta brief
           </p>
           <p className="mt-4 max-w-2xl text-[15px] leading-relaxed text-ink">{profile.about}</p>
           {user.bio && user.bio !== profile.about && <p className="mt-2 max-w-2xl text-[14px] italic leading-relaxed text-muted">«{user.bio}»</p>}
@@ -126,7 +127,7 @@ export function CompanyProfileView() {
               brief={b}
               company={user}
               match={me ? matchScore(b, me.profile, db).score : undefined}
-              proposals={db.proposals.filter((p) => p.briefId === b.id).length}
+              proposals={activeProposals(db.proposals, b.id).length}
             />
           ))}
         </div>
@@ -145,7 +146,7 @@ export function CompanyProfileView() {
                 return (
                   <li key={r.id} className="rounded-2xl border border-rule bg-sheet p-4 sm:p-5">
                     <div className="flex items-center gap-3">
-                      <Avatar name={d?.user.name ?? "Dizayner"} hue={d?.user.hue} size={38} />
+                      <Avatar name={d?.user.name ?? "Dizayner"} id={d?.user.id} hue={d?.user.hue} size={38} />
                       <div className="min-w-0 flex-1">
                         {d ? (
                           <Link href={`/designers/view?slug=${d.user.slug}`} className="block truncate text-[14px] font-semibold hover:underline">
@@ -185,7 +186,7 @@ export function CompanyProfileView() {
                       href={`/designers/view?slug=${d.user.slug}`}
                       className="lift flex items-center gap-3 rounded-2xl border border-rule bg-sheet p-3"
                     >
-                      <Avatar name={d.user.name} hue={d.user.hue} size={42} />
+                      <Avatar name={d.user.name} id={d.user.id} hue={d.user.hue} size={42} />
                       <span className="min-w-0 flex-1">
                         <span className="display block truncate text-[17px] leading-tight">{d.user.name}</span>
                         <span className="block truncate text-[12px] text-muted">{d.profile.title}</span>

@@ -14,12 +14,13 @@ export type Candidate = { user: User; score: number; kind: "chosen" | "proposal"
 export function CompanyBriefCard({
   brief,
   proposals,
-  pending,
+  fresh,
   candidate,
 }: {
   brief: Brief;
   proposals: number;
-  pending: number;
+  /** pending applications still in the pipeline's "Yangi" stage */
+  fresh: number;
   candidate?: Candidate;
 }) {
   return (
@@ -48,7 +49,7 @@ export function CompanyBriefCard({
                 {proposals}
                 <span className="text-[16px] text-muted">/{PROPOSAL_LIMIT}</span>
               </span>
-              {pending > 0 && <span className="text-[12px] font-semibold text-rose">{pending} yangi</span>}
+              {fresh > 0 && <span className="text-[12px] font-semibold text-rose">{fresh} yangi</span>}
             </p>
           </div>
           {candidate ? (
@@ -58,7 +59,7 @@ export function CompanyBriefCard({
                 <p className="mt-0.5 truncate text-[13px] font-semibold">{candidate.user.name}</p>
               </div>
               <span className="relative flex-none">
-                <Avatar name={candidate.user.name} hue={candidate.user.hue} size={38} />
+                <Avatar name={candidate.user.name} id={candidate.user.id} hue={candidate.user.hue} size={38} />
               </span>
               <Ring value={candidate.score} size="sm" />
             </div>

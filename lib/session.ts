@@ -5,7 +5,7 @@ import type { Role, User } from "./types";
 import { STORAGE_NS } from "./env";
 
 // Demo session for the static build: the signed-in user id lives in localStorage.
-// No passwords — the login page lets judges pick a persona in one click.
+// Demo personas open in one click; own accounts sign in with email + password (lib/actions/auth.ts).
 
 const KEY = `${STORAGE_NS}:uid`;
 const EVENT = "andoza-session";

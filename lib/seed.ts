@@ -1,6 +1,7 @@
 import { sha256Sync } from "./sha256";
 import { DEMO_EMAIL_DOMAIN, DEMO_PASSWORD, hashPassword } from "./auth";
-import type { ArtVariant, Brief, Challenge, CompanyProfile, Contract, Credential, DB, DesignerProfile, ExperienceItem, Job, Lesson, MentorReview, Milestone, Notification, Product, Project, Proposal, Review, ServicePackage, Stage, StageType, User } from "./types";
+import type { ArtVariant, Brief, Challenge, CompanyProfile, Contract, Credential, DB, DesignerProfile, ExperienceItem, Job, Lesson, MentorReview, Milestone, Notification, Product, Project, Proposal, Review, Stage, StageType, User } from "./types";
+import { defaultPackages } from "@/components/portfolio/options";
 
 // Demo data. All people and companies are fictional and marked "(demo)" where shown.
 
@@ -44,38 +45,32 @@ export function buildSeed(): DB {
     { id: "u_otabek", role: "designer", name: "Otabek Qodirov", slug: "otabek-qodirov", city: "Namangan", hue: 110, bio: "Trikotaj: sviter, kardigan, bolalar to‘plamlari. Mashina to‘quvi uchun tech pack.", createdAt: d("2025-12-01") },
     { id: "u_zarina", role: "designer", name: "Zarina Hamidova", slug: "zarina-hamidova", city: "Toshkent", hue: 300, bio: "To‘qimachilik institutining 3-kurs talabasi. Milliy motivlar va avangard.", createdAt: d("2026-09-01") },
 
-    { id: "c_bahor", role: "company", name: "Bahor Tekstil (demo)", slug: "bahor-tekstil", city: "Toshkent", hue: 140, bio: "Eksportga ishlaydigan tikuv fabrikasi. O‘z kolleksiyasini ishga tushiryapmiz.", createdAt: d("2025-09-10") },
-    { id: "c_oydin", role: "company", name: "Oydin Atelier (demo)", slug: "oydin-atelier", city: "Toshkent", hue: 320, bio: "Milliy motivli zamonaviy ayollar brendi.", createdAt: d("2025-10-01") },
+    { id: "c_bahor", role: "company", name: "Bahor Tekstil (demo)", slug: "bahor-tekstil", city: "Toshkent", hue: 140, bio: "Aniq tech pack — fabrikaning yarim ishi.", createdAt: d("2025-09-10") },
+    { id: "c_oydin", role: "company", name: "Oydin Atelier (demo)", slug: "oydin-atelier", city: "Toshkent", hue: 320, bio: "Atlasni har kuni kiyiladigan kiyimga aylantiramiz.", createdAt: d("2025-10-01") },
     { id: "c_qoqon", role: "company", name: "Qo‘qon Trikotaj (demo)", slug: "qoqon-trikotaj", city: "Qo‘qon", hue: 30, bio: "Trikotaj va bolalar kiyimi fabrikasi.", createdAt: d("2025-11-21") },
     { id: "c_shahlo", role: "company", name: "Shahlo Olimova", slug: "shahlo-olimova", city: "Toshkent", hue: 15, bio: "Aprel oyidagi to‘yim uchun milliy uslubdagi libos tikdirmoqchiman.", createdAt: d("2026-12-01") },
     { id: "c_lola", role: "company", name: "Lola Boutique (demo)", slug: "lola-boutique", city: "Toshkent", hue: 0, bio: "Instagram va onlayn do‘kon orqali sotadigan butik.", createdAt: d("2026-01-05") },
   ];
 
   // ---------- designer profiles ----------
+  // pastOrders: accepted orders before joining ANDOZA (off-platform history). Together with the
+  // reviewed platform jobs they put every designer at or above their level's LEVEL_RULE threshold.
   const designers: DesignerProfile[] = [
-    { userId: "u_dilnoza", title: "Texnik dizayner · Konstruktor-modelyer", specialties: ["texnik", "konstruktor"], skills: ["tech-pack", "andoza-dxf", "clo-3d", "grading", "illustrator", "grafis", "gemini-cad"], verifiedSkills: ["tech-pack", "andoza-dxf", "clo-3d", "grading", "grafis"], styleDna: [{ style: "minimalizm", pct: 45 }, { style: "milliy", pct: 35 }, { style: "streetwear", pct: 20 }], level: "middle", rateFrom: 6_000_000, rateTo: 10_000_000, available: true, views: 1284, onTime: 96, activity: activity(11, 0.8), covers: ["studio", "ikatDress", "pleat", "paper", "weave"] },
-    { userId: "u_jasur", title: "Konstruktor-modelyer", specialties: ["konstruktor"], skills: ["andoza-dxf", "grading", "gerber", "tech-pack", "grafis", "lectra"], verifiedSkills: ["andoza-dxf", "grading", "gerber", "grafis"], styleDna: [{ style: "klassika", pct: 50 }, { style: "minimalizm", pct: 30 }, { style: "sport", pct: 20 }], level: "senior", rateFrom: 8_000_000, rateTo: 14_000_000, available: true, views: 932, onTime: 91, activity: activity(23, 0.7), covers: ["weave", "paper", "denim", "linen", "studio"] },
-    { userId: "u_madina", title: "Fashion dizayner", specialties: ["fashion"], skills: ["eskiz", "illustrator", "tech-pack", "clo-3d"], verifiedSkills: ["tech-pack"], styleDna: [{ style: "romantik", pct: 40 }, { style: "minimalizm", pct: 35 }, { style: "milliy", pct: 25 }], level: "junior", rateFrom: 4_000_000, rateTo: 7_000_000, available: true, views: 611, onTime: 94, activity: activity(37, 0.65), covers: ["pleat", "silk", "studio", "trio", "linen"] },
-    { userId: "u_malika", title: "Print va tekstil dizayner", specialties: ["print"], skills: ["print-dizayn", "illustrator", "eskiz", "coreldraw"], verifiedSkills: ["print-dizayn", "illustrator"], styleDna: [{ style: "milliy", pct: 70 }, { style: "avangard", pct: 30 }], level: "middle", rateFrom: 5_000_000, rateTo: 12_000_000, available: true, views: 1540, onTime: 89, activity: activity(41, 0.75), covers: ["ikat", "ikatDress", "silk", "trio", "paper"] },
-    { userId: "u_sardor", title: "3D fashion dizayner (CLO)", specialties: ["3d"], skills: ["clo-3d", "tech-pack", "grading", "marvelous", "browzwear"], verifiedSkills: ["clo-3d", "tech-pack"], styleDna: [{ style: "streetwear", pct: 50 }, { style: "sport", pct: 30 }, { style: "minimalizm", pct: 20 }], level: "middle", rateFrom: 5_000_000, rateTo: 9_000_000, available: false, views: 702, onTime: 97, activity: activity(53, 0.7), covers: ["knit", "studio", "denim", "paper", "weave"] },
-    { userId: "u_nigora", title: "Kashta va zardo‘zlik ustasi", specialties: ["kashta"], skills: ["kashta", "eskiz", "wilcom"], verifiedSkills: ["kashta", "wilcom"], styleDna: [{ style: "milliy", pct: 80 }, { style: "klassika", pct: 20 }], level: "senior", rateFrom: 7_000_000, rateTo: 20_000_000, available: true, views: 845, onTime: 92, activity: activity(67, 0.6), covers: ["silk", "ikat", "look", "trio", "pleat"] },
-    { userId: "u_bekzod", title: "Streetwear dizayner", specialties: ["fashion", "print"], skills: ["eskiz", "print-dizayn", "illustrator"], verifiedSkills: ["illustrator"], styleDna: [{ style: "streetwear", pct: 70 }, { style: "avangard", pct: 30 }], level: "junior", rateFrom: 3_000_000, rateTo: 6_000_000, available: true, views: 488, onTime: 90, activity: activity(71, 0.6), covers: ["denim", "knit", "paper", "studio", "weave"] },
-    { userId: "u_kamola", title: "Stilist", specialties: ["stilist"], skills: ["stilistika", "eskiz"], verifiedSkills: ["stilistika"], styleDna: [{ style: "klassika", pct: 40 }, { style: "romantik", pct: 30 }, { style: "minimalizm", pct: 30 }], level: "middle", rateFrom: 2_500_000, rateTo: 5_000_000, available: true, views: 563, onTime: 98, activity: activity(83, 0.65), covers: ["look", "silk", "pleat", "studio", "linen"] },
-    { userId: "u_otabek", title: "Trikotaj dizayneri", specialties: ["trikotaj", "texnik"], skills: ["trikotaj", "tech-pack", "grading", "gemini-cad"], verifiedSkills: ["trikotaj", "tech-pack"], styleDna: [{ style: "sport", pct: 40 }, { style: "minimalizm", pct: 40 }, { style: "klassika", pct: 20 }], level: "middle", rateFrom: 5_000_000, rateTo: 9_000_000, available: true, views: 470, onTime: 93, activity: activity(97, 0.65), covers: ["knit", "weave", "linen", "paper", "studio"] },
-    { userId: "u_zarina", title: "Fashion dizayner · Talaba", specialties: ["fashion"], skills: ["eskiz", "illustrator"], verifiedSkills: [], styleDna: [{ style: "avangard", pct: 50 }, { style: "milliy", pct: 50 }], level: "talaba", rateFrom: 1_000_000, rateTo: 3_000_000, available: true, views: 120, onTime: 100, activity: activity(101, 0.45), covers: ["ikatDress", "paper", "pleat", "ikat", "silk"] },
+    { userId: "u_dilnoza", title: "Texnik dizayner · Konstruktor-modelyer", specialties: ["texnik", "konstruktor"], skills: ["tech-pack", "andoza-dxf", "clo-3d", "grading", "illustrator", "grafis", "gemini-cad"], verifiedSkills: ["tech-pack", "andoza-dxf", "clo-3d", "grading", "grafis"], styleDna: [{ style: "minimalizm", pct: 45 }, { style: "milliy", pct: 35 }, { style: "streetwear", pct: 20 }], level: "middle", rateFrom: 6_000_000, rateTo: 10_000_000, available: true, views: 1284, onTime: 96, activity: activity(11, 0.8), covers: ["studio", "ikatDress", "pleat", "paper", "weave"], pastOrders: 12 },
+    { userId: "u_jasur", title: "Konstruktor-modelyer", specialties: ["konstruktor"], skills: ["andoza-dxf", "grading", "gerber", "tech-pack", "grafis", "lectra"], verifiedSkills: ["andoza-dxf", "grading", "gerber", "grafis"], styleDna: [{ style: "klassika", pct: 50 }, { style: "minimalizm", pct: 30 }, { style: "sport", pct: 20 }], level: "senior", rateFrom: 8_000_000, rateTo: 14_000_000, available: true, views: 932, onTime: 91, activity: activity(23, 0.7), covers: ["weave", "paper", "denim", "linen", "studio"], pastOrders: 27 },
+    { userId: "u_madina", title: "Fashion dizayner", specialties: ["fashion"], skills: ["eskiz", "illustrator", "tech-pack", "clo-3d"], verifiedSkills: ["tech-pack"], styleDna: [{ style: "romantik", pct: 40 }, { style: "minimalizm", pct: 35 }, { style: "milliy", pct: 25 }], level: "junior", rateFrom: 4_000_000, rateTo: 7_000_000, available: true, views: 611, onTime: 94, activity: activity(37, 0.65), covers: ["pleat", "silk", "studio", "trio", "linen"], pastOrders: 3 },
+    { userId: "u_malika", title: "Print va tekstil dizayner", specialties: ["print"], skills: ["print-dizayn", "illustrator", "eskiz", "coreldraw"], verifiedSkills: ["print-dizayn", "illustrator"], styleDna: [{ style: "milliy", pct: 70 }, { style: "avangard", pct: 30 }], level: "middle", rateFrom: 5_000_000, rateTo: 12_000_000, available: true, views: 1540, onTime: 89, activity: activity(41, 0.75), covers: ["ikat", "ikatDress", "silk", "trio", "paper"], pastOrders: 11 },
+    { userId: "u_sardor", title: "3D fashion dizayner (CLO)", specialties: ["3d"], skills: ["clo-3d", "tech-pack", "grading", "marvelous", "browzwear"], verifiedSkills: ["clo-3d", "tech-pack"], styleDna: [{ style: "streetwear", pct: 50 }, { style: "sport", pct: 30 }, { style: "minimalizm", pct: 20 }], level: "middle", rateFrom: 5_000_000, rateTo: 9_000_000, available: false, views: 702, onTime: 97, activity: activity(53, 0.7), covers: ["knit", "studio", "denim", "paper", "weave"], pastOrders: 10 },
+    { userId: "u_nigora", title: "Kashta va zardo‘zlik ustasi", specialties: ["kashta"], skills: ["kashta", "eskiz", "wilcom"], verifiedSkills: ["kashta", "wilcom"], styleDna: [{ style: "milliy", pct: 80 }, { style: "klassika", pct: 20 }], level: "senior", rateFrom: 7_000_000, rateTo: 20_000_000, available: true, views: 845, onTime: 92, activity: activity(67, 0.6), covers: ["silk", "ikat", "look", "trio", "pleat"], pastOrders: 26 },
+    { userId: "u_bekzod", title: "Streetwear dizayner", specialties: ["fashion", "print"], skills: ["eskiz", "print-dizayn", "illustrator"], verifiedSkills: ["illustrator"], styleDna: [{ style: "streetwear", pct: 70 }, { style: "avangard", pct: 30 }], level: "junior", rateFrom: 3_000_000, rateTo: 6_000_000, available: true, views: 488, onTime: 90, activity: activity(71, 0.6), covers: ["denim", "knit", "paper", "studio", "weave"], pastOrders: 4 },
+    { userId: "u_kamola", title: "Stilist", specialties: ["stilist"], skills: ["stilistika", "eskiz"], verifiedSkills: ["stilistika"], styleDna: [{ style: "klassika", pct: 40 }, { style: "romantik", pct: 30 }, { style: "minimalizm", pct: 30 }], level: "middle", rateFrom: 2_500_000, rateTo: 5_000_000, available: true, views: 563, onTime: 98, activity: activity(83, 0.65), covers: ["look", "silk", "pleat", "studio", "linen"], pastOrders: 14 },
+    { userId: "u_otabek", title: "Trikotaj dizayneri", specialties: ["trikotaj", "texnik"], skills: ["trikotaj", "tech-pack", "grading", "gemini-cad"], verifiedSkills: ["trikotaj", "tech-pack"], styleDna: [{ style: "sport", pct: 40 }, { style: "minimalizm", pct: 40 }, { style: "klassika", pct: 20 }], level: "middle", rateFrom: 5_000_000, rateTo: 9_000_000, available: true, views: 470, onTime: 93, activity: activity(97, 0.65), covers: ["knit", "weave", "linen", "paper", "studio"], pastOrders: 11 },
+    { userId: "u_zarina", title: "Fashion dizayner · Talaba", specialties: ["fashion"], skills: ["eskiz", "illustrator"], verifiedSkills: [], styleDna: [{ style: "avangard", pct: 50 }, { style: "milliy", pct: 50 }], level: "talaba", rateFrom: 1_000_000, rateTo: 3_000_000, available: true, views: 120, onTime: 100, activity: activity(101, 0.45), covers: ["ikatDress", "paper", "pleat", "ikat", "silk"], pastOrders: 0 },
   ];
 
-  // Fixed-price packages (Asosiy / Standart / Pro), scaled to each designer's rate.
-  const round = (n: number) => Math.round(n / 100_000) * 100_000;
-  for (const dp of designers) {
-    const base = dp.rateFrom;
-    const pk: ServicePackage[] = [
-      { id: `${dp.userId}_pk1`, tier: "asosiy", title: "Eskiz + texnik chizma", price: round(base * 0.25), days: 4, deliverables: ["2 ta rangli eskiz", "Old/orqa flat", "1 marta tahrir"] },
-      { id: `${dp.userId}_pk2`, tier: "standart", title: "To‘liq tech pack", price: round(base * 0.6), days: 7, deliverables: ["Eskiz va flat", "BOM: mato va furnitura", "POM: o‘lcham jadvali", "2 marta tahrir"] },
-      { id: `${dp.userId}_pk3`, tier: "pro", title: "Tech pack + andoza + grading", price: round(base), days: 12, deliverables: ["To‘liq tech pack", "DXF andoza", "Grading S–XL", "Namuna nazorati"] },
-    ];
-    dp.packages = pk;
-  }
+  // Fixed-price packages (Asosiy / Standart / Pro) per specialty, scaled to each designer's rate:
+  // a stylist sells looks, a kashta master DST files, a 3D designer CLO models (see components/portfolio/options).
+  for (const dp of designers) dp.packages = defaultPackages(dp.userId, dp.rateFrom, dp.specialties);
 
   // LinkedIn-style experience timeline (fictional demo data).
   const TTYSI = "Toshkent to‘qimachilik va yengil sanoat instituti";
@@ -102,7 +97,7 @@ export function buildSeed(): DB {
       languages: ["O‘zbek", "Ingliz (B2)"],
       xp: [
         { id: "x_m1", kind: "ish", title: "Fashion dizayner", org: "Lola Boutique (demo)", from: "2025-06", note: "Kapsula kolleksiyalar va lookbook eskizlari." },
-        { id: "x_m2", kind: "tanlov", title: "«Navro‘z» kapsulasi, 2-o‘rin", org: "Yosh dizaynerlar tanlovi", from: "2026-03" },
+        { id: "x_m2", kind: "tanlov", title: "Bahorgi ko‘ylaklar eskizi, 2-o‘rin", org: "Yosh dizaynerlar tanlovi", from: "2026-03" },
         { id: "x_m3", kind: "talim", title: "Bakalavr, kostyum dizayni", org: TTYSI, from: "2021", to: "2025" },
       ],
     },
@@ -189,10 +184,29 @@ export function buildSeed(): DB {
     lookbook: "look",
   };
 
-  function addProject(p: Omit<Project, "createdAt"> & { createdAt: string }, count: number, client?: string) {
+  // Stage thumbnails with a fitting photo of their own. Everything else shows the stage drawing,
+  // never a photo from someone else's card. Moodboards take up to 4 (generic inspiration shots).
+  const stagePics: Record<string, Partial<Record<StageType, string[]>>> = {
+    p_trench: { moodboard: ["mood-dome", "mood-orange-ikat", "ikat-back", "mood-model"], sketch: ["work-sketches"], sample: ["stand-ikat-coat"], lookbook: ["atlas-ikat-coat"] },
+    p_bluzka: { moodboard: ["mannequin-silk", "work-beige-dress", "mood-olive", "mood-dome"], sketch: ["sketch-pair"], sample: ["stand-beige-dress"], lookbook: ["collab-beige-blouse"] },
+    p_jasur_coat: { sample: ["mood-cream-coat"] },
+    p_madina_dress: { moodboard: ["contest-puff", "terracotta-model", "mood-olive", "mood-dome"], sketch: ["spring-sketch"], sample: ["terracotta-dress"] },
+    p_madina_navruz: { moodboard: ["mood-dome", "mood-orange-ikat", "contest-green", "trio-contest"], sketch: ["proj-sketch-pens"] },
+    p_malika_atlas: { moodboard: ["mood-orange-ikat", "mood-dome", "work-ikat-back", "collab-handbag"], sample: ["stand-handbag"], lookbook: ["collab-ikat-jacket"] },
+    p_malika_adras: { moodboard: ["mood-dome", "ikat-model-full", "mood-orange-ikat", "mood-olive"], sketch: ["kimono-sketch"] },
+    p_sardor_hoodie: { sample: ["suzani-hoodie"] },
+    p_nigora_toy: { moodboard: ["mood-dome", "work-ikat-back", "mood-olive", "mood-orange-ikat"], sample: ["gold-embroidery"], lookbook: ["embroidered-back"] },
+    p_kamola_look: { moodboard: ["mood-model", "work-ikat-model", "mood-dome", "mood-orange-ikat"], sketch: ["designer-sketch"], lookbook: ["ikat-arch"] },
+    p_zarina_diplom: { moodboard: ["mood-dome", "mood-orange-ikat", "ikat-model-full", "mood-model"] },
+  };
+
+  /** `sealed`: the first N stages in order, or the exact stage types (a stylist has no flat or pattern). */
+  function addProject(p: Omit<Project, "createdAt"> & { createdAt: string }, sealed: number | StageType[], client?: string) {
     projects.push(p);
     const start = new Date(p.createdAt).getTime();
-    allStages.slice(0, count).forEach((type, i) => {
+    const types = typeof sealed === "number" ? allStages.slice(0, sealed) : sealed;
+    const pics = stagePics[p.id] ?? {};
+    types.forEach((type, i) => {
       const id = `${p.id}_${type}`;
       stages.push({
         id,
@@ -201,25 +215,26 @@ export function buildSeed(): DB {
         art: stageArt[type],
         sha256: sha(id),
         createdAt: new Date(start + i * 6 * 86400000 + 9 * 3600000).toISOString(),
-        approvedBy: client && i === count - 1 ? client : undefined,
+        approvedBy: client && i === types.length - 1 ? client : undefined,
+        photos: pics[type],
       });
     });
   }
 
   addProject({ id: "p_trench", photo: "atlas-ikat-coat", designerId: "u_dilnoza", title: "Atlas trench", season: "AW26", category: "Ustki kiyim", fabric: "Atlas + paxta gabardin", client: "Bahor Tekstil (demo)", summary: "Klassik trench siluetiga atlas astar va yoqa. 5 o‘lcham, fabrikada 300 dona tikildi.", cover: "ikat", createdAt: d("2026-09-02") }, 7, "Bahor Tekstil (demo)");
   addProject({ id: "p_bluzka", photo: "collab-beige-blouse", designerId: "u_dilnoza", title: "Shoyi bluzka, 500 dona", season: "SS27", category: "Ayollar ko‘ylagi", fabric: "Tabiiy shoyi", client: "Oydin Atelier (demo)", summary: "Yengil shoyi bluzka, ikki xil yoqa varianti.", cover: "silk", createdAt: d("2026-06-10") }, 7, "Oydin Atelier (demo)");
-  addProject({ id: "p_kardigan", photo: "contest-vest", designerId: "u_dilnoza", title: "Trikotaj kardigan", season: "AW26", category: "Trikotaj", fabric: "Merino jun", summary: "Shaxsiy loyiha: katta to‘quvli kardigan.", cover: "knit", createdAt: d("2026-10-20") }, 4);
-  addProject({ id: "p_jasur_shirt", photo: "work-sketches", designerId: "u_jasur", title: "Erkaklar ko‘ylagi bazasi", season: "SS27", category: "Erkaklar ko‘ylagi", fabric: "Poplin", client: "Bahor Tekstil (demo)", cover: "linen", createdAt: d("2026-05-01") }, 7, "Bahor Tekstil (demo)");
+  addProject({ id: "p_kardigan", photo: "", designerId: "u_dilnoza", title: "Trikotaj kardigan", season: "AW26", category: "Trikotaj", fabric: "Merino jun", summary: "Shaxsiy loyiha: katta to‘quvli kardigan.", cover: "knit", createdAt: d("2026-10-20") }, 4);
+  addProject({ id: "p_jasur_shirt", photo: "", designerId: "u_jasur", title: "Erkaklar ko‘ylagi bazasi", season: "SS27", category: "Erkaklar ko‘ylagi", fabric: "Poplin", client: "Bahor Tekstil (demo)", cover: "linen", createdAt: d("2026-05-01") }, 7, "Bahor Tekstil (demo)");
   addProject({ id: "p_jasur_coat", photo: "mood-cream-coat", designerId: "u_jasur", title: "Palto andozasi, 6 o‘lcham", season: "AW26", category: "Ustki kiyim", fabric: "Jun", cover: "weave", createdAt: d("2026-08-12") }, 6);
   addProject({ id: "p_madina_dress", photo: "terracotta-dress", designerId: "u_madina", title: "Plisse ko‘ylak", season: "SS27", category: "Ayollar ko‘ylagi", fabric: "Shifon", cover: "pleat", createdAt: d("2026-07-15") }, 6);
   addProject({ id: "p_madina_navruz", photo: "trio-stands", designerId: "u_madina", title: "«Navro‘z» kapsulasi", season: "SS27", category: "Kapsula kolleksiya", fabric: "Atlas, paxta", cover: "trio", createdAt: d("2026-10-01") }, 5);
   addProject({ id: "p_malika_atlas", photo: "proj-ikat-fabric", designerId: "u_malika", title: "Atlas naqsh: zamonaviy talqin", season: "SS27", category: "Print va naqsh", fabric: "Shoyi, atlas", client: "Oydin Atelier (demo)", cover: "ikat", createdAt: d("2026-04-11") }, 7, "Oydin Atelier (demo)");
   addProject({ id: "p_malika_adras", photo: "kimono-render", designerId: "u_malika", title: "Adras ko‘ylak", season: "AW26", category: "Milliy libos", fabric: "Adras", cover: "ikatDress", createdAt: d("2026-09-21") }, 5);
   addProject({ id: "p_sardor_hoodie", photo: "suzani-hoodie", designerId: "u_sardor", title: "Oversize hudi, 3D", season: "AW26", category: "Ustki kiyim", fabric: "Futer", cover: "knit", createdAt: d("2026-08-01") }, 6);
-  addProject({ id: "p_nigora_toy", photo: "embroidered-back", designerId: "u_nigora", title: "Zardo‘zi to‘y kamzuli", season: "AW26", category: "To‘y libosi", fabric: "Baxmal, oltin ip", cover: "silk", createdAt: d("2026-06-01") }, 7);
+  addProject({ id: "p_nigora_toy", photo: "gold-embroidery", designerId: "u_nigora", title: "Zardo‘zi to‘y kamzuli", season: "AW26", category: "To‘y libosi", fabric: "Baxmal, oltin ip", cover: "silk", createdAt: d("2026-06-01") }, 7);
   addProject({ id: "p_bekzod_street", photo: "pomegranate-denim", designerId: "u_bekzod", title: "«Chilonzor» streetwear drop", season: "AW26", category: "Kapsula kolleksiya", fabric: "Denim, futer", cover: "denim", createdAt: d("2026-09-09") }, 5);
-  addProject({ id: "p_kamola_look", photo: "ikat-arch", designerId: "u_kamola", title: "Lookbook: kuz kampaniyasi", season: "AW26", category: "Stilistika", cover: "look", createdAt: d("2026-09-15") }, 3);
-  addProject({ id: "p_otabek_kids", photo: "mood-olive", designerId: "u_otabek", title: "Bolalar trikotaj to‘plami", season: "AW26", category: "Bolalar kiyimi", fabric: "Paxta trikotaj", client: "Qo‘qon Trikotaj (demo)", cover: "knit", createdAt: d("2026-07-01") }, 7, "Qo‘qon Trikotaj (demo)");
+  addProject({ id: "p_kamola_look", photo: "ikat-arch", designerId: "u_kamola", title: "Lookbook: kuz kampaniyasi", season: "AW26", category: "Stilistika", cover: "look", createdAt: d("2026-09-15") }, ["moodboard", "sketch", "lookbook"]);
+  addProject({ id: "p_otabek_kids", photo: "", designerId: "u_otabek", title: "Bolalar trikotaj to‘plami", season: "AW26", category: "Bolalar kiyimi", fabric: "Paxta trikotaj", client: "Qo‘qon Trikotaj (demo)", cover: "knit", createdAt: d("2026-07-01") }, 7, "Qo‘qon Trikotaj (demo)");
   addProject({ id: "p_zarina_diplom", photo: "ikat-kimono", designerId: "u_zarina", title: "Kurs ishi: avangard chopon", season: "SS27", category: "Milliy libos", fabric: "Atlas", cover: "ikatDress", createdAt: d("2026-11-01") }, 2);
 
   // ---------- briefs ----------
@@ -234,7 +249,7 @@ export function buildSeed(): DB {
   ];
 
   const proposals: Proposal[] = [
-    { id: "pr_1", briefId: "b_dress", designerId: "u_dilnoza", price: 8_500_000, days: 21, message: "Poplin ko‘ylak bo‘yicha 6 ta loyiham bor. Grading DXF formatda, namunani hamkor sexda kuzataman.", status: "pending", stage: "saralangan", createdAt: d("2026-12-10") },
+    { id: "pr_1", briefId: "b_dress", designerId: "u_dilnoza", price: 8_500_000, days: 21, message: "Ayollar ko‘ylagi bo‘yicha 500 donalik shoyi bluzka loyiham bor (Oydin Atelier qabul qilgan). Grading DXF formatda, namunani hamkor sexda kuzataman.", status: "pending", stage: "saralangan", createdAt: d("2026-12-10") },
     { id: "pr_2", briefId: "b_dress", designerId: "u_jasur", price: 9_800_000, days: 18, message: "Andoza va grading bo‘yicha 15 yillik tajriba. Gerber fayllari bilan topshiraman.", status: "pending", stage: "saralangan", createdAt: d("2026-12-10") },
     { id: "pr_3", briefId: "b_dress", designerId: "u_madina", price: 6_200_000, days: 25, message: "Uslubingiz menga juda yaqin. 3 eskizni bir haftada ko‘rsataman.", status: "pending", stage: "korildi", createdAt: d("2026-12-11") },
     { id: "pr_4", briefId: "b_atlas", designerId: "u_malika", price: 13_500_000, days: 30, message: "Atlas naqshlarini zamonaviy printga aylantirish mening asosiy yo‘nalishim.", status: "pending", stage: "korildi", createdAt: d("2026-12-08") },
@@ -278,14 +293,14 @@ export function buildSeed(): DB {
   );
 
   const products: Product[] = [
-    { id: "pd_dress", designerId: "u_dilnoza", title: "Klassik ko‘ylak andozasi", type: "andoza", description: "A-siluet ko‘ylak, 2 xil yeng. Tikuv qo‘llanmasi bilan.", formats: ["PDF", "DXF"], sizes: "XS–XL", prices: { shaxsiy: 120_000, tijorat: 900_000, eksklyuziv: 6_000_000 }, cover: "paper", sales: 214, rating: 4.9, createdAt: d("2026-03-01") },
-    { id: "pd_atlas", designerId: "u_malika", title: "Atlas naqshlar to‘plami", type: "print", description: "12 ta seamless naqsh, har biri 6 rang variantida.", formats: ["TIFF", "PNG"], prices: { shaxsiy: 150_000, tijorat: 350_000, eksklyuziv: 4_500_000 }, cover: "ikat", sales: 57, rating: 4.8, createdAt: d("2026-05-12") },
-    { id: "pd_navruz", designerId: "u_madina", title: "«Navro‘z» kapsulasi", type: "kapsula", description: "3 model, cheklangan partiya. Hamkor sexda tikiladi.", formats: ["Tayyor kiyim"], sizes: "S–L", prices: { shaxsiy: 890_000 }, cover: "trio", sales: 42, rating: 4.9, preorder: { target: 100, current: 42, endsAt: "2026-12-26" }, createdAt: d("2026-11-25") },
-    { id: "pd_techpack", designerId: "u_dilnoza", title: "Tech pack shabloni", type: "techpack-shablon", description: "Fabrikalar qabul qiladigan 14 varaqli tech pack shabloni.", formats: ["XLSX", "PDF"], prices: { shaxsiy: 90_000, tijorat: 250_000 }, cover: "paper", sales: 388, rating: 4.9, createdAt: d("2026-02-02") },
-    { id: "pd_hoodie", designerId: "u_bekzod", title: "Oversize hudi andozasi", type: "andoza", description: "Tushgan yelka, kenguru cho‘ntak.", formats: ["PDF", "DXF"], sizes: "S–XXL", prices: { shaxsiy: 150_000, tijorat: 1_100_000 }, cover: "denim", sales: 96, rating: 4.7, createdAt: d("2026-07-07") },
-    { id: "pd_3dtrench", designerId: "u_sardor", title: "CLO 3D trench modeli", type: "3d", description: "Tayyor 3D model, 4 rang varianti, avatarlar bilan.", formats: ["ZPRJ", "OBJ"], prices: { shaxsiy: 280_000, tijorat: 1_400_000 }, cover: "studio", sales: 31, rating: 4.8, createdAt: d("2026-08-18") },
-    { id: "pd_zardozi", designerId: "u_nigora", title: "Zardo‘zi naqshlar to‘plami", type: "print", description: "Buxoro zardo‘zligi motivlari, kashta mashinasi uchun.", formats: ["DST", "PNG"], prices: { shaxsiy: 420_000, tijorat: 1_800_000 }, cover: "silk", sales: 23, rating: 5, createdAt: d("2026-06-30") },
-    { id: "pd_sweater", designerId: "u_otabek", title: "Trikotaj sviter andozasi", type: "andoza", description: "Raglan yeng, mashina to‘quvi uchun texnik xarita.", formats: ["PDF"], sizes: "S–XL", prices: { shaxsiy: 140_000, tijorat: 950_000 }, cover: "knit", sales: 64, rating: 4.8, createdAt: d("2026-10-10") },
+    { id: "pd_dress", designerId: "u_dilnoza", title: "Klassik ko‘ylak andozasi", type: "andoza", description: "A-siluet ko‘ylak, 2 xil yeng. Tikuv qo‘llanmasi bilan.", formats: ["PDF", "DXF"], sizes: "XS–XL", prices: { shaxsiy: 120_000, tijorat: 900_000, eksklyuziv: 6_000_000 }, cover: "paper", sales: 214, rating: 4.9, photo: "", createdAt: d("2026-03-01") },
+    { id: "pd_atlas", designerId: "u_malika", title: "Atlas naqshlar to‘plami", type: "print", description: "12 ta seamless naqsh, har biri 6 rang variantida.", formats: ["TIFF", "PNG"], prices: { shaxsiy: 150_000, tijorat: 350_000, eksklyuziv: 4_500_000 }, cover: "ikat", sales: 57, rating: 4.8, photo: "proj-ikat-fabric", createdAt: d("2026-05-12") },
+    { id: "pd_navruz", designerId: "u_madina", title: "«Navro‘z» kapsulasi", type: "kapsula", description: "3 model, cheklangan partiya. Hamkor sexda tikiladi.", formats: ["Tayyor kiyim"], sizes: "S–L", prices: { shaxsiy: 890_000 }, cover: "trio", sales: 42, rating: 4.9, preorder: { target: 100, current: 42, endsAt: "2026-12-26" }, photo: "trio-stands", createdAt: d("2026-11-25") },
+    { id: "pd_techpack", designerId: "u_dilnoza", title: "Tech pack shabloni", type: "techpack-shablon", description: "Fabrikalar qabul qiladigan 14 varaqli tech pack shabloni.", formats: ["XLSX", "PDF"], prices: { shaxsiy: 90_000, tijorat: 250_000 }, cover: "paper", sales: 388, rating: 4.9, photo: "", createdAt: d("2026-02-02") },
+    { id: "pd_hoodie", designerId: "u_bekzod", title: "Oversize hudi andozasi", type: "andoza", description: "Tushgan yelka, kenguru cho‘ntak.", formats: ["PDF", "DXF"], sizes: "S–XXL", prices: { shaxsiy: 150_000, tijorat: 1_100_000 }, cover: "paper", sales: 96, rating: 4.7, photo: "", createdAt: d("2026-07-07") },
+    { id: "pd_3dtrench", designerId: "u_sardor", title: "CLO 3D trench modeli", type: "3d", description: "Tayyor 3D model, 4 rang varianti, avatarlar bilan.", formats: ["ZPRJ", "OBJ"], prices: { shaxsiy: 280_000, tijorat: 1_400_000 }, cover: "studio", sales: 31, rating: 4.8, photo: "", createdAt: d("2026-08-18") },
+    { id: "pd_zardozi", designerId: "u_nigora", title: "Zardo‘zi naqshlar to‘plami", type: "print", description: "Buxoro zardo‘zligi motivlari, kashta mashinasi uchun.", formats: ["DST", "PNG"], prices: { shaxsiy: 420_000, tijorat: 1_800_000 }, cover: "silk", sales: 23, rating: 5, photo: "gold-embroidery", createdAt: d("2026-06-30") },
+    { id: "pd_sweater", designerId: "u_otabek", title: "Trikotaj sviter andozasi", type: "andoza", description: "Raglan yeng, mashina to‘quvi uchun texnik xarita.", formats: ["PDF"], sizes: "S–XL", prices: { shaxsiy: 140_000, tijorat: 950_000 }, cover: "knit", sales: 64, rating: 4.8, photo: "", createdAt: d("2026-10-10") },
   ];
 
   const jobs: Job[] = [
@@ -319,9 +334,9 @@ export function buildSeed(): DB {
 
   const notifications: Notification[] = [
     { id: "n_1", userId: "u_dilnoza", text: "Bahor Tekstil sizni «Yozgi ayollar ko‘ylagi» briefiga taklif qildi", href: "/briefs/view?id=b_dress", read: false, createdAt: d("2026-12-10") },
-    { id: "n_2", userId: "u_dilnoza", text: "«Eskizlar» bosqichi uchun 2 550 000 so‘m o‘tkazildi", href: "/contracts/view?id=ct_shirt", read: true, createdAt: d("2026-11-30") },
-    { id: "n_4", userId: "c_shahlo", text: "«To‘y libosi» briefingizga 2 ta taklif keldi", href: "/briefs/view?id=b_toy", read: false, createdAt: d("2026-12-12") },
-    { id: "n_3", userId: "c_bahor", text: "«Yozgi ayollar ko‘ylagi» briefiga 3 ta taklif keldi", href: "/briefs/view?id=b_dress", read: false, createdAt: d("2026-12-11") },
+    { id: "n_2", userId: "u_dilnoza", text: "«Eskizlar» qabul qilindi: 2 422 500 so‘m o‘tdi (komissiya 5%: 127 500 so‘m)", href: "/contracts/view?id=ct_shirt", read: true, createdAt: d("2026-11-30") },
+    { id: "n_4", userId: "c_shahlo", text: "«To‘y libosi» briefingizga 2 ta ariza keldi", href: "/briefs/view?id=b_toy", read: false, createdAt: d("2026-12-12") },
+    { id: "n_3", userId: "c_bahor", text: "«Yozgi ayollar ko‘ylagi» briefiga 3 ta ariza keldi", href: "/briefs/view?id=b_dress", read: false, createdAt: d("2026-12-11") },
   ];
 
   // Demo sign-in: <first-name>@demo.andoza / demo1234 for every seeded account.

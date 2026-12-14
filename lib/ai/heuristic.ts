@@ -57,8 +57,12 @@ class Reader {
 
 const W = "[a-z']*"; // rest of an Uzbek word (suffixes, after normalizeUz)
 
+// "to'y" (wedding) with its inflections: to'yimga, to'yimiz, to'yda, to'yga, to'yi, to'ylarga, to'yxonada…
+// Spelled-out suffix chains only, so the verb "to'y-" (to'yib, to'ydi, to'yingan) never matches.
+const TOY_WORD = "\\bto'y(?:xona|ona)?(?:lar)?(?:imiz|ingiz|im|ing|i|si|lari)?(?:ga|da|dan|ni|ning|gacha|dagi|lik|bop)?\\b";
+
 const CATEGORY_RULES: { cat: string; re: RegExp }[] = [
-  { cat: "To‘y libosi", re: new RegExp(`\\bto'y\\s+libos${W}|\\bkelinlik${W}|\\bto'y(?:ga|lar|da|i)?\\b`) },
+  { cat: "To‘y libosi", re: new RegExp(`\\bto'y\\s+libos${W}|\\bkelinlik${W}|${TOY_WORD}`) },
   { cat: "Stilistika", re: new RegExp(`\\blookbook${W}|\\bstilist${W}|\\bsyomka${W}|\\bfotosessiya${W}|\\bphotoshoot`) },
   { cat: "Kapsula kolleksiya", re: new RegExp(`\\bkapsula${W}|\\bkolleksiya${W}|\\bcollection\\b|\\bdrop\\b`) },
   {
@@ -72,7 +76,7 @@ const CATEGORY_RULES: { cat: string; re: RegExp }[] = [
   { cat: "Trikotaj", re: new RegExp(`\\btrikotaj${W}|\\bsviter${W}|\\bkardigan${W}|\\bjemper${W}|\\bto'qilgan${W}|\\bvodolazka${W}|\\bknit${W}`) },
   {
     cat: "Erkaklar ko‘ylagi",
-    re: new RegExp(`\\berkak${W}\\s+(?:uchun\\s+)?(?:[a-z']+\\s+)?ko'yla${W}|\\bko'yla${W}\\s+erkak${W}|\\berkak${W}\\s+(?:kostyum|shim)${W}|\\bkostyum${W}`),
+    re: new RegExp(`\\berkak${W}\\s+(?:uchun\\s+)?(?:[a-z']+\\s+)?ko'yla${W}|\\bko'yla${W}\\s+erkak${W}|\\berkak${W}\\s+(?:uchun\\s+)?(?:[a-z']+\\s+)?(?:kostyum|shim)${W}`),
   },
   {
     cat: "Milliy libos",

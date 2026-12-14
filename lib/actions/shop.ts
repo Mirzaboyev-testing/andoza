@@ -2,11 +2,12 @@ import { mutate, newId, nowIso } from "@/lib/db";
 import { getCurrentUser } from "@/lib/session";
 import { saveUpload } from "@/lib/uploads";
 import { LICENSE_LABEL } from "@/lib/labels";
-import { som } from "@/lib/format";
+import { daysLeft, som } from "@/lib/format";
 import { SHOP_FEE_PCT, splitPayout } from "@/lib/rules";
 import type { ActionResult, ArtVariant, License, Product, ProductType } from "@/lib/types";
 
-// Do‘kon: buy a license (demo, no real payment) and add a product.
+// Do‘kon: buy a license and add a product. A customer pays from the same demo
+// balance as escrow; a designer buying a file has no wallet (demo payment).
 
 const LICENSES: License[] = ["shaxsiy", "tijorat", "eksklyuziv"];
 const TYPES: ProductType[] = ["andoza", "print", "techpack-shablon", "kapsula", "3d"];
@@ -31,10 +32,18 @@ export async function buyProduct(_prev: ActionResult | null, formData: FormData)
     if (!product) return { ok: false, message: "Mahsulot topilmadi" };
     if (product.designerId === user.id) return { ok: false, message: "O‘z mahsulotingizni sotib ololmaysiz" };
     if (product.exclusiveSold) return { ok: false, message: "Eksklyuziv huquq allaqachon sotilgan" };
+    if (product.preorder && daysLeft(product.preorder.endsAt) <= 0) return { ok: false, message: "Oldindan buyurtma muddati tugagan" };
     const price = product.prices[license];
     if (!price) return { ok: false, message: "Bu litsenziya taklif qilinmaydi" };
     if (db.orders.some((o) => o.productId === product.id && o.buyerId === user.id && o.license === license)) {
       return { ok: false, message: "Bu litsenziya sizda allaqachon bor" };
+    }
+    // customer wallet (same balance escrow uses); checked before anything changes
+    if (user.role === "company") {
+      const company = db.companies.find((c) => c.userId === user.id);
+      if (!company) return { ok: false, message: "Buyurtmachi profili topilmadi" };
+      if (company.balance < price) return { ok: false, message: `Balans yetarli emas: yana ${som(price - company.balance)} kerak` };
+      company.balance -= price;
     }
 
     const orderId = newId("or");
@@ -104,7 +113,8 @@ export async function createProduct(_prev: ActionResult | null, formData: FormDa
   let file: Awaited<ReturnType<typeof saveUpload>> = null;
   try {
     const raw = formData.get("file");
-    file = await saveUpload(raw instanceof File ? raw : null);
+    // keep the file as sold: no image downscaling (the buyer downloads it under its own name)
+    file = await saveUpload(raw instanceof File ? raw : null, { original: true });
   } catch (e) {
     return { ok: false, message: e instanceof Error ? e.message : "Faylni saqlab bo‘lmadi" };
   }

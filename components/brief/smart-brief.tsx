@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useEffectEvent, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Skill, Style } from "@/lib/types";
 import { CATEGORIES, SKILL_LABEL, STYLE_LABEL } from "@/lib/labels";
 import { cn } from "@/lib/format";
@@ -52,7 +52,7 @@ const WHAT_AI_DOES = [
   ["Muddat", "may oxiri → 31-may"],
   ["O‘lcham va ishlar", "S–XL · tech pack"],
   ["Ko‘nikma va uslub", "grading · minimalizm"],
-  ["Mos dizaynerlar", "foiz bilan"],
+  ["Mos dizaynerlar", "moslik foizi bilan"],
 ];
 
 const QUESTION_SHORT: Record<QuestionField, string> = {
@@ -130,6 +130,16 @@ export function SmartBrief({ companyName, today, initialText = "" }: { companyNa
       clearInterval(timer);
     }
   }
+
+  // A ?text= link (sign-up "Nima kerak?", README demo link) runs the parser right away.
+  const autoRun = useEffectEvent(() => {
+    void run();
+  });
+  useEffect(() => {
+    if (initialText.replace(/\s+/g, " ").trim().length < 3) return;
+    const t = setTimeout(autoRun, 150);
+    return () => clearTimeout(t);
+  }, [initialText]);
 
   /* ---------- edits ---------- */
   function update<K extends DraftField>(k: K, v: BriefDraft[K]) {

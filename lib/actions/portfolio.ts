@@ -5,7 +5,7 @@ import { CATEGORIES, SKILL_LABEL, STAGE_LABEL, STAGE_ORDER } from "@/lib/labels"
 import { shortHash, som, stamp } from "@/lib/format";
 import { feeFor } from "@/lib/rules";
 import type { ActionResult, ArtVariant, Role, ServicePackage, Skill, Stage, StageType, User } from "@/lib/types";
-import { plainName, splitTotal } from "@/components/deal/plan";
+import { plainName, planFromDeliverables, splitTotal } from "@/components/deal/plan";
 import { COVER_OPTIONS, DAY_MS, SEASONS, TIER_LABEL, defaultPackages, seasonFor } from "@/components/portfolio/options";
 
 // Ko‘rsat module: Process Cards (Jarayon kartasi), stage uploads with the
@@ -169,7 +169,7 @@ export async function updateProfile(_prev: ActionResult | null, fd: FormData): P
   let packages: ServicePackage[] | undefined;
   if (fd.has("pk_asosiy_price")) {
     const current = readDB().designers.find((p) => p.userId === me.id);
-    const base = current?.packages?.length ? current.packages : defaultPackages(me.id, rateFrom);
+    const base = current?.packages?.length ? current.packages : defaultPackages(me.id, rateFrom, current?.specialties);
     const parsed = parsePackages(fd, base);
     if (typeof parsed === "string") return { ok: false, message: parsed };
     packages = parsed;
@@ -295,8 +295,20 @@ export async function orderPackage(_prev: ActionResult | null, fd: FormData): Pr
       feePct: feeFor(designerId, me.id, db).pct,
       createdAt: now,
     });
-    for (const m of splitTotal(total)) {
-      db.milestones.push({ id: newId("m"), contractId: ctId, order: m.order, title: m.title, pct: m.pct, amount: m.amount, status: "held" });
+    // milestones follow what this package promises, not the factory tech-pack plan
+    for (const m of splitTotal(total, planFromDeliverables(pkg.deliverables))) {
+      db.milestones.push({
+        id: newId("m"),
+        contractId: ctId,
+        order: m.order,
+        title: m.title,
+        pct: m.pct,
+        amount: m.amount,
+        status: "held",
+        checklist: m.checklist,
+        formats: m.formats,
+        stage: m.stage,
+      });
     }
     db.notifications.push({
       id: newId("n"),
