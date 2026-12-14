@@ -5,7 +5,7 @@ import { CATEGORIES, SKILL_LABEL, STAGE_LABEL, STAGE_ORDER } from "@/lib/labels"
 import { shortHash, som, stamp } from "@/lib/format";
 import { feeFor } from "@/lib/rules";
 import type { ActionResult, ArtVariant, Role, ServicePackage, Skill, Stage, StageType, User } from "@/lib/types";
-import { plainName, splitTotal } from "@/components/deal/plan";
+import { plainName, planFromDeliverables, splitTotal } from "@/components/deal/plan";
 import { COVER_OPTIONS, DAY_MS, SEASONS, TIER_LABEL, defaultPackages, seasonFor } from "@/components/portfolio/options";
 
 // Ko‘rsat module: Process Cards (Jarayon kartasi), stage uploads with the
@@ -169,7 +169,7 @@ export async function updateProfile(_prev: ActionResult | null, fd: FormData): P
   let packages: ServicePackage[] | undefined;
   if (fd.has("pk_asosiy_price")) {
     const current = readDB().designers.find((p) => p.userId === me.id);
-    const base = current?.packages?.length ? current.packages : defaultPackages(me.id, rateFrom);
+    const base = current?.packages?.length ? current.packages : defaultPackages(me.id, rateFrom, current?.specialties);
     const parsed = parsePackages(fd, base);
     if (typeof parsed === "string") return { ok: false, message: parsed };
     packages = parsed;
@@ -295,8 +295,20 @@ export async function orderPackage(_prev: ActionResult | null, fd: FormData): Pr
       feePct: feeFor(designerId, me.id, db).pct,
       createdAt: now,
     });
-    for (const m of splitTotal(total)) {
-      db.milestones.push({ id: newId("m"), contractId: ctId, order: m.order, title: m.title, pct: m.pct, amount: m.amount, status: "held" });
+    // milestones follow what this package promises, not the factory tech-pack plan
+    for (const m of splitTotal(total, planFromDeliverables(pkg.deliverables))) {
+      db.milestones.push({
+        id: newId("m"),
+        contractId: ctId,
+        order: m.order,
+        title: m.title,
+        pct: m.pct,
+        amount: m.amount,
+        status: "held",
+        checklist: m.checklist,
+        formats: m.formats,
+        stage: m.stage,
+      });
     }
     db.notifications.push({
       id: newId("n"),
@@ -348,27 +360,27 @@ export async function inviteToBrief(_prev: ActionResult | null, fd: FormData): P
   const designerId = text(fd, "designerId", 40);
   const briefId = text(fd, "briefId", 40);
   const message = text(fd, "message", 120);
-  if (!briefId) return { ok: false, message: "Briefni tanlang" };
+  if (!briefId) return { ok: false, message: "Buyurtmani tanlang" };
 
   const db = readDB();
   const brief = db.briefs.find((b) => b.id === briefId);
-  if (!brief || brief.companyId !== me.id) return { ok: false, message: "Brief topilmadi" };
-  if (brief.status !== "open") return { ok: false, message: "Bu brief endi ochiq emas" };
+  if (!brief || brief.companyId !== me.id) return { ok: false, message: "Buyurtma topilmadi" };
+  if (brief.status !== "open") return { ok: false, message: "Bu buyurtma endi ochiq emas" };
   const designer = db.users.find((u) => u.id === designerId && u.role === "designer");
   if (!designer) return { ok: false, message: "Dizayner topilmadi" };
   if (db.proposals.some((p) => p.briefId === briefId && p.designerId === designerId)) {
-    return { ok: false, message: `${designer.name} bu briefga taklif yuborib bo‘lgan` };
+    return { ok: false, message: `${designer.name} bu buyurtmaga taklif yuborib bo‘lgan` };
   }
   const href = `/briefs/view?id=${brief.id}`;
   if (db.notifications.some((n) => n.userId === designerId && n.href === href && n.text.includes("taklif qildi"))) {
-    return { ok: false, message: `${designer.name} bu briefga allaqachon taklif qilingan` };
+    return { ok: false, message: `${designer.name} bu buyurtmaga allaqachon taklif qilingan` };
   }
 
   mutate((d) => {
     d.notifications.push({
       id: newId("n"),
       userId: designerId,
-      text: `${me.name} sizni «${brief.title}» briefiga taklif qildi${message ? `: «${message}»` : ""}`,
+      text: `${me.name} sizni «${brief.title}» buyurtmasiga taklif qildi${message ? `: «${message}»` : ""}`,
       href,
       read: false,
       createdAt: nowIso(),

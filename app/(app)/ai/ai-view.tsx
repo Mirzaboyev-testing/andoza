@@ -225,7 +225,7 @@ export function AiView() {
             Eskiz yoki fotodan <em className="italic text-accent">tech pack qoralamasi</em>
           </>
         }
-        description="Rasm yuklang: AI kiyimni taniydi, mato va ranglarni, zona bo‘yicha detallarni, o‘lchov nuqtalari (POM), materiallar (BOM) va tikish ketma-ketligini yozadi. Siz tekshirasiz va bir bosishda brief yoki PDF qilasiz."
+        description="Rasm yuklang: AI kiyimni taniydi, mato va ranglarni, zona bo‘yicha detallarni, o‘lchov nuqtalari (POM), materiallar (BOM) va tikish ketma-ketligini yozadi. Siz tekshirasiz va bir bosishda buyurtma yoki PDF qilasiz."
         actions={
           <div className="flex flex-wrap items-center gap-2" role="status" aria-label="AI holati">
             <Chip tone={status.tone}>
@@ -245,7 +245,7 @@ export function AiView() {
             <p className="display mt-1.5 text-[22px] leading-snug">Bu nusxada AI proksi sozlanmagan.</p>
             <p className="mt-2 text-[14px] leading-relaxed text-muted">
               Tech pack uchun Gemini kerak: u rasmni ko‘radi va POM, BOM, tikish ketma-ketligini yozadi. Haqiqiy o‘rnatishda kalit serverdagi proksida
-              turadi. Hozir sinash uchun demo kalitni shu brauzerga qo‘yish mumkin. Aqlli brief esa AI’siz ham offline parser bilan ishlaydi.
+              turadi. Hozir sinash uchun demo kalitni shu brauzerga qo‘yish mumkin. Aqlli buyurtma esa AI’siz ham offline parser bilan ishlaydi.
             </p>
           </div>
           <DemoKeyForm active={false} />
@@ -514,7 +514,7 @@ export function AiView() {
             <div className="flex flex-wrap gap-2">
               {user.role === "company" && tp.isGarment && (
                 <ButtonLink href={`/briefs/new?text=${encodeURIComponent(sentence)}`} variant="accent">
-                  ✦ Brief yaratish
+                  ✦ Buyurtma yaratish
                 </ButtonLink>
               )}
               <Button type="button" variant="ghost" onClick={() => window.print()}>
@@ -527,7 +527,7 @@ export function AiView() {
           </div>
           {user.role === "company" && tp.isGarment && (
             <p className="ai-noprint text-[13px] text-muted">
-              Brief matni: <span className="italic text-ink">«{sentence}»</span>
+              Buyurtma matni: <span className="italic text-ink">«{sentence}»</span>
             </p>
           )}
           <TechpackSheet tp={tp} meta={done.res} image={done.image} note={done.note} createdAt={done.createdAt} />
@@ -535,7 +535,7 @@ export function AiView() {
             <p className="ai-noprint text-[13px] text-muted">
               Qoralamani PDF qilib buyurtmachiga yuboring yoki{" "}
               <Link href="/briefs" className="font-semibold text-accent underline-offset-4 hover:underline">
-                sizga mos brieflar
+                sizga mos buyurtmalar
               </Link>
               ni ko‘ring.
             </p>

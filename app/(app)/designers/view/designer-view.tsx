@@ -10,6 +10,7 @@ import {
   getCompany,
   getDesigner,
   getUserBySlug,
+  ordersOf,
   reviewsOf,
   savesOf,
   topWorks,
@@ -19,6 +20,7 @@ import {
   type WorkItem,
 } from "@/lib/queries";
 import { SaveDesignerButton } from "@/components/cards/save-button";
+import { CoverTileArt } from "@/components/cards/cards";
 import { COMPANY_KIND_LABEL, LEVEL_LABEL, LEVEL_ORDER, LEVEL_RULE, PRODUCT_TYPE_LABEL, SKILL_LABEL, SPECIALTY_LABEL } from "@/lib/labels";
 import { bannerPhoto } from "@/lib/photos";
 import { cn, dateUz, somRange, somShort } from "@/lib/format";
@@ -32,6 +34,7 @@ import { NEXT_LEVEL_TARGET, defaultPackages } from "@/components/portfolio/optio
 import { ServicePackages } from "@/components/portfolio/packages";
 import { TabList, TabPanel, useTabParam } from "@/components/portfolio/profile-tabs";
 import { AddExperienceButton, ExperiencePreview, ExperienceTimeline } from "@/components/portfolio/experience";
+import { pageTitle } from "@/lib/env";
 
 const TAB_KEYS = ["umumiy", "ishlar", "xizmatlar", "tajriba", "sharhlar"] as const;
 type TabKey = (typeof TAB_KEYS)[number];
@@ -69,6 +72,7 @@ export function DesignerProfileView() {
   const products = db.products.filter((p) => p.designerId === user.id).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   const reviews = reviewsOf(user.id, db);
   const customers = customersOf(user.id, db);
+  const customerKinds = [...new Set(customers.flatMap((w) => (w.profile ? [COMPANY_KIND_LABEL[w.profile.kind].toLowerCase()] : [])))];
   const experience = experienceOf(profile);
   const languages = profile.languages ?? [];
   const saves = savesOf(user.id, db);
@@ -81,12 +85,10 @@ export function DesignerProfileView() {
   const base = `/designers/view?slug=${user.slug}`;
   const tabHref = (k: TabKey) => (k === "umumiy" ? `${base}#${TABS_ID}` : `${base}&tab=${k}#${TABS_ID}`);
 
-  // Banner: the designer's studio photo when there is one, then project covers.
-  // A cover tile links to the project that uses the same visual, if any.
-  const banner = bannerPhoto(user.name);
-  const tiles = profile.covers
-    .slice(0, banner ? 4 : 5)
-    .map((variant) => ({ variant, project: works.find((w) => w.project.cover === variant)?.project }));
+  // Banner: the designer's studio photo when there is one, then their own works
+  // (each links to its card); empty slots are plain drawings, never someone else's photo.
+  const banner = bannerPhoto(user.id);
+  const tiles = d.tiles.slice(0, banner ? 4 : 5);
 
   const counts: Record<TabKey, number | undefined> = {
     umumiy: undefined,
@@ -98,7 +100,7 @@ export function DesignerProfileView() {
 
   return (
     <div className="rise">
-      <title>{`${user.name} · ANDOZA`}</title>
+      <title>{pageTitle(user.name)}</title>
       {/* ---------- banner + cover mosaic ---------- */}
       <section
         aria-label="Portfolio muqovasi"
@@ -110,19 +112,11 @@ export function DesignerProfileView() {
             <img src={banner} alt={`${user.name} ustaxonasida`} className="h-full w-full object-cover" style={{ objectPosition: "50% 28%" }} />
           </div>
         )}
-        {tiles.map(({ variant, project }, j) => {
+        {tiles.map((tile, j) => {
+          const project = tile.project;
           const i = j + (banner ? 1 : 0);
           const cls = cn("h-full w-full", i === 0 && "row-span-2 sm:col-span-2", i >= 3 && "hidden sm:block", "rounded-md");
-          const art = (
-            <Art
-              variant={variant}
-              seed={project?.id ?? `${user.id}-${j}`}
-              src={project?.photo}
-              label={project?.title}
-              sub={project ? project.season : undefined}
-              className="h-full w-full transition-transform duration-500 group-hover:scale-[1.03]"
-            />
-          );
+          const art = <CoverTileArt tile={tile} caption className="h-full w-full transition-transform duration-500 group-hover:scale-[1.03]" />;
           return project ? (
             <Link key={j} href={`/portfolio/view?id=${project.id}`} className={cn(cls, "group block overflow-hidden")} aria-label={`${project.title} jarayon kartasi`}>
               {art}
@@ -140,7 +134,7 @@ export function DesignerProfileView() {
         <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
           <div className="min-w-0">
             <div className="relative z-[1] -mt-12 w-fit rounded-full sm:-mt-14">
-              <Avatar name={user.name} hue={user.hue} size={104} className="shadow-soft ring-[5px] ring-sheet" />
+              <Avatar name={user.name} id={user.id} hue={user.hue} size={104} className="shadow-soft ring-[5px] ring-sheet" />
             </div>
             <h1 className="display mt-3 text-[38px] leading-[1.02] sm:text-[50px]">{user.name}</h1>
             <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[15px] text-muted">
@@ -169,7 +163,8 @@ export function DesignerProfileView() {
                     available: profile.available,
                     skills: profile.skills,
                     verifiedSkills: profile.verifiedSkills,
-                    packages: packages.length ? packages : defaultPackages(user.id, profile.rateFrom),
+                    languages,
+                    packages: packages.length ? packages : defaultPackages(user.id, profile.rateFrom, profile.specialties),
                   }}
                 />
                 <ButtonLink href="/portfolio/new">+ Jarayon kartasi</ButtonLink>
@@ -190,7 +185,7 @@ export function DesignerProfileView() {
           <div className="mt-5 flex w-fit max-w-full items-center gap-3 rounded-2xl border border-rule bg-sheet p-3 pr-4">
             <Ring value={best.score} />
             <p className="min-w-0 text-[13px] leading-snug">
-              <span className="block text-muted">Briefingizga moslik</span>
+              <span className="block text-muted">Buyurtmangizga moslik</span>
               <span className="block truncate font-semibold">«{best.title}»</span>
             </p>
           </div>
@@ -220,8 +215,8 @@ export function DesignerProfileView() {
 
       {/* ---------- key stats ---------- */}
       <div className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-5">
-        <Stat label="Yakunlangan ish" value={fullCards} hint={`${works.length} ta jarayon kartasidan`} />
-        <Stat label="Hamkor biznes" value={customers.length} hint={customers.length ? "fabrika, brend, do‘kon" : "Hali hamkor yo‘q"} />
+        <Stat label="To‘liq karta (7/7)" value={fullCards} hint={`${works.length} ta kartadan`} />
+        <Stat label="Hamkor biznes" value={customers.length} hint={customers.length ? customerKinds.join(", ") || "buyurtmachilar" : "Hali hamkor yo‘q"} />
         <Stat
           label="Reyting"
           value={d.rating ? d.rating.toString().replace(".", ",") : "—"}
@@ -334,14 +329,13 @@ function OverviewTab({
   hrefExperience: string;
 }) {
   const { user, profile } = d;
-  const reviews = reviewsOf(user.id, db);
 
-  // Level progress toward the next rung (LEVEL_RULE): accepted orders so far.
-  const completed = db.contracts.filter((c) => c.designerId === user.id && c.status === "completed");
-  const orders = new Set([...reviews.map((r) => r.contractId), ...completed.map((c) => c.id)]).size;
+  // Level progress toward the next rung (LEVEL_RULE): accepted orders so far, including
+  // the ones done before ANDOZA. Senior → Art-direktor has no order target: rule text only.
+  const orders = ordersOf(user.id, db);
   const nextLevel = LEVEL_ORDER[LEVEL_ORDER.indexOf(profile.level) + 1];
   const target = NEXT_LEVEL_TARGET[profile.level];
-  const levelPct = target ? Math.min(100, Math.round((orders / target) * 100)) : 100;
+  const levelPct = target ? Math.min(100, Math.round((orders.total / target) * 100)) : 100;
 
   const unverified = profile.skills.filter((s) => !profile.verifiedSkills.includes(s));
   const activeDays = profile.activity.filter((x) => x > 0).length;
@@ -403,14 +397,19 @@ function OverviewTab({
                 <b>Eng yuqori daraja</b>
               )}
             </span>
-            {target && (
+            {target !== undefined && (
               <span className="font-mono text-[11.5px] text-muted">
-                {orders} / {target} buyurtma
+                {orders.total} / {target} buyurtma
               </span>
             )}
           </div>
-          <Bar pct={levelPct} />
-          {nextLevel && <p className="mt-2 text-[12px] text-muted">Keyingi daraja: {LEVEL_RULE[nextLevel]}</p>}
+          {(target !== undefined || !nextLevel) && <Bar pct={levelPct} />}
+          {nextLevel && <p className={cn("text-[12px] text-muted", target !== undefined && "mt-2")}>Keyingi daraja: {LEVEL_RULE[nextLevel]}</p>}
+          {target !== undefined && orders.past > 0 && (
+            <p className="mt-1 text-[12px] text-muted">
+              ANDOZA’dan oldingi buyurtmalar bilan: {orders.past} tasi oldin, {orders.platform} tasi platformada
+            </p>
+          )}
         </Card>
 
         <Card className="p-5">
@@ -499,7 +498,7 @@ function ServicesTab({
         ) : mode === "owner" ? (
           <Empty title="Paketlar hali yo‘q">«Profilni tahrirlash» orqali 3 ta paketning narxi va muddatini belgilang — buyurtmachilar bir bosishda buyurtma qiladi.</Empty>
         ) : (
-          <Empty title="Paketlar hali yo‘q">Dizayner hali belgilangan narxli paket qo‘shmagan. Ochiq briefingizga taklif qilishingiz mumkin.</Empty>
+          <Empty title="Paketlar hali yo‘q">Dizayner hali belgilangan narxli paket qo‘shmagan. Ochiq buyurtmangizga taklif qilishingiz mumkin.</Empty>
         )}
       </section>
 
@@ -557,7 +556,7 @@ function ReviewsTab({ d, db, reviews, customers }: { d: DesignerView; db: DB; re
                 <li key={r.id}>
                   <Card className="p-5 sm:p-6">
                     <div className="flex items-center gap-3">
-                      <Avatar name={c?.user.name ?? "Mijoz"} hue={c?.user.hue ?? 200} size={42} />
+                      <Avatar name={c?.user.name ?? "Mijoz"} id={c?.user.id} hue={c?.user.hue ?? 200} size={42} />
                       <div className="min-w-0 flex-1">
                         {c ? (
                           <Link href={`/companies/view?slug=${c.user.slug}`} className="block truncate font-semibold underline-offset-4 hover:underline">
@@ -592,24 +591,27 @@ function ReviewsTab({ d, db, reviews, customers }: { d: DesignerView; db: DB; re
             <p className="text-[13px] text-muted">Har birining to‘lov intizomini ularning profilida ko‘ring</p>
           </div>
           <ul className="grid gap-2.5 sm:grid-cols-2 xl:grid-cols-3">
-            {customers.map((w) => (
-              <li key={w.user.id}>
-                <Link
-                  href={`/companies/view?slug=${w.user.slug}`}
-                  className="lift flex min-w-0 items-center gap-3 rounded-2xl border border-rule bg-sheet p-3.5"
-                >
-                  <Avatar name={w.user.name} hue={w.user.hue} size={40} />
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[14.5px] font-semibold">{w.user.name}</span>
-                    <span className="block truncate text-[12.5px] text-muted">
-                      {w.profile ? COMPANY_KIND_LABEL[w.profile.kind] : "Buyurtmachi"}
-                      {w.contracts + w.completed > 0 && ` · ${Math.max(w.contracts, w.completed)} ta ish`}
+            {customers.map((w) => {
+              const jobs = w.contracts + w.past;
+              return (
+                <li key={w.user.id}>
+                  <Link
+                    href={`/companies/view?slug=${w.user.slug}`}
+                    className="lift flex min-w-0 items-center gap-3 rounded-2xl border border-rule bg-sheet p-3.5"
+                  >
+                    <Avatar name={w.user.name} id={w.user.id} hue={w.user.hue} size={40} />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[14.5px] font-semibold">{w.user.name}</span>
+                      <span className="block truncate text-[12.5px] text-muted">
+                        {w.profile ? COMPANY_KIND_LABEL[w.profile.kind] : "Buyurtmachi"}
+                        {jobs > 0 && ` · ${jobs} ta ish`}
+                      </span>
                     </span>
-                  </span>
-                  {w.rating !== undefined && <span className="flex-none text-[13px] font-semibold">★ {w.rating}</span>}
-                </Link>
-              </li>
-            ))}
+                    {w.rating !== undefined && <span className="flex-none text-[13px] font-semibold">★ {w.rating}</span>}
+                  </Link>
+                </li>
+              );
+            })}
           </ul>
         </section>
       )}
@@ -636,7 +638,7 @@ function ProductTile({ p }: { p: Product }) {
   return (
     <Link href={`/shop/view?id=${p.id}`} className="lift group block overflow-hidden rounded-2xl border border-rule bg-sheet">
       <div className="relative aspect-[5/4] overflow-hidden">
-        <Art variant={p.cover} seed={p.id} className="h-full w-full transition-transform duration-500 group-hover:scale-[1.03]" />
+        <Art variant={p.cover} seed={p.id} src={p.photo} className="h-full w-full transition-transform duration-500 group-hover:scale-[1.03]" />
         <span className="absolute left-3 top-3 rounded-full bg-sheet/90 px-2.5 py-1 text-[11.5px] font-semibold text-ink backdrop-blur">
           {PRODUCT_TYPE_LABEL[p.type]}
         </span>
@@ -665,7 +667,7 @@ function ProductTile({ p }: { p: Product }) {
 function DesignerMissing() {
   return (
     <div className="rise mx-auto grid max-w-xl justify-items-center gap-5 py-10 text-center">
-      <title>Dizayner topilmadi · ANDOZA</title>
+      <title>{pageTitle("Dizayner topilmadi")}</title>
       <div className="grid w-full grid-cols-3 gap-1.5">
         <Art variant="paper" className="aspect-[3/4] rounded-2xl" />
         <Art variant="linen" className="aspect-[3/4] rounded-2xl opacity-70" />

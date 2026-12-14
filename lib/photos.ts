@@ -1,24 +1,28 @@
-import type { ArtVariant, StageType } from "./types";
+import type { ArtVariant } from "./types";
 import { withBase } from "./env";
 
 // Photo pools for the generated covers. Every ArtVariant maps to a few real
-// photos (public/images/photos). A seed (project id, brief id …) picks one, so
+// photos (public/images/photos). A seed (brief id, product id …) picks one, so
 // two cards with the same variant don't show the same picture. If a variant has
 // no photo, <Art> falls back to its CSS drawing.
+//
+// The pools hold only generic pictures: a photo that is some seeded project's
+// cover (Project.photo) or a seeded stage photo (Stage.photos) belongs to that
+// designer and is never handed to someone else's card, brief or product.
 
 export const ART_PHOTOS: Record<ArtVariant, string[]> = {
-  studio: ["charcoal-suit", "mood-cream-coat", "sage-linen-dress", "ikat-back"],
-  ikat: ["proj-ikat-fabric", "mood-orange-ikat", "stand-handbag", "collab-handbag"],
-  ikatDress: ["atlas-ikat-coat", "kimono-render", "ikat-kimono", "ikat-model-full", "stand-ikat-coat", "ikat-arch", "collab-ikat-jacket"],
-  pleat: ["terracotta-dress", "contest-puff", "terracotta-model"],
-  weave: ["suzani-hoodie", "gold-embroidery", "embroidered-back", "work-ikat-back"],
-  paper: ["spring-sketch", "kimono-sketch", "sketch-pair", "work-sketches", "proj-sketch-pens"],
-  silk: ["mannequin-silk", "collab-beige-blouse", "stand-beige-dress", "work-beige-dress"],
-  knit: ["suzani-hoodie", "contest-vest", "mood-olive"],
+  studio: ["charcoal-suit", "sage-linen-dress", "ikat-back"],
+  ikat: ["mood-orange-ikat", "collab-handbag"],
+  ikatDress: ["ikat-model-full", "mood-model"],
+  pleat: ["contest-puff", "terracotta-model"],
+  weave: ["work-ikat-back"],
+  paper: [],
+  silk: ["mannequin-silk", "work-beige-dress"],
+  knit: [],
   look: ["work-ikat-model", "mood-model", "terracotta-model", "contest-green"],
   linen: ["sage-linen-dress", "stand-green-dress", "contest-green", "mood-olive"],
-  denim: ["pomegranate-denim"],
-  trio: ["trio-stands", "trio-contest"],
+  denim: [],
+  trio: ["trio-contest"],
 };
 
 /** Where the interesting part of a photo is (object-position). Default keeps heads in frame. */
@@ -56,40 +60,33 @@ export function artPhoto(variant: ArtVariant, seed = ""): string | undefined {
   return pool[seed ? hash(seed) % pool.length : 0];
 }
 
-/** Stage thumbnails that read better as a photo than as a drawing. */
-export const STAGE_PHOTOS: Partial<Record<StageType, string[]>> = {
-  sketch: ["kimono-sketch", "spring-sketch", "sketch-pair", "designer-sketch"],
-  sample: ["mannequin-silk", "stand-beige-dress", "stand-green-dress"],
-  lookbook: ["work-ikat-model", "ikat-arch", "terracotta-model", "mood-model"],
-};
-
-export const MOODBOARD_PHOTOS = ["mood-dome", "mood-orange-ikat", "mood-olive", "mood-cream-coat"];
-
-export function stagePhoto(type: StageType, seed = ""): string | undefined {
-  const pool = STAGE_PHOTOS[type];
-  if (!pool?.length) return undefined;
-  return pool[seed ? hash(seed) % pool.length : 0];
+/** Stable 0…n-1 index for a seed (e.g. to vary drawings between cards). */
+export function seedIndex(seed: string, n: number): number {
+  return n > 0 ? hash(seed) % n : 0;
 }
 
-/** Profile photos for a few demo personas (by display name). Others keep the initials avatar. */
+/**
+ * Profile photos for a few seeded demo personas, keyed by user id (not by name,
+ * so a new account called "Madina Rahimova" keeps the initials avatar).
+ */
 const AVATARS: Record<string, string> = {
-  "Jasur Toshmatov": "avatar-jasur-karimov",
-  "Madina Rahimova": "avatar-malika-rahimova",
+  u_jasur: "avatar-jasur-karimov",
+  u_madina: "avatar-malika-rahimova",
 };
 
-/** Wide studio shots for profile banners. */
+/** Wide studio shots for profile banners, keyed by user id. */
 const BANNERS: Record<string, string> = {
-  "Jasur Toshmatov": "atelier-jasur-karimov",
-  "Madina Rahimova": "atelier-malika-rahimova",
+  u_jasur: "atelier-jasur-karimov",
+  u_madina: "atelier-malika-rahimova",
 };
 
-export function avatarPhoto(name: string): string | undefined {
-  const n = AVATARS[name];
+export function avatarPhoto(userId: string): string | undefined {
+  const n = AVATARS[userId];
   return n ? photoUrl(n) : undefined;
 }
 
-export function bannerPhoto(name: string): string | undefined {
-  const n = BANNERS[name];
+export function bannerPhoto(userId: string): string | undefined {
+  const n = BANNERS[userId];
   return n ? photoUrl(n) : undefined;
 }
 

@@ -1,6 +1,6 @@
 import { mutate, newId, nowIso } from "@/lib/db";
 import { getCurrentUser } from "@/lib/session";
-import { APPLICANT_STAGES, APPLICANT_STAGE_LABEL } from "@/lib/rules";
+import { APPLICANT_STAGES, APPLICANT_STAGE_LABEL, PROPOSAL_LIMIT, activeProposals } from "@/lib/rules";
 import type { ActionResult, ApplicantStage, Brief, DB, Notification, Proposal, User } from "@/lib/types";
 import { plainName } from "@/components/deal/plan";
 
@@ -16,7 +16,7 @@ const fail = (message: string): ActionResult => ({ ok: false, message });
 async function owner(): Promise<User | ActionResult> {
   const user = await getCurrentUser();
   if (!user) return fail("Avval tizimga kiring");
-  if (user.role !== "company") return fail("Bu amal faqat brief egasi uchun");
+  if (user.role !== "company") return fail("Bu amal faqat buyurtma egasi uchun");
   return user;
 }
 
@@ -46,8 +46,8 @@ function ownedProposal(db: DB, proposalId: string, userId: string): { proposal: 
   const proposal = db.proposals.find((p) => p.id === proposalId);
   if (!proposal) throw new PipelineError("Ariza topilmadi");
   const brief = db.briefs.find((b) => b.id === proposal.briefId);
-  if (!brief) throw new PipelineError("Brief topilmadi");
-  if (brief.companyId !== userId) throw new PipelineError("Bu brief sizga tegishli emas");
+  if (!brief) throw new PipelineError("Buyurtma topilmadi");
+  if (brief.companyId !== userId) throw new PipelineError("Bu buyurtma sizga tegishli emas");
   return { proposal, brief };
 }
 
@@ -76,6 +76,9 @@ export async function setApplicantStage(_prev: ActionResult | null, fd: FormData
     if (proposal.status === "accepted") throw new PipelineError("Bu dizayner allaqachon tanlangan");
 
     const restored = proposal.status === "rejected";
+    // a rejected application freed its slot; it can come back only if a slot is free again
+    if (restored && activeProposals(db.proposals, brief.id).length >= PROPOSAL_LIMIT)
+      throw new PipelineError(`Buyurtmada ${PROPOSAL_LIMIT} ta faol ariza bor: qaytarish uchun avval bittasini rad eting`);
     const from = proposal.stage ?? "yangi";
     if (!restored && from === stage) return { name: "", changed: false };
 
@@ -88,7 +91,7 @@ export async function setApplicantStage(_prev: ActionResult | null, fd: FormData
     if (stage === "saralangan")
       notify(db, proposal.designerId, `«${brief.title}»: ${who} arizangizni saraladi. Siz qisqa ro‘yxatdasiz`, href);
     else if (stage === "intervyu")
-      notify(db, proposal.designerId, `«${brief.title}»: ${who} sizni intervyuga chaqirdi. Savollar bo‘lishi mumkin, bildirishnomalarni kuzating`, href);
+      notify(db, proposal.designerId, `«${brief.title}»: ${who} sizni intervyu bosqichiga o‘tkazdi. Siz yakuniy ro‘yxatdasiz, natija bildirishnomada keladi`, href);
     else if (restored)
       notify(db, proposal.designerId, `«${brief.title}»: ${who} arizangizni qayta ko‘rib chiqmoqda`, href);
     return { name: designer?.name ?? "Dizayner", changed: true };
@@ -122,7 +125,7 @@ export async function rejectApplicant(_prev: ActionResult | null, fd: FormData):
     notify(
       db,
       proposal.designerId,
-      `«${brief.title}»: ${plainName(user.name)} arizangizni rad etdi${note ? `: «${note}»` : ""}. Vaqtingiz uchun rahmat, sizga mos boshqa brieflar bor`,
+      `«${brief.title}»: ${plainName(user.name)} arizangizni rad etdi${note ? `: «${note}»` : ""}. Vaqtingiz uchun rahmat, sizga mos boshqa buyurtmalar bor`,
       `/briefs/view?id=${brief.id}`,
     );
     return { name: designer?.name ?? "Dizayner" };

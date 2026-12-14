@@ -19,7 +19,7 @@ const MAX_TEXT = 600;
 
 async function requireCompany() {
   const user = await getCurrentUser();
-  if (!user || user.role !== "company") throw new Error("Faqat kompaniya hisobi uchun");
+  if (!user || user.role !== "company") throw new Error("Faqat buyurtmachi hisobi uchun");
   return user;
 }
 
@@ -231,7 +231,7 @@ function draftToBrief(d: BriefDraft, companyId: string): Brief {
   return {
     id: "draft",
     companyId,
-    title: d.title || "Yangi brief",
+    title: d.title || "Yangi buyurtma",
     category: d.category,
     season: d.season,
     fabric: d.fabric || "—",
@@ -292,7 +292,7 @@ function list(fd: FormData, key: string): string[] {
 /** Publish the brief, notify the 3 best-matching designers, go to the brief page. */
 export async function createBrief(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
   const user = await getCurrentUser();
-  if (!user || user.role !== "company") return { ok: false, message: "Brief e’lon qilish uchun kompaniya sifatida kiring." };
+  if (!user || user.role !== "company") return { ok: false, message: "Buyurtma e’lon qilish uchun buyurtmachi sifatida kiring." };
 
   const draft = sanitizeDraft({
     title: String(fd.get("title") ?? ""),
@@ -334,7 +334,7 @@ export async function createBrief(_prev: ActionResult | null, fd: FormData): Pro
       db.notifications.push({
         id: newId("n"),
         userId: t.designerId,
-        text: `Yangi brief sizga ${t.match.score}% mos: «${brief.title}»`,
+        text: `Yangi buyurtma sizga ${t.match.score}% mos: «${brief.title}»`,
         href: `/briefs/view?id=${brief.id}`,
         read: false,
         createdAt: nowIso(),
@@ -345,7 +345,7 @@ export async function createBrief(_prev: ActionResult | null, fd: FormData): Pro
 
   return {
     ok: true,
-    message: notified ? `Brief e’lon qilindi. ${notified} ta eng mos dizaynerga xabar yuborildi.` : "Brief e’lon qilindi.",
+    message: notified ? `Buyurtma e’lon qilindi. ${notified} ta eng mos dizaynerga xabar yuborildi.` : "Buyurtma e’lon qilindi.",
     redirectTo: `/briefs/view?id=${id}`,
   };
 }

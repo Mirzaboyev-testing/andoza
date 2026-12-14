@@ -24,14 +24,14 @@ export function NewBriefView() {
   return (
     <div className="rise">
       <PageHeader
-        eyebrow="Aqlli brief · AI"
+        eyebrow="Aqlli buyurtma · AI"
         title={
           <>
             Bir jumla yozing.
             <br className="hidden sm:block" /> <em className="italic text-accent">Qolganini AI to‘ldiradi.</em>
           </>
         }
-        description="Kategoriya, mato, muddat, byudjet va kerakli ko‘nikmalarni AI aniqlaydi. Siz tekshirasiz, mos dizaynerlar foiz bilan chiqadi."
+        description="Kategoriya, mato, muddat, byudjet va kerakli ko‘nikmalarni AI aniqlaydi. Siz tekshirasiz, mos dizaynerlar moslik foizi bilan chiqadi."
         actions={
           <Link href="/ai" className="text-[13.5px] font-semibold text-accent underline-offset-4 hover:underline">
             Eskiz bormi? AI studiyada tech pack qiling →

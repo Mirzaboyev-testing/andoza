@@ -33,7 +33,7 @@ export function LandingView() {
   const live = db.products.filter((p) => !p.exclusiveSold);
   const counts = [
     { value: db.designers.length, label: "dizayner", hint: "jonli · bazadan" },
-    { value: openBriefs(db).length, label: "ochiq brief", hint: "ariza kutmoqda" },
+    { value: openBriefs(db).length, label: "ochiq buyurtma", hint: "ariza kutmoqda" },
     { value: live.length, label: "andoza va print", hint: "do‘konda" },
     { value: db.designers.reduce((s, d) => s + d.verifiedSkills.length, 0), label: "tasdiqlangan belgi", hint: "faqat isbot bilan" },
   ];

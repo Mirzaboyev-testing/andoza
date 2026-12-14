@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { ToastProvider } from "@/components/ui/toast";
-import { IS_DEV_SITE } from "@/lib/env";
+import { IS_DEV_SITE, STORAGE_NS } from "@/lib/env";
 // Self-hosted fonts (work offline at the hackathon venue)
 import "@fontsource-variable/bodoni-moda/opsz.css";
 import "@fontsource-variable/bodoni-moda/opsz-italic.css";
@@ -15,8 +15,9 @@ export const metadata: Metadata = {
   description: "Fashion dizaynerlar uchun platforma: isbotlangan portfolio, buyurtma, do‘kon va karyera.",
 };
 
-// Apply the saved theme before first paint (no flash).
-const themeScript = `try{var t=localStorage.getItem("andoza:theme");if(t==="dark"||t==="light")document.documentElement.dataset.theme=t}catch(e){}`;
+// Apply the saved theme before first paint (no flash). The key is per site ("andoza:theme" / "andoza/dev:theme"),
+// the same one ThemeToggle writes.
+const themeScript = `try{var t=localStorage.getItem(${JSON.stringify(`${STORAGE_NS}:theme`)});if(t==="dark"||t==="light")document.documentElement.dataset.theme=t}catch(e){}`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

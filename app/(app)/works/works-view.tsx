@@ -118,7 +118,7 @@ export function WorksView() {
                       designerId={w.designer.user.id}
                       designerName={w.designer.user.name}
                       briefs={briefsFor(w.designer)}
-                      label="Taklif yuborish"
+                      label="Buyurtmaga taklif qilish"
                       variant="ghost"
                       size="sm"
                       className="w-full"
@@ -137,7 +137,7 @@ export function WorksView() {
               </ButtonLink>
             }
           >
-            Qidiruvni qisqartiring yoki filtrlardan birini olib tashlang. «Faqat bo‘sh» va toifa ko‘pincha ro‘yxatni toraytiradi.
+            Qidiruvni qisqartiring yoki filtrlardan birini olib tashlang. «Buyurtma oladi» va toifa ko‘pincha ro‘yxatni toraytiradi.
           </Empty>
         ) : (
           <Empty title="Hali ish yo‘q" action={!isCompany ? <ButtonLink href="/portfolio/new">Birinchi jarayon kartasi</ButtonLink> : undefined}>

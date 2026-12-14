@@ -12,6 +12,7 @@ import { ActionForm, SubmitButton, useActionPending } from "@/components/ui/acti
 import { Modal, useCloseModal } from "@/components/ui/modal";
 import { Avatar, Button, ButtonLink, Chip, Empty, Field, Ring, inputClass } from "@/components/ui/primitives";
 import { ChooseProposalModal } from "./modals";
+import { planForBrief } from "./plan";
 import {
   PICK_FORMULA,
   budgetNote,
@@ -62,7 +63,7 @@ export function ApplicantPipeline({
   const compareRef = useRef<HTMLDivElement>(null);
 
   if (!items.length)
-    return <Empty title="Hali ariza yo‘q">Dizaynerlar briefni tasmada ko‘rmoqda. Pastdagi mos dizaynerlarni o‘zingiz taklif qilishingiz mumkin.</Empty>;
+    return <Empty title="Hali ariza yo‘q">Dizaynerlar buyurtmani tasmada ko‘rmoqda. Pastdagi mos dizaynerlarni o‘zingiz taklif qilishingiz mumkin.</Empty>;
 
   const open = brief.status === "open";
   const pendingCount = items.filter((x) => x.proposal.status === "pending").length;
@@ -134,7 +135,7 @@ export function ApplicantPipeline({
                   on ? "bg-ink text-sheet" : "border border-rule bg-sheet text-ink hover:border-ink/40",
                 )}
               >
-                {t.label}
+                {t.key === "rad" && !open ? "Yopilgan" : t.label}
                 <span className={cn("font-mono text-[11px]", on ? "opacity-70" : "text-muted")}>{counts.get(t.key) ?? 0}</span>
               </button>
             );
@@ -173,14 +174,14 @@ export function ApplicantPipeline({
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl border border-ink/20 bg-sheet/95 p-3 shadow-soft backdrop-blur">
             <span className="flex flex-none -space-x-2" aria-hidden>
               {chosen.map((x) => (
-                <Avatar key={x.proposal.id} name={x.designer.user.name} hue={x.designer.user.hue} size={30} className="ring-2 ring-sheet" />
+                <Avatar key={x.proposal.id} name={x.designer.user.name} id={x.designer.user.id} hue={x.designer.user.hue} size={30} className="ring-2 ring-sheet" />
               ))}
             </span>
             <p className="min-w-0 flex-1 text-[13px]">
               <b className="font-semibold">
                 {chosen.length} / {COMPARE_LIMIT}
               </b>{" "}
-              <span className="text-muted">{chosen.length < 2 ? "tanlandi · yana bittasini belgilang" : "ariza solishtirishga tayyor"}</span>
+              <span className="text-muted">{chosen.length < 2 ? "belgilandi · solishtirish uchun yana bittasini belgilang" : "ariza solishtirishga tayyor"}</span>
             </p>
             <div className="flex flex-none gap-2">
               <Button type="button" size="sm" variant="ghost" onClick={() => setPicked([])}>
@@ -286,7 +287,7 @@ function ApplicantCard({
             <span className="ml-auto font-mono text-[11px] text-muted">{timeAgo(p.createdAt)}</span>
           </div>
           <div className="flex items-center gap-3">
-            <Avatar name={d.user.name} hue={d.user.hue} size={44} />
+            <Avatar name={d.user.name} id={d.user.id} hue={d.user.hue} size={44} />
             <div className="min-w-0 flex-1">
               <p className="display truncate text-[21px] leading-tight">{d.user.name}</p>
               <p className="truncate text-[12.5px] text-muted">
@@ -380,6 +381,7 @@ function ApplicantCard({
               {open && pending ? (
                 <ChooseProposalModal
                   proposalId={p.id}
+                  designerId={d.user.id}
                   designerName={d.user.name}
                   designerHue={d.user.hue}
                   designerMeta={`${LEVEL_LABEL[d.profile.level]} · ${d.user.city}`}
@@ -389,6 +391,7 @@ function ApplicantCard({
                   balance={balance}
                   others={others}
                   ipLabel={IP_OWNER_LABEL[brief.ipOwner ?? "buyurtmachi"]}
+                  plan={planForBrief(brief)}
                 />
               ) : p.status === "accepted" && contractId ? (
                 <ButtonLink href={`/contracts/view?id=${contractId}`}>Shartnoma →</ButtonLink>
@@ -547,7 +550,7 @@ function ApplicantDetails({ id, a, brief }: { id: string; a: Applicant; brief: B
 
 function SkillList({ brief, a }: { brief: Brief; a: Applicant }) {
   const checks = skillChecks(brief, a.designer);
-  if (!checks.length) return <p className="text-[12.5px] text-muted">Briefda ko‘nikma ko‘rsatilmagan</p>;
+  if (!checks.length) return <p className="text-[12.5px] text-muted">Buyurtmada ko‘nikma ko‘rsatilmagan</p>;
   return (
     <ul className="flex flex-wrap gap-1.5">
       {checks.map((c) => (
@@ -697,6 +700,7 @@ function ComparePanel({
   const choose = (a: Applicant) => (
     <ChooseProposalModal
       proposalId={a.proposal.id}
+      designerId={a.designer.user.id}
       designerName={a.designer.user.name}
       designerHue={a.designer.user.hue}
       designerMeta={`${LEVEL_LABEL[a.designer.profile.level]} · ${a.designer.user.city}`}
@@ -706,12 +710,13 @@ function ComparePanel({
       balance={balance}
       others={pendingCount - 1}
       ipLabel={IP_OWNER_LABEL[brief.ipOwner ?? "buyurtmachi"]}
+      plan={planForBrief(brief)}
     />
   );
 
   const head = (a: Applicant) => (
     <span className="flex min-w-0 items-center gap-2.5">
-      <Avatar name={a.designer.user.name} hue={a.designer.user.hue} size={34} />
+      <Avatar name={a.designer.user.name} id={a.designer.user.id} hue={a.designer.user.hue} size={34} />
       <span className="min-w-0 flex-1">
         <span className="display block truncate text-[17px] leading-tight">{a.designer.user.name}</span>
         <span className="block truncate text-[12px] font-normal text-muted">{LEVEL_LABEL[a.designer.profile.level]}</span>

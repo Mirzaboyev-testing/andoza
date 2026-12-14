@@ -2,10 +2,11 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { signUp, validateAccount, type SignUpInput } from "@/lib/actions/auth";
-import { COMPANY_KIND_LABEL, SKILL_GROUPS, SKILL_LABEL, SPECIALTY_LABEL, STYLE_LABEL } from "@/lib/labels";
+import { SIGNUP_LEVELS, signUp, validateAccount, type SignUpInput } from "@/lib/actions/auth";
+import { COMPANY_KIND_LABEL, LEVEL_LABEL, SKILL_GROUPS, SKILL_LABEL, SPECIALTY_LABEL, STYLE_LABEL } from "@/lib/labels";
+import { REDUCED_FEE_PCT, STANDARD_FEE_PCT } from "@/lib/rules";
 import { cn } from "@/lib/format";
-import type { CompanyKind, Role, Skill, Specialty, Style } from "@/lib/types";
+import type { CompanyKind, Level, Role, Skill, Specialty, Style } from "@/lib/types";
 import { useToast } from "@/components/ui/toast";
 import { Art } from "@/components/art/art";
 import { buttonClass } from "@/components/ui/primitives";
@@ -31,6 +32,13 @@ const NEED_PLACEHOLDER: Record<CompanyKind, string> = {
   teatr: "Masalan: spektakl uchun 12 ta tarixiy kostyum",
 };
 
+const LEVEL_INFO: Partial<Record<Level, string>> = {
+  talaba: `O‘qiyapman · komissiya ${REDUCED_FEE_PCT}%`,
+  junior: `2 yilgacha tajriba · komissiya ${REDUCED_FEE_PCT}%`,
+  middle: `2–5 yil tajriba · komissiya ${STANDARD_FEE_PCT}%`,
+  senior: `5 yildan ortiq · komissiya ${STANDARD_FEE_PCT}%`,
+};
+
 const SPECIALTIES = Object.keys(SPECIALTY_LABEL) as Specialty[];
 const STYLES = Object.keys(STYLE_LABEL) as Style[];
 const KINDS = Object.keys(COMPANY_KIND_LABEL) as CompanyKind[];
@@ -42,7 +50,7 @@ function toggle<T>(list: T[], v: T, max: number): T[] {
   return list.length >= max ? list : [...list, v];
 }
 
-export function RegisterWizard({ initialRole, onSignIn }: { initialRole: Role | null; onSignIn: () => void }) {
+export function RegisterWizard({ initialRole, next, onSignIn }: { initialRole: Role | null; next?: string | null; onSignIn: () => void }) {
   const router = useRouter();
   const toast = useToast();
   const [step, setStep] = useState(initialRole ? 1 : 0);
@@ -56,6 +64,7 @@ export function RegisterWizard({ initialRole, onSignIn }: { initialRole: Role | 
   const [skills, setSkills] = useState<Skill[]>([]);
   const [styles, setStyles] = useState<Style[]>([]);
   const [available, setAvailable] = useState(true);
+  const [level, setLevel] = useState<Level>("talaba");
   const [kind, setKind] = useState<CompanyKind>("shaxsiy");
   const [need, setNeed] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -94,7 +103,7 @@ export function RegisterWizard({ initialRole, onSignIn }: { initialRole: Role | 
       setErrors({ specialties: "Kamida bitta mutaxassislikni tanlang" });
       return;
     }
-    const input: SignUpInput = { role, name, email, password, city, specialties, skills, styles, available, kind, need };
+    const input: SignUpInput = { role, name, email, password, city, specialties, skills, styles, available, level, kind, need, next };
     start(async () => {
       const r = await signUp(input);
       if (!r.ok) {
@@ -142,7 +151,7 @@ export function RegisterWizard({ initialRole, onSignIn }: { initialRole: Role | 
             {(
               [
                 { r: "designer", title: "Men dizaynerman", lines: ["Isbotlangan portfolio", "Mos buyurtmalar va xavfsiz to‘lov", "Andoza va print sotish"], art: "studio" },
-                { r: "company", title: "Menga dizayner kerak", lines: ["Fabrika, brend, do‘kon yoki shaxsiy mijoz", "Bir jumlada brief, AI to‘ldiradi", "Pul bosqichma-bosqich o‘tadi"], art: "ikatDress" },
+                { r: "company", title: "Menga dizayner kerak", lines: ["Fabrika, brend, do‘kon yoki shaxsiy mijoz", "Bir jumlada buyurtma, AI to‘ldiradi", "Pul bosqichma-bosqich o‘tadi"], art: "ikatDress" },
               ] as const
             ).map((o) => (
               <button
@@ -258,7 +267,7 @@ export function RegisterWizard({ initialRole, onSignIn }: { initialRole: Role | 
                 <h2 data-step-title tabIndex={-1} className="display text-[30px] leading-tight outline-none">
                   Profilingiz
                 </h2>
-                <p className="mt-1 text-[14.5px] text-muted">Bu ma’lumotlar bo‘yicha sizga mos brieflar tanlanadi.</p>
+                <p className="mt-1 text-[14.5px] text-muted">Bu ma’lumotlar bo‘yicha sizga mos buyurtmalar tanlanadi.</p>
               </div>
               <fieldset className="grid gap-2.5">
                 <legend className="mb-2 text-[13.5px] font-semibold">
@@ -272,6 +281,28 @@ export function RegisterWizard({ initialRole, onSignIn }: { initialRole: Role | 
                   ))}
                 </div>
                 <FieldError id="reg-spec-err">{errors.specialties}</FieldError>
+              </fieldset>
+              <fieldset className="grid gap-2">
+                <legend className="mb-2 text-[13.5px] font-semibold">Darajangiz</legend>
+                <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Daraja">
+                  {SIGNUP_LEVELS.map((l) => (
+                    <button
+                      key={l}
+                      type="button"
+                      role="radio"
+                      aria-checked={level === l}
+                      onClick={() => setLevel(l)}
+                      className={cn(
+                        "grid min-w-0 gap-0.5 rounded-xl border px-3.5 py-2.5 text-left transition",
+                        level === l ? "border-ink bg-ink text-sheet" : "border-rule bg-sheet hover:border-ink/40",
+                      )}
+                    >
+                      <span className="text-[14px] font-semibold">{LEVEL_LABEL[l]}</span>
+                      <span className={cn("text-[12px] leading-snug", level === l ? "opacity-75" : "text-muted")}>{LEVEL_INFO[l]}</span>
+                    </button>
+                  ))}
+                </div>
+                <p className="text-[12.5px] text-muted">Komissiya shu darajaga qarab hisoblanadi.</p>
               </fieldset>
               {SKILL_GROUPS.map((g) => (
                 <fieldset key={g.title} className="grid gap-2.5">
@@ -316,7 +347,7 @@ export function RegisterWizard({ initialRole, onSignIn }: { initialRole: Role | 
                 <h2 data-step-title tabIndex={-1} className="display text-[30px] leading-tight outline-none">
                   Siz haqingizda
                 </h2>
-                <p className="mt-1 text-[14.5px] text-muted">Shunga qarab dizaynerlar va brief shablonlari tavsiya qilinadi.</p>
+                <p className="mt-1 text-[14.5px] text-muted">Shunga qarab dizaynerlar va buyurtma shablonlari tavsiya qilinadi.</p>
               </div>
               <fieldset className="grid gap-2">
                 <legend className="mb-2 text-[13.5px] font-semibold">Siz kimsiz?</legend>
@@ -351,7 +382,7 @@ export function RegisterWizard({ initialRole, onSignIn }: { initialRole: Role | 
                   placeholder={NEED_PLACEHOLDER[kind]}
                   className={cn(authInput, "h-auto resize-none border-rule py-3 leading-relaxed")}
                 />
-                <p className="text-[12.5px] text-muted">Yozsangiz, keyingi sahifada AI uni to‘liq briefga aylantiradi.</p>
+                <p className="text-[12.5px] text-muted">Yozsangiz, keyingi sahifada AI uni to‘liq buyurtmaga aylantiradi.</p>
               </div>
             </>
           )}

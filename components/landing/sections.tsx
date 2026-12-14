@@ -3,10 +3,10 @@
 import Link from "next/link";
 import type { Product, Project, Stage, User } from "@/lib/types";
 import { STAGE_FORMATS, STAGE_LABEL } from "@/lib/labels";
-import { cn, dayMonth, shortHash, stamp } from "@/lib/format";
+import { cn, dayMonth, shortHash, som, stamp } from "@/lib/format";
 import { loginAs } from "@/lib/actions/auth";
 import { Art, StageThumb } from "@/components/art/art";
-import { AUTO_RELEASE_HOURS } from "@/lib/rules";
+import { AUTO_RELEASE_HOURS, STANDARD_FEE_PCT, splitPayout } from "@/lib/rules";
 import { Avatar, Bar, ButtonLink, Chip } from "@/components/ui/primitives";
 import { ThemeToggle } from "@/components/shell/shell-client";
 import { ProductVisual } from "@/components/shop/product-visual";
@@ -70,19 +70,29 @@ export function LandingHeader({ user }: { user: User | null | undefined }) {
           </a>
         </nav>
         <div className="flex items-center gap-2">
-          <ThemeToggle />
+          {/* phones: no room for the theme switch (it follows the system theme there) */}
+          <ThemeToggle className="hidden sm:grid" />
           {user ? (
             <ButtonLink href="/dashboard" size="md">
               Kabinet →
             </ButtonLink>
           ) : (
             <>
+              {/* phones get compact buttons so "Kirish" fits next to sign-up at 360–375px */}
+              <ButtonLink href="/login?mode=signin" variant="ghost" size="sm" className="sm:hidden">
+                Kirish
+              </ButtonLink>
+              <ButtonLink href="/login" size="sm" className="sm:hidden">
+                Hisob ochish
+              </ButtonLink>
               <span className="hidden sm:block">
                 <ButtonLink href="/login?mode=signin" variant="ghost">
                   Kirish
                 </ButtonLink>
               </span>
-              <ButtonLink href="/login">Ro‘yxatdan o‘tish</ButtonLink>
+              <span className="hidden sm:block">
+                <ButtonLink href="/login">Ro‘yxatdan o‘tish</ButtonLink>
+              </span>
             </>
           )}
         </div>
@@ -155,7 +165,7 @@ export function Hero({ user }: { user: User | null | undefined }) {
             <p className="max-w-lg text-[16px] leading-relaxed text-muted sm:text-[17px]">
               Fashion dizaynerlar uchun platforma: jarayon <b className="font-semibold text-ink">isbot bilan</b>, buyurtma{" "}
               <b className="font-semibold text-ink">escrow bilan</b>, andoza <b className="font-semibold text-ink">litsenziya bilan</b>. Buyurtmachi
-              (fabrika, brend yoki to‘y libosi tikdirayotgan kelin) bir jumla yozadi, AI mos dizaynerni foiz bilan topadi.
+              (fabrika, brend yoki to‘y libosi tikdirayotgan kelin) bir jumla yozadi, AI mos dizaynerlarni moslik foizi bilan ko‘rsatadi.
             </p>
             <RoleEntry />
             <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13.5px]">
@@ -273,13 +283,13 @@ const PILLARS = [
     n: "01",
     title: "Ko‘rsat",
     tag: "Portfolio",
-    line: "Jarayon kartasi: moodboarddan namunagacha 7 bosqich, har fayl muallif nomiga muhrlanadi.",
+    line: "Jarayon kartasi: moodboarddan lookbookgacha 7 bosqich, har fayl muallif nomiga muhrlanadi.",
   },
   {
     n: "02",
     title: "Ishla",
     tag: "Buyurtma",
-    line: "Aqlli brief, foizli moslik va escrow: pul har bosqich qabul qilinganda o‘tadi.",
+    line: "Aqlli buyurtma, foizli moslik va escrow: pul har bosqich qabul qilinganda o‘tadi.",
   },
   {
     n: "03",
@@ -390,12 +400,12 @@ export function ProcessTeaser({ project, stages, designer }: { project: Project;
                 {stages.length}
                 <span className="text-muted"> / 7</span>
               </p>
-              <p className="label mt-1">bosqich tasdiqlangan</p>
+              <p className="label mt-1">bosqich muhrlangan</p>
             </div>
           </div>
           {designer && (
             <div className="mt-4 flex items-center gap-2.5">
-              <Avatar name={designer.name} hue={designer.hue} size={30} />
+              <Avatar name={designer.name} id={designer.id} hue={designer.hue} size={30} />
               <span className="text-[13.5px] font-semibold">{designer.name}</span>
               <span className="text-[12.5px] text-muted">· {designer.city}</span>
             </div>
@@ -404,7 +414,7 @@ export function ProcessTeaser({ project, stages, designer }: { project: Project;
             <ol className="grid min-w-[620px] grid-cols-7 gap-2">
               {stages.map((s, i) => (
                 <li key={s.id} className="grid gap-1.5">
-                  <StageThumb type={s.type} className="aspect-[3/4] w-full" />
+                  <StageThumb type={s.type} photos={s.photos} className="aspect-[3/4] w-full" />
                   <span className="font-mono text-[10px] text-muted">0{i + 1}</span>
                   <span className="text-[12px] font-semibold leading-tight">{STAGE_LABEL[s.type]}</span>
                   <span className="font-mono text-[10px] text-muted">{STAGE_FORMATS[s.type]}</span>
@@ -433,7 +443,7 @@ export function ProcessTeaser({ project, stages, designer }: { project: Project;
 
 const STEPS = [
   ["Buyurtmachi bir jumla yozadi", "«Yozgi ayollar ko‘ylagi, paxtadan, 500 dona, may oxirigacha.»"],
-  ["AI briefni to‘ldiradi", "Mato, o‘lcham, muddat, byudjet. Mos dizaynerlar foiz bilan chiqadi."],
+  ["AI buyurtmani to‘ldiradi", "Mato, o‘lcham, muddat, byudjet. Mos dizaynerlar moslik foizi bilan chiqadi."],
   ["Ariza va escrow", "Buyurtmachi dizaynerni tanlaydi, pul escrow’ga tushadi, NDA avtomatik."],
   ["Bosqich fayl bilan", "Fayl muhrlanadi va qulflanadi. Qabul qilinsa yoki 72 soat javob bo‘lmasa, pul o‘tadi."],
   ["Sharh va yangi belgi", "Yakunda sharh va Mahorat pasportiga tasdiqlangan belgi."],
@@ -557,7 +567,8 @@ function TrustVisual() {
           <Bar pct={43} />
         </div>
         <p className="mt-2 text-[12px] leading-snug text-muted">
-          Javob bo‘lmasa, {AUTO_RELEASE_HOURS} soat to‘lganda 3 400 000 so‘m dizaynerga o‘zi o‘tadi.
+          Javob bo‘lmasa, {AUTO_RELEASE_HOURS} soat to‘lganda {som(3_400_000)} (komissiyadan keyin {som(splitPayout(3_400_000, STANDARD_FEE_PCT).net)}) dizaynerga
+          o‘zi o‘tadi.
         </p>
       </div>
     </div>
@@ -612,7 +623,7 @@ export function Trust() {
             <p className="label">Ikki tomonlama reyting</p>
             <p className="display mt-2 text-[24px] leading-tight">Dizaynerlar ham buyurtmachini baholaydi</p>
             <p className="mt-2 text-[14px] leading-relaxed text-muted">
-              Har shartnomadan keyin buyurtmachi ham baho oladi: to‘lov tezligi, aniq brief, muloqot. Kim qanday to‘lashini hamma oldindan ko‘radi.
+              Har shartnomadan keyin buyurtmachi ham baho oladi: to‘lov tezligi, aniq buyurtma, muloqot. Kim qanday to‘lashini hamma oldindan ko‘radi.
             </p>
           </div>
           <div className="bg-paper p-5 sm:p-6">
@@ -657,7 +668,7 @@ export function ContextBand() {
               </div>
             ))}
           </div>
-          <p className="mt-6 font-mono text-[11px] opacity-55">Manba: gov.uz, ADLI, 13.02.2026</p>
+          <p className="mt-6 font-mono text-[11px] opacity-75">Manba: gov.uz, ADLI, 13.02.2026</p>
         </div>
       </Wrap>
     </section>
@@ -701,7 +712,7 @@ function PersonaButton({ p }: { p: Persona }) {
     <form action={loginAs}>
       <input type="hidden" name="userId" value={p.user.id} />
       <button className="lift flex w-full items-center gap-3.5 rounded-2xl border border-rule bg-sheet p-3.5 text-left">
-        <Avatar name={p.user.name} hue={p.user.hue} size={46} />
+        <Avatar name={p.user.name} id={p.user.id} hue={p.user.hue} size={46} />
         <span className="min-w-0 flex-1">
           <span className="display block truncate text-[19px] leading-tight">{p.user.name.replace(" (demo)", "")}</span>
           <span className="block truncate text-[12.5px] text-muted">{p.sub}</span>
@@ -717,7 +728,7 @@ function PersonaButton({ p }: { p: Persona }) {
 
 export function DemoCta({ designers, customers }: { designers: Persona[]; customers: Persona[] }) {
   const groups = [
-    { title: "Men dizaynerman", line: "Portfolio, mos brieflar, shartnoma, do‘kon", list: designers },
+    { title: "Men dizaynerman", line: "Portfolio, mos buyurtmalar, shartnoma, do‘kon", list: designers },
     { title: "Menga dizayner kerak", line: "Fabrika, brend yoki shaxsiy buyurtma", list: customers },
   ];
   return (
@@ -762,22 +773,22 @@ export function LandingFooter() {
         <div>
           <Wordmark size={34} />
           <p className="display mt-2 text-[20px] italic text-muted">dizayndan daromadgacha</p>
-          <p className="mt-4 max-w-sm text-[13.5px] text-muted">Fashion dizaynerlar va buyurtmachilar uchun platforma: fabrika, brend yoki shaxsiy mijoz. Hackathon MVP, Toshkent, 2026.</p>
+          <p className="mt-4 max-w-sm text-[13.5px] text-muted">Fashion dizaynerlar va buyurtmachilar uchun platforma: fabrika, brend yoki shaxsiy mijoz. Hakaton MVP, Toshkent, 2026.</p>
         </div>
         <div className="grid grid-cols-2 gap-x-12 gap-y-2 text-[13.5px]">
           <p className="label col-span-2 mb-1">Platforma</p>
-          <Link href="/login" className="text-muted hover:text-ink">
+          <Link href="/designers" className="text-muted hover:text-ink">
             Dizaynerlar
           </Link>
-          <Link href="/login" className="text-muted hover:text-ink">
-            Brieflar
+          <Link href="/briefs" className="text-muted hover:text-ink">
+            Buyurtmalar
           </Link>
           <a href="#dokon" className="text-muted hover:text-ink">
             Do‘kon
           </a>
-          <a href="#ustunlar" className="text-muted hover:text-ink">
+          <Link href="/jobs" className="text-muted hover:text-ink">
             Karyera
-          </a>
+          </Link>
         </div>
       </Wrap>
       <Wrap className="flex flex-wrap justify-between gap-2 border-t border-rule py-5 font-mono text-[11px] text-muted">

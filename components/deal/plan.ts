@@ -1,4 +1,4 @@
-import type { Milestone, StageType } from "@/lib/types";
+import type { Brief, Milestone, Skill, StageType } from "@/lib/types";
 
 // Pure deal helpers shared by the actions (lib/actions/deals.ts) and the UI.
 // The "Tanlash" modal computes the same split and checklist on the client.
@@ -15,7 +15,7 @@ export type PlanStep = {
   formats: readonly string[];
 };
 
-/** Bosqichli to‘lov plan: 30% · 40% · 30%, each with a clear deliverable list. */
+/** Bosqichli to‘lov plan for technical (factory) work: 30% · 40% · 30%, each with a clear deliverable list. */
 export const MILESTONE_PLAN: readonly PlanStep[] = [
   {
     order: 1,
@@ -31,7 +31,7 @@ export const MILESTONE_PLAN: readonly PlanStep[] = [
     pct: 40,
     stage: "techpack",
     checklist: ["Old/orqa texnik chizma (flat)", "BOM: mato va furnitura", "POM: o‘lcham jadvali", "DXF andoza + grading S–XL"],
-    formats: ["PDF", "DXF"],
+    formats: ["PDF", "DXF", "ZIP"],
   },
   {
     order: 3,
@@ -39,12 +39,42 @@ export const MILESTONE_PLAN: readonly PlanStep[] = [
     pct: 30,
     stage: "sample",
     checklist: ["Tikilgan namuna fotosi yoki CLO 3D fitting", "O‘lchamlar POM bilan solishtirilgan"],
-    formats: ["JPG", "ZPRJ"],
+    formats: ["JPG", "PNG", "ZPRJ", "ZIP"],
   },
 ];
 
-/** Plan step of a milestone (matched by title, then by order). */
-export function planFor(m: Pick<Milestone, "order" | "title">): PlanStep | undefined {
+const TECH_SKILLS: readonly Skill[] = ["tech-pack", "andoza-dxf", "grading"];
+const TECH_WORDS = /tech ?pack|dxf|andoza|grading|bom\b|pom\b/i;
+const ANY_FORMAT = ["JPG", "PNG", "PDF", "ZIP", "DST", "ZPRJ"] as const;
+
+/**
+ * Plan built from a list of deliverables (packages, non-technical briefs such as a wedding
+ * dress, styling or embroidery): first item → milestone 1, middle items → 2, last item → 3.
+ */
+export function planFromDeliverables(deliverables: readonly string[]): readonly PlanStep[] {
+  const items = deliverables.map((d) => d.trim()).filter(Boolean);
+  const first = items.slice(0, 1);
+  const middle = items.slice(1, Math.max(2, items.length - 1));
+  const last = items.length > 2 ? items.slice(-1) : [];
+  return [
+    { order: 1, title: "Eskiz va konsept", pct: 30, stage: "sketch", checklist: first.length ? first : ["Eskiz yoki konsept"], formats: ["JPG", "PNG", "PDF", "ZIP"] },
+    { order: 2, title: "Asosiy ish", pct: 40, stage: "flat", checklist: middle.length ? middle : ["Kelishilgan asosiy ish"], formats: ANY_FORMAT },
+    { order: 3, title: "Yakuniy topshiriq", pct: 30, stage: "sample", checklist: last.length ? last : ["Yakuniy fayllar, izohlar kiritilgan"], formats: ANY_FORMAT },
+  ];
+}
+
+/** Technical briefs (tech pack, DXF, grading) keep the factory plan; everything else follows its own deliverables. */
+export function planForBrief(brief: Pick<Brief, "skills" | "deliverables">): readonly PlanStep[] {
+  const technical = brief.skills.some((s) => TECH_SKILLS.includes(s)) || brief.deliverables.some((d) => TECH_WORDS.test(d));
+  return technical ? MILESTONE_PLAN : planFromDeliverables(brief.deliverables);
+}
+
+/** Plan step of a milestone: what was stored on it, or (old data) the factory plan matched by title, then order. */
+export function planFor(m: Pick<Milestone, "order" | "title" | "pct"> & Partial<Pick<Milestone, "checklist" | "formats" | "stage">>): PlanStep | undefined {
+  if (m.checklist?.length) {
+    const base = MILESTONE_PLAN.find((p) => p.order === m.order);
+    return { order: m.order, title: m.title, pct: m.pct, stage: m.stage ?? base?.stage ?? "sketch", checklist: m.checklist, formats: m.formats ?? base?.formats ?? ANY_FORMAT };
+  }
   return MILESTONE_PLAN.find((p) => p.title === m.title) ?? MILESTONE_PLAN.find((p) => p.order === m.order);
 }
 
@@ -64,13 +94,16 @@ export function formatMatches(name: string | undefined, formats: readonly string
  * Split a total into milestone amounts in whole so‘m.
  * The last milestone takes the rounding remainder, so the parts always sum to the total exactly.
  */
-export function splitTotal(total: number): Array<{ order: number; title: string; pct: number; amount: number }> {
+export function splitTotal(
+  total: number,
+  plan: readonly PlanStep[] = MILESTONE_PLAN,
+): Array<{ order: number; title: string; pct: number; amount: number; checklist: string[]; formats: string[]; stage: StageType }> {
   const t = Math.round(total);
   let used = 0;
-  return MILESTONE_PLAN.map((m, i) => {
-    const amount = i === MILESTONE_PLAN.length - 1 ? t - used : Math.round((t * m.pct) / 100);
+  return plan.map((m, i) => {
+    const amount = i === plan.length - 1 ? t - used : Math.round((t * m.pct) / 100);
     used += amount;
-    return { order: m.order, title: m.title, pct: m.pct, amount };
+    return { order: m.order, title: m.title, pct: m.pct, amount, checklist: [...m.checklist], formats: [...m.formats], stage: m.stage };
   });
 }
 

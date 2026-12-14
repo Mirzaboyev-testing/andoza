@@ -5,7 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { useDB } from "@/lib/db";
 import { useUser } from "@/lib/session";
 import { companyTrust, getCompany, getDesigner, projectsOf, type DesignerView } from "@/lib/queries";
-import { APPLICANT_STAGES, PROPOSAL_LIMIT, feeFor } from "@/lib/rules";
+import { APPLICANT_STAGES, PROPOSAL_LIMIT, activeProposals, contractFeePct, feeFor } from "@/lib/rules";
 import type { ApplicantStage } from "@/lib/types";
 import { matchScore, rankDesigners } from "@/lib/match";
 import { SectionHead } from "@/components/ui/primitives";
@@ -26,6 +26,7 @@ import {
 } from "@/components/deal/brief-parts";
 import { ApplicantPipeline } from "@/components/deal/applicants";
 import { finishedCount, recommendApplicant, stageOf, type Applicant } from "@/components/deal/hiring";
+import { pageTitle } from "@/lib/env";
 
 export function BriefView() {
   const sp = useSearchParams();
@@ -34,18 +35,20 @@ export function BriefView() {
   const db = useDB();
 
   const brief = db.briefs.find((b) => b.id === id);
-  if (!brief) return <NotFoundView title="Brief topilmadi" text="Havola eskirgan yoki bu brief demo nusxangizda yo‘q." href="/briefs" cta="Brieflarga" />;
+  if (!brief) return <NotFoundView title="Buyurtma topilmadi" text="Havola eskirgan yoki bu buyurtma demo nusxangizda yo‘q." href="/briefs" cta="Buyurtmalarga" />;
 
   const company = getCompany(brief.companyId, db);
   const proposals = db.proposals.filter((p) => p.briefId === brief.id);
   const contract = db.contracts.find((c) => c.briefId === brief.id);
-  const full = proposals.length >= PROPOSAL_LIMIT;
+  // rejected applications free their slot (PROPOSAL_LIMIT counts active ones)
+  const slots = activeProposals(db.proposals, brief.id).length;
+  const full = slots >= PROPOSAL_LIMIT;
   const trust = company ? companyTrust(company.user.id, db) : undefined;
-  const title = <title>{`${brief.title} · ANDOZA`}</title>;
+  const title = <title>{pageTitle(brief.title)}</title>;
 
   const back = (
     <Link href="/briefs" className="label mb-4 inline-flex items-center gap-1.5 hover:text-ink">
-      ← Brieflar
+      ← Buyurtmalar
     </Link>
   );
 
@@ -56,14 +59,18 @@ export function BriefView() {
     const match = matchScore(brief, me.profile, db);
     const mine = proposals.find((p) => p.designerId === user.id);
     const myContract = mine && contract?.proposalId === mine.id ? contract.id : undefined;
-    // commission this designer would pay with this customer (repeat customer / talaba-junior = reduced)
-    const fee = feeFor(user.id, brief.companyId, db);
+    // commission this designer pays with this customer (repeat customer / talaba-junior = reduced);
+    // once hired, the rate locked on the contract wins (its own completion must not make it "repeat")
+    const own = myContract ? db.contracts.find((c) => c.id === myContract) : undefined;
+    const fee = own
+      ? { pct: contractFeePct(own, db), reason: feeFor(user.id, brief.companyId, db, own.id).reason }
+      : feeFor(user.id, brief.companyId, db);
 
     return (
       <div>
         {title}
         {back}
-        <BriefHero brief={brief} company={company} proposals={proposals.length} />
+        <BriefHero brief={brief} company={company} proposals={slots} />
         <div className="mt-6 grid gap-5 lg:grid-cols-[minmax(0,1fr)_380px] lg:grid-rows-[auto_1fr] lg:items-start">
           <div className="lg:col-start-2 lg:row-start-1">
             <MatchCard match={match} />
@@ -74,7 +81,7 @@ export function BriefView() {
           </div>
           <div className="grid gap-5 lg:col-start-2 lg:row-start-2">
             {company && trust && <TrustCard company={company} trust={trust} />}
-            {brief.status === "open" && !full && <ProposalSlots count={proposals.length} />}
+            {brief.status === "open" && !full && <ProposalSlots count={slots} />}
             {mine ? (
               <MyProposal proposal={mine} contractId={myContract} briefOpen={brief.status === "open"} fee={fee} />
             ) : brief.status === "open" && full ? (
@@ -83,9 +90,9 @@ export function BriefView() {
               <ProposalForm brief={brief} fee={fee} />
             ) : (
               <div className="rounded-2xl border border-dashed border-rule p-5 text-[13.5px] text-muted">
-                Bu brief bo‘yicha dizayner tanlangan. Arizalar qabul qilinmaydi.{" "}
+                Bu buyurtma bo‘yicha dizayner tanlangan. Arizalar qabul qilinmaydi.{" "}
                 <Link href="/briefs" className="font-semibold text-accent underline-offset-4 hover:underline">
-                  Ochiq brieflar →
+                  Ochiq buyurtmalar →
                 </Link>
               </div>
             )}
@@ -119,7 +126,7 @@ export function BriefView() {
       .slice(0, 3);
     const invited = new Set(
       db.notifications
-        .filter((n) => n.href === `/briefs/view?id=${brief.id}` && n.text.includes("briefiga taklif qildi"))
+        .filter((n) => n.href === `/briefs/view?id=${brief.id}` && n.text.includes("buyurtmasiga taklif qildi"))
         .map((n) => n.userId),
     );
     const top = recommendApplicant(ranked, brief);
@@ -131,19 +138,19 @@ export function BriefView() {
       <div>
         {title}
         {back}
-        <BriefHero brief={brief} company={company} proposals={proposals.length} />
+        <BriefHero brief={brief} company={company} proposals={slots} />
         <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
           <div className="min-w-0">
-            <SectionHead className="mt-0!" title="Arizalar" action={<ProposalSlots count={proposals.length} />} />
+            <SectionHead className="mt-0!" title="Arizalar" action={<ProposalSlots count={slots} />} />
             <p className="-mt-1.5 mb-4 text-[13px] text-muted">
-              Moslik bo‘yicha saralangan. Har bir briefga {PROPOSAL_LIMIT} tagacha ariza qabul qilinadi. Arizani ko‘rish, saralash va yollash bepul.
+              Moslik foizi bo‘yicha tartiblangan. Har bir buyurtmaga {PROPOSAL_LIMIT} tagacha faol ariza qabul qilinadi, rad etilgan ariza o‘rinni bo‘shatadi. Arizani ko‘rish, saralash va yollash bepul.
             </p>
             <ApplicantPipeline brief={brief} items={ranked} balance={balance} contractId={contract?.id} />
 
             {brief.status === "open" && !full && (
               <>
                 <SectionHead title="AI tavsiya qiladi" action={<span className="label">Hali ariza yubormagan</span>} />
-                <p className="-mt-1.5 mb-4 text-[14px] text-muted">Brief talablariga eng mos, lekin hali ariza yubormagan dizaynerlar. Bir bosishda taklif qiling.</p>
+                <p className="-mt-1.5 mb-4 text-[14px] text-muted">Buyurtma talablariga eng mos, lekin hali ariza yubormagan dizaynerlar. Bir bosishda taklif qiling.</p>
                 <Recommendations brief={brief} items={recs} invited={invited} />
               </>
             )}
@@ -171,14 +178,14 @@ export function BriefView() {
     <div>
       {title}
       {back}
-      <BriefHero brief={brief} company={company} proposals={proposals.length} />
+      <BriefHero brief={brief} company={company} proposals={slots} />
       <div className="mt-6 grid gap-5 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
         <div className="grid gap-5">
           <BriefFacts brief={brief} kind={company?.profile.kind} />
           <BriefScope brief={brief} />
         </div>
         <div className="grid gap-5">
-          <VisitorNote company={company} proposals={proposals.length} />
+          <VisitorNote company={company} proposals={slots} />
           {company && trust && <TrustCard company={company} trust={trust} />}
         </div>
       </div>

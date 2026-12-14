@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useEffectEvent, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Skill, Style } from "@/lib/types";
 import { CATEGORIES, SKILL_LABEL, STYLE_LABEL } from "@/lib/labels";
 import { cn } from "@/lib/format";
@@ -53,7 +53,7 @@ const WHAT_AI_DOES = [
   ["Muddat", "may oxiri → 31-may"],
   ["O‘lcham va ishlar", "S–XL · tech pack"],
   ["Ko‘nikma va uslub", "grading · minimalizm"],
-  ["Mos dizaynerlar", "foiz bilan"],
+  ["Mos dizaynerlar", "moslik foizi bilan"],
 ];
 
 const QUESTION_SHORT: Record<QuestionField, string> = {
@@ -131,6 +131,16 @@ export function SmartBrief({ companyName, today, initialText = "" }: { companyNa
       clearInterval(timer);
     }
   }
+
+  // A ?text= link (sign-up "Nima kerak?", README demo link) runs the parser right away.
+  const autoRun = useEffectEvent(() => {
+    void run();
+  });
+  useEffect(() => {
+    if (initialText.replace(/\s+/g, " ").trim().length < 3) return;
+    const t = setTimeout(autoRun, 150);
+    return () => clearTimeout(t);
+  }, [initialText]);
 
   /* ---------- edits ---------- */
   function update<K extends DraftField>(k: K, v: BriefDraft[K]) {
@@ -468,7 +478,7 @@ export function SmartBrief({ companyName, today, initialText = "" }: { companyNa
                 <Card className="divide-y divide-rule overflow-hidden">
                   {/* 01 basics */}
                   <Section n="01" title="Asosiy">
-                    <Labeled htmlFor="b-title" label="Brief nomi" ai={isAi("title")}>
+                    <Labeled htmlFor="b-title" label="Buyurtma nomi" ai={isAi("title")}>
                       <input
                         id="b-title"
                         name="title"
@@ -746,7 +756,7 @@ export function SmartBrief({ companyName, today, initialText = "" }: { companyNa
                   </Section>
 
                   {/* 08 cover */}
-                  <Section n="08" title="Muqova" hint="Brief kartasidagi rasm">
+                  <Section n="08" title="Muqova" hint="Buyurtma kartasidagi rasm">
                     <fieldset>
                       <legend className="sr-only">Muqova tanlang</legend>
                       <div className="grid grid-cols-4 gap-2 sm:grid-cols-6">
@@ -777,7 +787,7 @@ export function SmartBrief({ companyName, today, initialText = "" }: { companyNa
                       {problem ?? "Tayyor. E’lon qilingach, eng mos 3 dizaynerga darhol xabar boradi."}
                     </p>
                     <SubmitButton size="lg" pendingText="E’lon qilinmoqda…" className="w-full sm:w-auto">
-                      Briefni e’lon qilish →
+                      Buyurtmani e’lon qilish →
                     </SubmitButton>
                   </div>
                 </Card>
@@ -792,7 +802,7 @@ export function SmartBrief({ companyName, today, initialText = "" }: { companyNa
                 <MatchList matches={matches} refreshing={refreshing || !matches} />
                 <div className="hidden lg:block">
                   <SubmitButton size="lg" pendingText="E’lon qilinmoqda…" className="w-full">
-                    Briefni e’lon qilish →
+                    Buyurtmani e’lon qilish →
                   </SubmitButton>
                 </div>
               </aside>

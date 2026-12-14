@@ -3,9 +3,9 @@ import { getCurrentUser } from "@/lib/session";
 import { saveUpload, type SavedFile } from "@/lib/uploads";
 import { SKILL_LABEL } from "@/lib/labels";
 import { som } from "@/lib/format";
-import { AUTO_RELEASE_HOURS, PROPOSAL_LIMIT, addHours, contractFeePct, feeFor, isAboutCompany, isAboutDesigner, splitPayout } from "@/lib/rules";
+import { AUTO_RELEASE_HOURS, PROPOSAL_LIMIT, activeProposals, addHours, contractFeePct, feeFor, isAboutCompany, isAboutDesigner, splitPayout } from "@/lib/rules";
 import type { ActionResult, Contract, DB, Milestone, Notification, Stage, User } from "@/lib/types";
-import { planFor, plainName, splitTotal } from "@/components/deal/plan";
+import { planFor, planForBrief, plainName, splitTotal } from "@/components/deal/plan";
 
 // Kelishuv: proposals → contract with escrow → milestones → review.
 // Static build: these are plain async functions over the browser store.
@@ -32,7 +32,8 @@ function str(fd: FormData, key: string): string {
 
 /** "8 500 000" / "8500000" → 8500000; NaN when empty or not a number. */
 function int(fd: FormData, key: string): number {
-  const raw = str(fd, key).replace(/[\s  ]/g, "");
+  // the preview (components/deal/fee.tsx) also accepts "8.500.000" and "8 500 000 so‘m"
+  const raw = str(fd, key).replace(/so[‘'’`]?m/gi, "").replace(/[\s\u00a0\u202f.,_]/g, "");
   if (!/^\d+$/.test(raw)) return Number.NaN;
   return Number(raw);
 }
@@ -72,13 +73,13 @@ export async function sendProposal(_prev: ActionResult | null, fd: FormData): Pr
 
   const r = run((db) => {
     const brief = db.briefs.find((b) => b.id === briefId);
-    if (!brief) throw new DealError("Brief topilmadi");
-    if (brief.status !== "open") throw new DealError("Bu brief arizalarni qabul qilmayapti");
+    if (!brief) throw new DealError("Buyurtma topilmadi");
+    if (brief.status !== "open") throw new DealError("Bu buyurtma arizalarni qabul qilmayapti");
     if (!db.designers.some((d) => d.userId === user.id)) throw new DealError("Dizayner profili topilmadi");
     if (db.proposals.some((p) => p.briefId === brief.id && p.designerId === user.id))
-      throw new DealError("Siz bu briefga ariza yuborgansiz");
-    if (db.proposals.filter((p) => p.briefId === brief.id).length >= PROPOSAL_LIMIT)
-      throw new DealError(`Bu briefga ${PROPOSAL_LIMIT} ta ariza yig‘ildi`);
+      throw new DealError("Siz bu buyurtmaga ariza yuborgansiz");
+    if (activeProposals(db.proposals, brief.id).length >= PROPOSAL_LIMIT)
+      throw new DealError(`Bu buyurtmaga ${PROPOSAL_LIMIT} ta ariza yig‘ildi`);
 
     db.proposals.push({
       id: newId("pr"),
@@ -91,7 +92,7 @@ export async function sendProposal(_prev: ActionResult | null, fd: FormData): Pr
       stage: "yangi",
       createdAt: nowIso(),
     });
-    notify(db, brief.companyId, `${user.name} «${brief.title}» briefiga ariza yubordi: ${som(price)}, ${days} kun`, `/briefs/view?id=${brief.id}`);
+    notify(db, brief.companyId, `${user.name} «${brief.title}» buyurtmasiga ariza yubordi: ${som(price)}, ${days} kun`, `/briefs/view?id=${brief.id}`);
     return brief.id;
   });
   if (typeof r !== "string") return r;
@@ -112,11 +113,11 @@ export async function acceptProposal(_prev: ActionResult | null, fd: FormData): 
     const proposal = db.proposals.find((p) => p.id === proposalId);
     if (!proposal) throw new DealError("Ariza topilmadi");
     const brief = db.briefs.find((b) => b.id === proposal.briefId);
-    if (!brief) throw new DealError("Brief topilmadi");
-    if (brief.companyId !== user.id) throw new DealError("Bu brief sizga tegishli emas");
-    if (brief.status !== "open") throw new DealError("Bu brief bo‘yicha dizayner allaqachon tanlangan");
+    if (!brief) throw new DealError("Buyurtma topilmadi");
+    if (brief.companyId !== user.id) throw new DealError("Bu buyurtma sizga tegishli emas");
+    if (brief.status !== "open") throw new DealError("Bu buyurtma bo‘yicha dizayner allaqachon tanlangan");
     if (proposal.status !== "pending") throw new DealError("Bu ariza endi faol emas");
-    if (db.contracts.some((c) => c.briefId === brief.id)) throw new DealError("Bu brief bo‘yicha shartnoma bor");
+    if (db.contracts.some((c) => c.briefId === brief.id)) throw new DealError("Bu buyurtma bo‘yicha shartnoma bor");
 
     const company = db.companies.find((c) => c.userId === user.id);
     if (!company) throw new DealError("Buyurtmachi profili topilmadi");
@@ -140,7 +141,7 @@ export async function acceptProposal(_prev: ActionResult | null, fd: FormData): 
         notify(
           db,
           p.designerId,
-          `«${brief.title}»: ${plainName(user.name)} bu safar boshqa dizaynerni tanladi. Arizangiz uchun rahmat, sizga mos yangi brieflar kutmoqda`,
+          `«${brief.title}»: ${plainName(user.name)} bu safar boshqa dizaynerni tanladi. Arizangiz uchun rahmat, sizga mos yangi buyurtmalar kutmoqda`,
           "/briefs",
         );
       }
@@ -165,7 +166,7 @@ export async function acceptProposal(_prev: ActionResult | null, fd: FormData): 
       feePct: fee.pct,
       createdAt: now,
     });
-    for (const m of splitTotal(total)) {
+    for (const m of splitTotal(total, planForBrief(brief))) {
       db.milestones.push({
         id: newId("m"),
         contractId,
@@ -174,6 +175,9 @@ export async function acceptProposal(_prev: ActionResult | null, fd: FormData): 
         pct: m.pct,
         amount: m.amount,
         status: "held",
+        checklist: m.checklist,
+        formats: m.formats,
+        stage: m.stage,
       });
     }
 
@@ -206,21 +210,21 @@ export async function inviteDesigner(_prev: ActionResult | null, fd: FormData): 
 
   const r = run((db) => {
     const brief = db.briefs.find((b) => b.id === briefId);
-    if (!brief) throw new DealError("Brief topilmadi");
-    if (brief.companyId !== user.id) throw new DealError("Bu brief sizga tegishli emas");
-    if (brief.status !== "open") throw new DealError("Brief yopilgan, taklif yuborib bo‘lmaydi");
+    if (!brief) throw new DealError("Buyurtma topilmadi");
+    if (brief.companyId !== user.id) throw new DealError("Bu buyurtma sizga tegishli emas");
+    if (brief.status !== "open") throw new DealError("Buyurtma yopilgan, taklif yuborib bo‘lmaydi");
     const designer = db.users.find((u) => u.id === designerId && u.role === "designer");
     if (!designer) throw new DealError("Dizayner topilmadi");
     if (db.proposals.some((p) => p.briefId === brief.id && p.designerId === designer.id))
       throw new DealError(`${designer.name} allaqachon ariza yuborgan`);
-    if (db.proposals.filter((p) => p.briefId === brief.id).length >= PROPOSAL_LIMIT)
-      throw new DealError(`Briefga ${PROPOSAL_LIMIT} ta ariza yig‘ildi, yangi dizayner taklif qilib bo‘lmaydi`);
+    if (activeProposals(db.proposals, brief.id).length >= PROPOSAL_LIMIT)
+      throw new DealError(`Buyurtmaga ${PROPOSAL_LIMIT} ta ariza yig‘ildi, yangi dizayner taklif qilib bo‘lmaydi`);
 
     const href = `/briefs/view?id=${brief.id}`;
-    const already = db.notifications.some((n) => n.userId === designer.id && n.href === href && n.text.includes("briefiga taklif qildi"));
+    const already = db.notifications.some((n) => n.userId === designer.id && n.href === href && n.text.includes("buyurtmasiga taklif qildi"));
     if (already) return { name: designer.name, again: true };
 
-    notify(db, designer.id, `${plainName(user.name)} sizni «${brief.title}» briefiga taklif qildi`, href);
+    notify(db, designer.id, `${plainName(user.name)} sizni «${brief.title}» buyurtmasiga taklif qildi`, href);
     return { name: designer.name, again: false };
   });
   if (!("name" in r)) return r;
@@ -540,7 +544,7 @@ export async function reviewCustomer(_prev: ActionResult | null, fd: FormData): 
   const rating = int(fd, "rating");
   const text = str(fd, "text");
   if (!Number.isInteger(rating) || rating < 1 || rating > 5) return fail("Bahoni tanlang (1–5)");
-  if (text.length < 10) return fail("Bir-ikki jumla yozing: to‘lov va brief qanday bo‘ldi");
+  if (text.length < 10) return fail("Bir-ikki jumla yozing: to‘lov va buyurtma qanday bo‘ldi");
   if (text.length > 1000) return fail("Sharh 1000 belgidan oshmasin");
 
   const r = run((db) => {
@@ -560,7 +564,7 @@ export async function reviewCustomer(_prev: ActionResult | null, fd: FormData): 
       text,
       createdAt: nowIso(),
     });
-    notify(db, contract.companyId, `${user.name} siz bilan ishlashni ${"★".repeat(rating)} baholadi: to‘lov intizomi va brief aniqligi`, `/contracts/view?id=${contract.id}`);
+    notify(db, contract.companyId, `${user.name} siz bilan ishlashni ${"★".repeat(rating)} baholadi: to‘lov intizomi va buyurtma aniqligi`, `/contracts/view?id=${contract.id}`);
     return { contractId: contract.id };
   });
   if (!("contractId" in r)) return r;

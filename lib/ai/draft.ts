@@ -243,7 +243,7 @@ export function sanitizeDraft(input: Partial<BriefDraft>, now: Date = new Date()
 
 /** Strict check before publishing. Returns an Uzbek message, or null when the draft is fine. */
 export function validateDraft(d: BriefDraft, now: Date = new Date()): string | null {
-  if (d.title.length < 4) return "Brief nomini yozing (kamida 4 belgi).";
+  if (d.title.length < 4) return "Buyurtma nomini yozing (kamida 4 belgi).";
   if (!d.category) return "Kategoriyani tanlang.";
   if (!d.quantity || d.quantity < 1) return "Miqdorni kiriting.";
   if (d.deadline <= todayIso(now)) return "Muddat bugundan keyin bo‘lishi kerak.";

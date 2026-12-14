@@ -10,12 +10,13 @@ import { matchScore, rankDesigners } from "@/lib/match";
 import { CATEGORIES, SKILL_LABEL } from "@/lib/labels";
 import { cn } from "@/lib/format";
 import { normalizeUz } from "@/lib/ai/heuristic";
-import type { BriefStatus, DB, Skill, User } from "@/lib/types";
+import type { BriefStatus, DB, Proposal, Skill, User } from "@/lib/types";
 import { Art } from "@/components/art/art";
 import { ButtonLink, Empty, PageHeader, Stat } from "@/components/ui/primitives";
 import { FeedFilters } from "./feed-filters";
 import { FeedCard } from "./feed-card";
 import { CompanyBriefCard, type Candidate } from "./company-card";
+import { activeProposals } from "@/lib/rules";
 
 // /briefs — role-aware: designers get the ranked feed, companies their own briefs.
 
@@ -61,11 +62,11 @@ function DesignerFeed({ user, db, sp, now }: { user: User; db: DB; sp: SP; now: 
   return (
     <div className="rise">
       <PageHeader
-        eyebrow="Brieflar tasmasi"
-        title="Sizga mos brieflar"
+        eyebrow="Buyurtmalar tasmasi"
+        title="Sizga mos buyurtmalar"
         description={
           <>
-            {all.length} ta ochiq brief, shundan <b className="font-semibold text-ink">{strong} tasi 70% dan yuqori</b> mos. Foiz mahorat pasporti,
+            {all.length} ta ochiq buyurtma, shundan <b className="font-semibold text-ink">{strong} tasi 70% dan yuqori</b> mos. Foiz mahorat pasporti,
             uslub DNK, reyting va tajribangizdan hisoblanadi.
           </>
         }
@@ -94,21 +95,21 @@ function DesignerFeed({ user, db, sp, now }: { user: User; db: DB; sp: SP; now: 
               proposed={proposedIds.has(b.id)}
               isNew={now.getTime() - new Date(b.createdAt).getTime() < 3 * 86400000}
               now={now}
-              proposals={db.proposals.filter((p) => p.briefId === b.id).length}
+              proposals={activeProposals(db.proposals, b.id).length}
               trust={trustOf(b.companyId)}
             />
           ))}
         </div>
       ) : (
         <Empty
-          title="Bu filtr bo‘yicha brief yo‘q"
+          title="Bu filtr bo‘yicha buyurtma yo‘q"
           action={
             <ButtonLink href="/briefs" variant="ghost">
               Filtrlarni tozalash
             </ButtonLink>
           }
         >
-          Boshqa kategoriya yoki ko‘nikmani tanlang. Yangi brieflar e’lon qilinganda sizga xabar keladi.
+          Boshqa kategoriya yoki ko‘nikmani tanlang. Yangi buyurtmalar e’lon qilinganda sizga xabar keladi.
         </Empty>
       )}
     </div>
@@ -130,11 +131,13 @@ function CompanyBriefs({ user, db, sp }: { user: User; db: DB; sp: SP }) {
   const shown = status === "all" ? briefs : briefs.filter((b) => b.status === status);
   const count = (k: BriefStatus | "all") => (k === "all" ? briefs.length : briefs.filter((b) => b.status === k).length);
   const myProposals = db.proposals.filter((p) => briefs.some((b) => b.id === p.briefId));
-  const pendingTotal = myProposals.filter((p) => p.status === "pending").length;
+  // "Yangi" = the pipeline's first stage (not yet looked at), not every pending application
+  const isNew = (p: Proposal) => p.status === "pending" && (p.stage ?? "yangi") === "yangi";
+  const newTotal = myProposals.filter(isNew).length;
 
   const rows = shown.map((b) => {
     const ps = db.proposals.filter((p) => p.briefId === b.id);
-    const pending = ps.filter((p) => p.status === "pending").length;
+    const fresh = ps.filter(isNew).length;
     let candidate: Candidate | undefined;
     const accepted = ps.find((p) => p.status === "accepted");
     const scored = (accepted ? [accepted] : ps.filter((p) => p.status !== "rejected"))
@@ -151,28 +154,28 @@ function CompanyBriefs({ user, db, sp }: { user: User; db: DB; sp: SP }) {
       const u = best && db.users.find((x) => x.id === best.designerId);
       if (best && u) candidate = { user: u, score: best.match.score, kind: "ai" };
     }
-    return { b, proposals: ps.length, pending, candidate };
+    return { b, proposals: ps.length, fresh, candidate };
   });
 
   return (
     <div className="rise">
       <PageHeader
         eyebrow="Buyurtmachi"
-        title="Mening brieflarim"
-        description="Har bir brief uchun arizalar moslik foizi bo‘yicha saralanadi. Tanlaganingizda pul escrow’ga tushadi."
+        title="Mening buyurtmalarim"
+        description="Har bir buyurtma uchun arizalar moslik foizi bo‘yicha saralanadi. Tanlaganingizda pul escrow’ga tushadi."
         actions={
           <>
             <ButtonLink href={`/companies/view?slug=${user.slug}`} variant="ghost">
               Ochiq profilim
             </ButtonLink>
-            <ButtonLink href="/briefs/new">✦ Yangi brief</ButtonLink>
+            <ButtonLink href="/briefs/new">✦ Yangi buyurtma</ButtonLink>
           </>
         }
       />
 
       <div className="grid grid-cols-3 gap-3">
         <Stat label="Ochiq" value={count("open")} hint="ariza qabul qilmoqda" tone="ok" />
-        <Stat label="Yangi arizalar" value={pendingTotal} hint="ko‘rib chiqing" tone="rose" />
+        <Stat label="Yangi arizalar" value={newTotal} hint="hali ko‘rilmagan" tone="rose" />
         <Stat label="Jarayonda" value={count("in_progress")} hint="shartnoma faol" tone="accent" />
       </div>
 
@@ -203,11 +206,11 @@ function CompanyBriefs({ user, db, sp }: { user: User; db: DB; sp: SP }) {
       {briefs.length === 0 ? (
         <section className="relative grid overflow-hidden rounded-3xl bg-ink text-sheet md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
           <div className="grid content-center gap-4 p-7 sm:p-9">
-            <p className="font-mono text-[11px] uppercase tracking-[0.1em] opacity-70">Birinchi brief</p>
+            <p className="font-mono text-[11px] uppercase tracking-[0.1em] opacity-70">Birinchi buyurtma</p>
             <p className="display text-[32px] leading-[1.08] sm:text-[38px]">Bir jumla yozing. AI qolganini to‘ldiradi.</p>
             <div>
               <Link href="/briefs/new" className="inline-flex h-10 items-center rounded-full bg-sheet px-4 text-[13.5px] font-semibold text-ink">
-                Brief yozish →
+                Buyurtma yozish →
               </Link>
             </div>
           </div>
@@ -220,11 +223,11 @@ function CompanyBriefs({ user, db, sp }: { user: User; db: DB; sp: SP }) {
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {rows.map((r) => (
-            <CompanyBriefCard key={r.b.id} brief={r.b} proposals={r.proposals} pending={r.pending} candidate={r.candidate} />
+            <CompanyBriefCard key={r.b.id} brief={r.b} proposals={r.proposals} fresh={r.fresh} candidate={r.candidate} />
           ))}
           {shown.length === 0 && (
             <div className="sm:col-span-2 xl:col-span-3">
-              <Empty title="Bu holatda brief yo‘q">Boshqa holatni tanlang yoki yangi brief e’lon qiling.</Empty>
+              <Empty title="Bu holatda buyurtma yo‘q">Boshqa holatni tanlang yoki yangi buyurtma e’lon qiling.</Empty>
             </div>
           )}
           <Link
@@ -232,7 +235,7 @@ function CompanyBriefs({ user, db, sp }: { user: User; db: DB; sp: SP }) {
             className="pattern-paper group flex min-h-[260px] flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-rule p-6 text-center transition hover:border-ink/40"
           >
             <span className="grid h-12 w-12 place-items-center rounded-full bg-ink text-[20px] text-sheet transition group-hover:scale-105">✦</span>
-            <span className="display text-[22px] leading-tight">Yangi brief</span>
+            <span className="display text-[22px] leading-tight">Yangi buyurtma</span>
             <span className="max-w-[240px] text-[13px] text-muted">Bir jumla yozing — AI uni to‘liq texnik topshiriqqa aylantiradi.</span>
           </Link>
         </div>

@@ -35,7 +35,7 @@ export function budgetNote(price: number, brief: Brief): { text: string; cls: st
 
 export function deadlineNote(days: number, brief: Brief, now: Date = new Date()): { text: string; cls: string; fits: boolean } {
   const left = daysLeft(brief.deadline, now);
-  if (left <= 0) return { text: "brief muddati o‘tgan", cls: "text-warn", fits: false };
+  if (left <= 0) return { text: "buyurtma muddati o‘tgan", cls: "text-warn", fits: false };
   if (days <= left) return { text: `✓ muddatga sig‘adi · ${left - days} kun zaxira`, cls: "text-ok", fits: true };
   return { text: `muddatdan ${days - left} kun oshadi`, cls: "text-warn", fits: false };
 }
@@ -89,7 +89,8 @@ export function recommendApplicant(items: RankedProposal[], brief: Brief): { pro
   if (!best) return undefined;
   const { proposal: p, designer: d, match: m } = best.x;
   const budget = budgetNote(p.price, brief);
-  const price = budget.inside ? `narx ${somShort(p.price)} va byudjet ichida` : `narx ${budget.text}`;
+  const price =
+    p.price < brief.budgetFrom ? `narx ${somShort(p.price)}, byudjetdan past` : budget.inside ? `narx ${somShort(p.price)} va byudjet ichida` : `narx ${budget.text}`;
   const rating = d.reviewCount ? `reyting ★ ${comma(d.rating)} (${d.reviewCount} sharh)` : "sharhlar hali yo‘q";
   const next = ranked[1];
   const nextName = next?.x.designer.user.name.split(" ")[0] ?? "";

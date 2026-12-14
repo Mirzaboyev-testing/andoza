@@ -92,7 +92,7 @@ export function MilestoneItem({
           {m.status === "held" && !returned && <span className="text-[12.5px] text-muted">Pul platformada saqlanmoqda</span>}
         </div>
 
-        {step && <Deliverables step={step} done={m.status === "paid"} />}
+        {step && <Deliverables step={step} done={m.status === "paid"} marked={m.status === "submitted"} />}
 
         {returned && (m.changeNote ?? m.note) && (
           <div className="mt-4 rounded-xl bg-rose-soft px-4 py-3 text-[13.5px] text-rose">
@@ -151,8 +151,8 @@ export function MilestoneItem({
   );
 }
 
-/** What this milestone must contain + expected formats. */
-function Deliverables({ step, done }: { step: PlanStep; done: boolean }) {
+/** What this milestone must contain + expected formats. `marked`: the designer ticked every item when submitting. */
+function Deliverables({ step, done, marked = false }: { step: PlanStep; done: boolean; marked?: boolean }) {
   return (
     <div className="mt-4 rounded-xl border border-rule px-3.5 py-3">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -162,8 +162,8 @@ function Deliverables({ step, done }: { step: PlanStep; done: boolean }) {
       <ul className="mt-2 grid gap-1.5 text-[13px] sm:grid-cols-2">
         {step.checklist.map((c) => (
           <li key={c} className="flex gap-2">
-            <span aria-hidden className={done ? "text-ok" : "text-muted"}>
-              {done ? "✓" : "○"}
+            <span aria-hidden className={done ? "text-ok" : marked ? "text-accent" : "text-muted"}>
+              {done || marked ? "✓" : "○"}
             </span>
             <span className="min-w-0">{c}</span>
           </li>
@@ -409,7 +409,7 @@ export function MoneyLedger({ role, money, reason }: { role: "designer" | "compa
         <tfoot>
           <tr className="border-t border-ink/30">
             <th scope="row" className="pt-2.5 text-left text-[13px] font-semibold">
-              Qo‘lingizga tegadi
+              Jami
             </th>
             <td className={cn(cell, "hidden pt-2.5 sm:table-cell")}>{nf(money.total.gross)}</td>
             <td className={cn(cell, "pl-2 pt-2.5 text-muted")}>−{nf(money.total.fee)}</td>
@@ -418,7 +418,7 @@ export function MoneyLedger({ role, money, reason }: { role: "designer" | "compa
         </tfoot>
       </table>
       <p className="mt-2 text-[12px] leading-snug text-muted">
-        Olindi {som(money.paid.net)} · escrow’da {som(money.held.net)} kutmoqda. Buyurtmachi komissiya to‘lamaydi, ANDOZA ulushi har bosqich puli sizga o‘tganda ushlanadi.
+        Olindi {som(money.paid.net)} · qolgan bosqichlar qabul qilinsa, yana {som(money.held.net)} sizga o‘tadi. Buyurtmachi komissiya to‘lamaydi, ANDOZA ulushi har bosqich puli sizga o‘tganda ushlanadi.
       </p>
     </div>
   );
@@ -430,7 +430,7 @@ export function Parties({ company, designer }: { company?: CompanyView; designer
   return (
     <div className="grid items-center gap-3 rounded-2xl border border-rule bg-sheet p-4 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:gap-5 sm:p-5">
       <div className="flex min-w-0 items-center gap-3">
-        <Avatar name={company?.user.name ?? "?"} hue={company?.user.hue} size={42} />
+        <Avatar name={company?.user.name ?? "?"} id={company?.user.id} hue={company?.user.hue} size={42} />
         <div className="min-w-0">
           <p className="label">Buyurtmachi</p>
           {company ? (
@@ -448,7 +448,7 @@ export function Parties({ company, designer }: { company?: CompanyView; designer
         <span className="seam w-10" />
       </div>
       <div className="flex min-w-0 items-center gap-3 sm:justify-end sm:text-right">
-        <Avatar name={designer?.user.name ?? "?"} hue={designer?.user.hue} size={42} className="sm:order-last" />
+        <Avatar name={designer?.user.name ?? "?"} id={designer?.user.id} hue={designer?.user.hue} size={42} className="sm:order-last" />
         <div className="min-w-0">
           <p className="label">Dizayner</p>
           {designer ? (
@@ -485,8 +485,14 @@ export function buildEvents({
 }): Ev[] {
   const ev: Ev[] = [];
   let seq = 0;
-  if (brief) ev.push({ at: brief.createdAt, seq: seq++, title: "Brief e’lon qilindi", detail: brief.aiFilled ? "AI bilan to‘ldirilgan" : undefined, tone: "muted" });
-  if (proposal) ev.push({ at: proposal.createdAt, seq: seq++, title: `${designerName.split(" ")[0]} ariza yubordi`, detail: `${som(proposal.price)} · ${proposal.days} kun`, tone: "muted" });
+  // a package order (lib/actions/portfolio.ts orderPackage) has no public brief and no application
+  const pkg = proposal ? /^«(.+?)» paketi/.exec(proposal.message)?.[1] : undefined;
+  if (pkg && proposal) {
+    ev.push({ at: proposal.createdAt, seq: seq++, title: `«${pkg}» paketi buyurtma qilindi`, detail: `${som(proposal.price)} · ${proposal.days} kun`, tone: "muted" });
+  } else {
+    if (brief) ev.push({ at: brief.createdAt, seq: seq++, title: "Buyurtma e’lon qilindi", detail: brief.aiFilled ? "AI bilan to‘ldirilgan" : undefined, tone: "muted" });
+    if (proposal) ev.push({ at: proposal.createdAt, seq: seq++, title: `${designerName.split(" ")[0]} ariza yubordi`, detail: `${som(proposal.price)} · ${proposal.days} kun`, tone: "muted" });
+  }
   ev.push({ at: contract.createdAt, seq: seq++, title: "Shartnoma tuzildi", detail: `NDA imzolandi · ${som(contract.total)} escrow’ga tushdi`, tone: "accent" });
   for (const m of milestones) {
     if (m.submittedAt)
@@ -607,11 +613,11 @@ export function ReviewForm({ contractId, name, mode }: { contractId: string; nam
       <p className="mt-1 text-[13.5px] text-muted">
         {designerSide
           ? "Baho buyurtmachi profilida chiqadi. Boshqa dizaynerlar kim o‘z vaqtida to‘lashini shundan biladi."
-          : "Sharh dizayner profilida chiqadi va keyingi brieflardagi moslik reytingiga ta’sir qiladi."}
+          : "Sharh dizayner profilida chiqadi va keyingi buyurtmalardagi moslik reytingiga ta’sir qiladi."}
       </p>
       <ActionForm action={designerSide ? reviewCustomer : leaveReview} className="mt-5 grid gap-4">
         <input type="hidden" name="contractId" value={contractId} />
-        <StarInput idPrefix={`rate-${mode}-${contractId}`} legend={designerSide ? "To‘lov intizomi va brief aniqligi" : "Baho"} />
+        <StarInput idPrefix={`rate-${mode}-${contractId}`} legend={designerSide ? "To‘lov intizomi va buyurtma aniqligi" : "Baho"} />
         <Field label={designerSide ? "Izoh" : "Sharh"}>
           <textarea
             id={id}
@@ -623,7 +629,7 @@ export function ReviewForm({ contractId, name, mode }: { contractId: string; nam
             className={inputClass}
             placeholder={
               designerSide
-                ? "Pul o‘z vaqtida tushdimi, brief aniqmidi, izohlar tushunarli keldimi?"
+                ? "Pul o‘z vaqtida tushdimi, buyurtma aniqmidi, izohlar tushunarli keldimi?"
                 : "Sifat, muddat, muloqot. Boshqa buyurtmachilarga nima foydali?"
             }
           />
@@ -640,7 +646,7 @@ export function ReviewCard({ review, authorName }: { review: Review; authorName:
   return (
     <Card className="p-5 sm:p-6">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <p className="label">{review.author === "designer" ? "Dizayner bahosi · to‘lov intizomi va brief" : "Buyurtmachi sharhi"}</p>
+        <p className="label">{review.author === "designer" ? "Dizayner bahosi · to‘lov intizomi va buyurtma" : "Buyurtmachi sharhi"}</p>
         <span className="font-mono text-[11px] text-muted">{dateUz(review.createdAt)}</span>
       </div>
       <p className="mt-2 text-[22px] leading-none tracking-[0.08em] text-warn" aria-label={`${review.rating} yulduz`}>

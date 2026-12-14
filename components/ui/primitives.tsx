@@ -92,8 +92,9 @@ export function Ring({ value, size = "md", suffix = "" }: { value: number; size?
 }
 
 /* ---------------- Avatar ---------------- */
-export function Avatar({ name, hue = 230, size = 40, className }: { name: string; hue?: number; size?: number; className?: string }) {
-  const photo = avatarPhoto(name);
+/** Pass the user's `id` so a seeded persona shows their photo; the name only gives the initials. */
+export function Avatar({ name, id, hue = 230, size = 40, className }: { name: string; id?: string; hue?: number; size?: number; className?: string }) {
+  const photo = id ? avatarPhoto(id) : undefined;
   if (photo) {
     return (
       // eslint-disable-next-line @next/next/no-img-element

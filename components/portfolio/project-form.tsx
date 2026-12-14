@@ -10,7 +10,7 @@ import { ActionForm, SubmitButton } from "@/components/ui/action-form";
 import { Avatar, Chip, Field, inputClass } from "@/components/ui/primitives";
 import { COVER_OPTIONS, SEASONS, SEASON_LABEL, type Season } from "./options";
 
-export function NewProjectForm({ designer }: { designer: { name: string; hue: number; title: string } }) {
+export function NewProjectForm({ designer }: { designer: { id?: string; name: string; hue: number; title: string } }) {
   const [title, setTitle] = useState("");
   const [season, setSeason] = useState<Season>("SS27");
   const [category, setCategory] = useState<string>(CATEGORIES[0]);
@@ -163,7 +163,7 @@ export function NewProjectForm({ designer }: { designer: { name: string; hue: nu
               {client.trim() && <Chip tone="accent">{client.trim()}</Chip>}
             </div>
             <div className="flex items-center gap-2.5">
-              <Avatar name={designer.name} hue={designer.hue} size={30} />
+              <Avatar name={designer.name} id={designer.id} hue={designer.hue} size={30} />
               <p className="min-w-0 truncate text-[13px]">
                 <b>{designer.name}</b> <span className="text-muted">· {designer.title}</span>
               </p>
@@ -190,7 +190,7 @@ export function NewProjectForm({ designer }: { designer: { name: string; hue: nu
           </div>
         </div>
         <p className="mt-3 text-[12.5px] leading-relaxed text-muted">
-          Har bosqich fayli yuklanganda vaqt va SHA-256 izi bilan muhrlanadi. To‘liq kartalar brieflarda moslik foizini oshiradi.
+          Har bosqich fayli yuklanganda vaqt va SHA-256 izi bilan muhrlanadi. To‘liq kartalar buyurtmalarda moslik foizini oshiradi.
         </p>
       </aside>
     </div>

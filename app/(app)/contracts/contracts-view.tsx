@@ -10,7 +10,6 @@ import { Art } from "@/components/art/art";
 import { Avatar, ButtonLink, Chip, Empty, PageHeader, Stat } from "@/components/ui/primitives";
 import { currentMilestone, isReturned, ledger } from "@/components/deal/plan";
 import { MiniTape } from "@/components/deal/visuals";
-import { useReleaseOverdue } from "@/components/deal/live";
 import { AUTO_RELEASE_HOURS, isAboutCompany, isAboutDesigner } from "@/lib/rules";
 import { designerEarnings } from "@/lib/earnings";
 
@@ -37,7 +36,6 @@ export function ContractsView() {
   const user = useUser();
   const db: DB = useDB();
   // 72-hour rule: pay overdue submitted milestones (effect, never during render)
-  useReleaseOverdue();
   const role = user.role;
 
   const rows: Row[] = contractsOf(user.id, db)
@@ -68,10 +66,10 @@ export function ContractsView() {
         description="Har bir shartnoma: NDA, escrow va bosqichli to‘lov. Pul faqat bosqich qabul qilinganda o‘tadi."
         actions={
           role === "company" ? (
-            <ButtonLink href="/briefs/new">✦ Yangi brief</ButtonLink>
+            <ButtonLink href="/briefs/new">✦ Yangi buyurtma</ButtonLink>
           ) : (
             <ButtonLink href="/briefs" variant="ghost">
-              Mos brieflar →
+              Mos buyurtmalar →
             </ButtonLink>
           )
         }
@@ -102,10 +100,10 @@ export function ContractsView() {
         {rows.length === 0 ? (
           <Empty
             title="Hali shartnoma yo‘q"
-            action={role === "company" ? <ButtonLink href="/briefs/new">Brief yozish</ButtonLink> : <ButtonLink href="/briefs">Mos brieflarni ko‘rish</ButtonLink>}
+            action={role === "company" ? <ButtonLink href="/briefs/new">Buyurtma yozish</ButtonLink> : <ButtonLink href="/briefs">Mos buyurtmalarni ko‘rish</ButtonLink>}
           >
             {role === "company"
-              ? "Brief e’lon qiling va arizani tanlang. Shartnoma, NDA va escrow avtomatik tuziladi."
+              ? "Buyurtma e’lon qiling va arizani tanlang. Shartnoma, NDA va escrow avtomatik tuziladi."
               : "Arizangiz tanlansa, shartnoma shu yerda paydo bo‘ladi va pul escrow’ga tushadi."}
           </Empty>
         ) : (
@@ -130,7 +128,7 @@ export function ContractsView() {
                       <p className="display mt-1 text-[22px] leading-tight">{brief?.title ?? "Shartnoma"}</p>
                       {other && (
                         <div className="mt-2 flex min-w-0 items-center gap-2 text-[13px] text-muted">
-                          <Avatar name={other.name} hue={other.hue} size={24} />
+                          <Avatar name={other.name} id={other.id} hue={other.hue} size={24} />
                           <span className="truncate">
                             {other.name} · {role === "designer" ? "buyurtmachi" : "dizayner"}
                           </span>

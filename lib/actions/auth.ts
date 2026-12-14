@@ -1,10 +1,10 @@
 import { mutate, newId, nowIso, readDB, resetDB } from "@/lib/db";
-import { currentUserSync, setSessionId } from "@/lib/session";
+import { currentUserSync, getSessionId, setSessionId } from "@/lib/session";
 import { withBase } from "@/lib/env";
 import { slugify } from "@/lib/format";
 import { hashPassword, isEmail, newSalt, normalizeEmail } from "@/lib/auth";
 import { SPECIALTY_LABEL } from "@/lib/labels";
-import type { ActionResult, ArtVariant, CompanyKind, Role, Skill, Specialty, Style } from "@/lib/types";
+import type { ActionResult, ArtVariant, CompanyKind, Level, Role, Skill, Specialty, Style } from "@/lib/types";
 
 // Account actions (browser version).
 
@@ -12,9 +12,39 @@ function go(path: string) {
   window.location.assign(withBase(path));
 }
 
-/** Only same-site paths are allowed as a post-login destination. */
+function hasControlChars(s: string): boolean {
+  for (let i = 0; i < s.length; i++) {
+    const c = s.charCodeAt(i);
+    if (c < 32 || c === 127) return true;
+  }
+  return false;
+}
+
+/** The path part of a same-site URL: "/" not followed by "/" or a backslash; no backslashes or whitespace. */
+function isLocalPath(path: string): boolean {
+  return /^\/(?![/\\])/.test(path) && !/[\\\s]/.test(path) && !hasControlChars(path);
+}
+
+/**
+ * Only same-site paths are allowed as a post-login destination. The path part is
+ * also checked after percent-decoding, so "/\evil.com", "/%5Cevil.com" or "/%2F%2Fevil.com"
+ * are refused. The query may hold spaces (e.g. /briefs/new?text=Yozgi ko‘ylak…).
+ */
 export function safeNext(next: string | null | undefined, fallback = "/dashboard"): string {
-  return next && next.startsWith("/") && !next.startsWith("//") ? next : fallback;
+  if (!next || hasControlChars(next)) return fallback;
+  let path = next.split(/[?#]/)[0] ?? "";
+  for (let i = 0; i < 4; i++) {
+    if (!isLocalPath(path)) return fallback;
+    let decoded: string;
+    try {
+      decoded = decodeURIComponent(path);
+    } catch {
+      return fallback;
+    }
+    if (decoded === path) return next;
+    path = decoded;
+  }
+  return fallback;
 }
 
 /* ---------------- sign in ---------------- */
@@ -63,10 +93,16 @@ export interface SignUpInput {
   skills?: Skill[];
   styles?: Style[];
   available?: boolean;
+  level?: Level;
   // customer
   kind?: CompanyKind;
   need?: string;
+  /** where to go after sign-up (a deep link the visitor opened while signed out) */
+  next?: string | null;
 }
+
+/** Levels a new designer can pick at sign-up (art-direktor is earned, not chosen). */
+export const SIGNUP_LEVELS: Level[] = ["talaba", "junior", "middle", "senior"];
 
 const STYLE_COVERS: Record<Style, ArtVariant[]> = {
   minimalizm: ["studio", "linen"],
@@ -119,7 +155,7 @@ export async function signUp(input: SignUpInput): Promise<ActionResult> {
         skills: input.skills?.length ? input.skills : ["eskiz"],
         verifiedSkills: [],
         styleDna: styles.map((style, i) => ({ style, pct: i === 0 ? 100 - share * (styles.length - 1) : share })),
-        level: "talaba",
+        level: input.level && SIGNUP_LEVELS.includes(input.level) ? input.level : "talaba",
         rateFrom: 1_500_000,
         rateTo: 4_000_000,
         available: input.available ?? true,
@@ -135,7 +171,7 @@ export async function signUp(input: SignUpInput): Promise<ActionResult> {
     db.notifications.push({
       id: newId("n"),
       userId: uid,
-      text: input.role === "designer" ? "Xush kelibsiz! Birinchi jarayon kartangizni qo‘shing — kompaniyalar shuni ko‘radi." : "Xush kelibsiz! Bir jumlada brief yozing — AI qolganini to‘ldiradi.",
+      text: input.role === "designer" ? "Xush kelibsiz! Birinchi jarayon kartangizni qo‘shing — kompaniyalar shuni ko‘radi." : "Xush kelibsiz! Bir jumlada buyurtma yozing — AI qolganini to‘ldiradi.",
       href: input.role === "designer" ? "/portfolio/new" : "/briefs/new",
       read: false,
       createdAt: nowIso(),
@@ -148,7 +184,7 @@ export async function signUp(input: SignUpInput): Promise<ActionResult> {
   return {
     ok: true,
     message: `Hisob ochildi. Xush kelibsiz, ${name.split(" ")[0]}!`,
-    redirectTo: input.role === "company" && need ? `/briefs/new?text=${encodeURIComponent(need)}` : "/dashboard",
+    redirectTo: input.role === "company" && need ? `/briefs/new?text=${encodeURIComponent(need)}` : safeNext(input.next),
   };
 }
 
@@ -164,8 +200,16 @@ export async function markNotificationsRead(): Promise<void> {
   });
 }
 
-/** Restore the seed data so the demo can be shown again from the start. */
+/** Restore the seed data so the demo can be shown again from the start (asks first). */
 export async function resetDemo(): Promise<void> {
+  if (!window.confirm("Barcha o‘zgarishlar va siz ochgan hisoblar o‘chadi. Davom etasizmi?")) return;
   resetDB();
+  // An account opened in this browser is gone after the reset: sign out instead of a dead session.
+  const id = getSessionId();
+  if (id && !readDB().users.some((u) => u.id === id)) {
+    setSessionId(null);
+    go("/login/?mode=signin");
+    return;
+  }
   go("/dashboard/");
 }

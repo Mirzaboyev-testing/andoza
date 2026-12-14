@@ -29,7 +29,9 @@ export function LoginView() {
   const roleParam: Role | null = sp.get("role") === "company" ? "company" : sp.get("role") === "designer" ? "designer" : null;
   const next = sp.get("next");
   // New visitors see the role choice first; returning users open ?mode=signin.
-  const [mode, setMode] = useState<Mode>(sp.get("mode") === "signin" ? "signin" : "register");
+  // A signed-out deep link (/login?mode=signin&next=/briefs/view?id=…) opens sign-in too.
+  const modeParam = sp.get("mode");
+  const [mode, setMode] = useState<Mode>(modeParam === "signin" || (next && modeParam !== "register") ? "signin" : "register");
 
   // Direct demo link: /login/?as=c_bahor&next=/briefs/new skips the screen entirely.
   const as = sp.get("as");
@@ -44,6 +46,7 @@ export function LoginView() {
     setMode(m);
     const q = new URLSearchParams(sp.toString());
     if (m === "signin") q.set("mode", "signin");
+    else if (next) q.set("mode", "register");
     else q.delete("mode");
     const qs = q.toString();
     router.replace(`/login${qs ? `?${qs}` : ""}`, { scroll: false });
@@ -71,7 +74,7 @@ export function LoginView() {
           </p>
           <ul className="grid gap-2 text-[14.5px] text-muted">
             <li>✓ Isbotlangan portfolio: eskizdan namunagacha</li>
-            <li>✓ Bir jumlada brief, AI qolganini to‘ldiradi</li>
+            <li>✓ Bir jumlada buyurtma, AI qolganini to‘ldiradi</li>
             <li>✓ Pul platformada turadi, bosqichma-bosqich o‘tadi</li>
           </ul>
         </div>
@@ -92,12 +95,12 @@ export function LoginView() {
           <div className="my-auto grid gap-7">
             {me && (
               <div className="flex min-w-0 flex-wrap items-center gap-3 rounded-2xl border border-rule bg-sheet p-3">
-                <Avatar name={me.name} hue={me.hue} size={36} />
+                <Avatar name={me.name} id={me.id} hue={me.hue} size={36} />
                 <p className="min-w-0 flex-1 text-[13.5px]">
                   <span className="text-muted">Siz kirgansiz:</span> <b className="font-semibold">{me.name}</b>
                 </p>
                 <div className="flex gap-2">
-                  <Link href="/dashboard" className={buttonClass("solid", "sm")}>
+                  <Link href={safeNext(next)} className={buttonClass("solid", "sm")}>
                     Kabinet
                   </Link>
                   <button type="button" onClick={() => setSessionId(null)} className={buttonClass("ghost", "sm")}>
@@ -145,7 +148,7 @@ export function LoginView() {
             ) : (
               <div className="grid gap-4">
                 <h1 className="sr-only">Ro‘yxatdan o‘tish</h1>
-                <RegisterWizard initialRole={roleParam} onSignIn={() => switchMode("signin")} />
+                <RegisterWizard initialRole={roleParam} next={next} onSignIn={() => switchMode("signin")} />
               </div>
             )}
           </div>
