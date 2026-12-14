@@ -328,7 +328,8 @@ export function ProcessCardView() {
             <span className="label">{done} ta muhr</span>
           </div>
           {stages.length ? (
-            <Card className="overflow-hidden">
+            // @container: the full hash wraps only when the card is wide (not in the narrow 1024–1279 px column)
+            <Card className="@container overflow-hidden">
               <ol>
                 {stages.map((s) => (
                   <li
@@ -356,7 +357,7 @@ export function ProcessCardView() {
                       <p className={cn("mt-1 text-[13.5px] leading-snug", s.note ? "text-ink" : "text-muted")}>{s.note ?? STAGE_HINT[s.type]}</p>
                       <div className="mt-2.5 flex items-center gap-2 rounded-xl border border-rule bg-paper py-1.5 pl-3 pr-1.5">
                         <span className="label flex-none">SHA-256</span>
-                        <code className="min-w-0 flex-1 truncate font-mono text-[11.5px] sm:whitespace-normal sm:break-all">{s.sha256}</code>
+                        <code className="min-w-0 flex-1 truncate font-mono text-[11.5px] @md:whitespace-normal @md:break-all">{s.sha256}</code>
                         <CopyHash value={s.sha256} />
                       </div>
                       <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-2 text-[13px]">
@@ -375,7 +376,12 @@ export function ProcessCardView() {
                           <span className="text-muted">Demo bosqich · fayl namunasi</span>
                         )}
                         {s.fileName && <span className="truncate font-mono text-[11.5px] text-muted">{s.fileName}</span>}
-                        {s.approvedBy && <Chip tone="ok">✓ {s.approvedBy} qabul qildi</Chip>}
+                        {s.approvedBy && (
+                          // long company names wrap instead of being cut off in the narrow column
+                          <Chip tone="ok" className="h-auto! min-h-7 whitespace-normal! py-1 leading-snug!">
+                            ✓ {s.approvedBy} qabul qildi
+                          </Chip>
+                        )}
                       </div>
                     </div>
                   </li>

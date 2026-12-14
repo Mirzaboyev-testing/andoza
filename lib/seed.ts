@@ -2,6 +2,7 @@ import { sha256Sync } from "./sha256";
 import { DEMO_EMAIL_DOMAIN, DEMO_PASSWORD, hashPassword } from "./auth";
 import type { ArtVariant, Brief, Challenge, CompanyProfile, Contract, Credential, DB, DesignerProfile, ExperienceItem, Job, Lesson, MentorReview, Milestone, Notification, Product, Project, Proposal, Review, Stage, StageType, User } from "./types";
 import { defaultPackages } from "@/components/portfolio/options";
+import { planForBrief } from "@/components/deal/plan";
 
 // Demo data. All people and companies are fictional and marked "(demo)" where shown.
 
@@ -264,9 +265,12 @@ export function buildSeed(): DB {
     { id: "ct_shirt", briefId: "b_shirt", proposalId: "pr_5", designerId: "u_dilnoza", companyId: "c_bahor", total: 8_500_000, status: "active", ndaSigned: true, feePct: 5, createdAt: d("2026-11-22") },
   ];
 
+  const shirtBrief = briefs.find((b) => b.id === "b_shirt");
+  const shirtPlan = shirtBrief ? planForBrief(shirtBrief) : [];
   const milestones: Milestone[] = [
     { id: "m_1", contractId: "ct_shirt", order: 1, title: "Eskizlar", pct: 30, amount: 2_550_000, status: "paid", fileName: "eskiz_v2.png", sha256: sha("m_1"), submittedAt: d("2026-11-29"), paidAt: d("2026-11-30"), fee: 127_500 },
-    { id: "m_2", contractId: "ct_shirt", order: 2, title: "Tech pack + andoza", pct: 40, amount: 3_400_000, status: "held" },
+    // checklist from the order (grading S–XXL), like contracts created in the app
+    { id: "m_2", contractId: "ct_shirt", order: 2, title: "Tech pack + andoza", pct: 40, amount: 3_400_000, status: "held", checklist: [...(shirtPlan[1]?.checklist ?? [])] },
     { id: "m_3", contractId: "ct_shirt", order: 3, title: "Namuna", pct: 30, amount: 2_550_000, status: "held" },
   ];
 

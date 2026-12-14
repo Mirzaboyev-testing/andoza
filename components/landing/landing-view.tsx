@@ -20,6 +20,7 @@ import {
   type Persona,
 } from "./sections";
 import { Pricing } from "./pricing";
+import { ProcessMap } from "./process-map";
 
 const DESIGNER_PERSONAS = ["u_dilnoza", "u_zarina"];
 const CUSTOMER_PERSONAS = ["c_bahor", "c_oydin", "c_shahlo"];
@@ -73,6 +74,7 @@ export function LandingView() {
         <Pillars />
         {card && <ProcessTeaser project={card.p} stages={card.s} designer={users.get(card.p.designerId)} />}
         <HowItWorks />
+        <ProcessMap />
         <Trust />
         <Pricing />
         <ContextBand />

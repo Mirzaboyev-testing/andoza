@@ -200,16 +200,18 @@ export async function markNotificationsRead(): Promise<void> {
   });
 }
 
-/** Restore the seed data so the demo can be shown again from the start (asks first). */
-export async function resetDemo(): Promise<void> {
-  if (!window.confirm("Barcha o‘zgarishlar va siz ochgan hisoblar o‘chadi. Davom etasizmi?")) return;
+/**
+ * Restore the seed data so the demo can be shown again from the start (asks first).
+ * Then opens the dashboard, or stays on the current page with `{ stay: true }` (/demo).
+ * Resolves to false when the visitor cancels.
+ */
+export async function resetDemo({ stay = false }: { stay?: boolean } = {}): Promise<boolean> {
+  if (!window.confirm("Barcha o‘zgarishlar va siz ochgan hisoblar o‘chadi. Davom etasizmi?")) return false;
   resetDB();
   // An account opened in this browser is gone after the reset: sign out instead of a dead session.
   const id = getSessionId();
-  if (id && !readDB().users.some((u) => u.id === id)) {
-    setSessionId(null);
-    go("/login/?mode=signin");
-    return;
-  }
-  go("/dashboard/");
+  const gone = Boolean(id && !readDB().users.some((u) => u.id === id));
+  if (gone) setSessionId(null);
+  if (!stay) go(gone ? "/login/?mode=signin" : "/dashboard/");
+  return true;
 }

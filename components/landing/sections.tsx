@@ -42,7 +42,8 @@ function Kicker({ children, className }: { children: React.ReactNode; className?
 
 /* ---------------- header ---------------- */
 
-export function LandingHeader({ user }: { user: User | null | undefined }) {
+/** `sectionsAt`: prefix for the #section links when rendered on another page (e.g. withBase("/") on /demo). */
+export function LandingHeader({ user, sectionsAt = "" }: { user: User | null | undefined; sectionsAt?: string }) {
   return (
     <header className="sticky top-0 z-40 border-b border-rule bg-paper/85 backdrop-blur" style={{ paddingTop: "env(safe-area-inset-top, 0px)" }}>
       <Wrap className="flex h-16 items-center justify-between gap-4">
@@ -50,22 +51,26 @@ export function LandingHeader({ user }: { user: User | null | undefined }) {
           <Wordmark />
         </Link>
         <nav aria-label="Bo‘limlar" className="hidden items-center gap-7 text-[13.5px] font-medium text-muted lg:flex">
-          <a href="#ustunlar" className="transition hover:text-ink">
+          <a href={`${sectionsAt}#ustunlar`} className="transition hover:text-ink">
             Platforma
           </a>
-          <a href="#karta" className="transition hover:text-ink">
+          <a href={`${sectionsAt}#karta`} className="transition hover:text-ink">
             Jarayon kartasi
           </a>
-          <a href="#qanday" className="transition hover:text-ink">
+          <a href={`${sectionsAt}#qanday`} className="transition hover:text-ink">
             Qanday ishlaydi
           </a>
-          <a href="#ishonch" className="transition hover:text-ink">
+          {/* xl only: at lg (1024 px) the row is already full when the sign-up buttons show */}
+          <a href={`${sectionsAt}#jarayon`} className="hidden transition hover:text-ink xl:inline">
+            Moda jarayoni
+          </a>
+          <a href={`${sectionsAt}#ishonch`} className="transition hover:text-ink">
             Ishonch
           </a>
-          <a href="#narxlar" className="transition hover:text-ink">
+          <a href={`${sectionsAt}#narxlar`} className="transition hover:text-ink">
             Narxlar
           </a>
-          <a href="#dokon" className="transition hover:text-ink">
+          <a href={`${sectionsAt}#dokon`} className="transition hover:text-ink">
             Do‘kon
           </a>
         </nav>
@@ -172,6 +177,9 @@ export function Hero({ user }: { user: User | null | undefined }) {
               <a href="#qanday" className="font-semibold text-accent">
                 Qanday ishlaydi ↓
               </a>
+              <Link href="/demo" className="font-semibold text-accent">
+                60 soniyalik demo →
+              </Link>
               {user && (
                 <Link href="/dashboard" className="text-muted hover:text-ink">
                   Siz <b className="font-semibold text-ink">{user.name.replace(" (demo)", "")}</b> sifatida kirgansiz · Kabinet →
@@ -766,7 +774,7 @@ export function DemoCta({ designers, customers }: { designers: Persona[]; custom
 
 /* ---------------- footer ---------------- */
 
-export function LandingFooter() {
+export function LandingFooter({ sectionsAt = "" }: { sectionsAt?: string }) {
   return (
     <footer className="border-t border-rule">
       <Wrap className="grid gap-10 py-12 sm:grid-cols-[minmax(0,1fr)_auto]">
@@ -783,11 +791,17 @@ export function LandingFooter() {
           <Link href="/briefs" className="text-muted hover:text-ink">
             Buyurtmalar
           </Link>
-          <a href="#dokon" className="text-muted hover:text-ink">
+          <a href={`${sectionsAt}#dokon`} className="text-muted hover:text-ink">
             Do‘kon
           </a>
           <Link href="/jobs" className="text-muted hover:text-ink">
             Karyera
+          </Link>
+          <Link href="/texnologiya" className="text-muted hover:text-ink">
+            Texnologiya
+          </Link>
+          <Link href="/demo" className="font-semibold text-accent">
+            60 soniyalik demo →
           </Link>
         </div>
       </Wrap>

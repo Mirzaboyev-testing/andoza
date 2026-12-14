@@ -63,10 +63,26 @@ export function planFromDeliverables(deliverables: readonly string[]): readonly 
   ];
 }
 
-/** Technical briefs (tech pack, DXF, grading) keep the factory plan; everything else follows its own deliverables. */
-export function planForBrief(brief: Pick<Brief, "skills" | "deliverables">): readonly PlanStep[] {
+const SIZE_ORDER = ["XXS", "XS", "S", "M", "L", "XL", "XXL", "3XL"];
+const sizeRank = (s: string) => (SIZE_ORDER.includes(s) ? SIZE_ORDER.indexOf(s) : 100 + (Number.parseFloat(s) || 0));
+
+/** "S–XXL" / "92–116" from the order's sizes; null for individual fittings. */
+function gradingRange(sizes: readonly string[]): string | null {
+  const s = sizes.filter((x) => x !== "Individual").sort((a, b) => sizeRank(a) - sizeRank(b));
+  if (!s.length) return null;
+  return s.length > 1 ? `${s[0]}–${s[s.length - 1]}` : (s[0] ?? null);
+}
+
+/**
+ * Technical briefs (tech pack, DXF, grading) keep the factory plan, with the grading range
+ * taken from the order's sizes; everything else follows its own deliverables.
+ */
+export function planForBrief(brief: Pick<Brief, "skills" | "deliverables"> & Partial<Pick<Brief, "sizes">>): readonly PlanStep[] {
   const technical = brief.skills.some((s) => TECH_SKILLS.includes(s)) || brief.deliverables.some((d) => TECH_WORDS.test(d));
-  return technical ? MILESTONE_PLAN : planFromDeliverables(brief.deliverables);
+  if (!technical) return planFromDeliverables(brief.deliverables);
+  const range = gradingRange(brief.sizes ?? []);
+  if (!range) return MILESTONE_PLAN;
+  return MILESTONE_PLAN.map((p) => ({ ...p, checklist: p.checklist.map((c) => c.replace("grading S–XL", `grading ${range}`)) }));
 }
 
 /** Plan step of a milestone: what was stored on it, or (old data) the factory plan matched by title, then order. */

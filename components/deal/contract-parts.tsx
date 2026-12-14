@@ -67,7 +67,8 @@ export function MilestoneItem({
         {!last && <span aria-hidden className="my-1 w-0 flex-1 border-l-[1.5px] border-dashed border-rule" />}
       </div>
 
-      <Card className={cn("mb-4 min-w-0 p-4 sm:p-5", focus && "border-ink/35 shadow-soft")}>
+      {/* @container: the file row and checklist follow the card's width (narrow column at 1024–1279 px) */}
+      <Card className={cn("@container mb-4 min-w-0 p-4 sm:p-5", focus && "border-ink/35 shadow-soft")}>
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <p className="label">
@@ -92,7 +93,7 @@ export function MilestoneItem({
           {m.status === "held" && !returned && <span className="text-[12.5px] text-muted">Pul platformada saqlanmoqda</span>}
         </div>
 
-        {step && <Deliverables step={step} done={m.status === "paid"} marked={m.status === "submitted"} />}
+        {step && <Deliverables step={step} done={m.status === "paid"} marked={m.status === "submitted"} gradingLink={role === "designer" && m.status === "held"} />}
 
         {returned && (m.changeNote ?? m.note) && (
           <div className="mt-4 rounded-xl bg-rose-soft px-4 py-3 text-[13.5px] text-rose">
@@ -104,14 +105,14 @@ export function MilestoneItem({
         )}
 
         {delivered && locked && (
-          <div className="mt-4 grid gap-3 border-t border-rule pt-4 sm:grid-cols-[170px_minmax(0,1fr)] sm:gap-4">
+          <div className="mt-4 grid gap-3 border-t border-rule pt-4 @md:grid-cols-[170px_minmax(0,1fr)] @md:gap-4">
             <LockedPreview m={m} image={image} />
             <AutoCheck m={m} formats={step?.formats ?? []} returned={returned} />
           </div>
         )}
 
         {delivered && !locked && (
-          <div className="mt-4 grid gap-3 border-t border-rule pt-4 sm:grid-cols-[150px_minmax(0,1fr)] sm:gap-4">
+          <div className="mt-4 grid gap-3 border-t border-rule pt-4 @md:grid-cols-[150px_minmax(0,1fr)] @md:gap-4">
             {m.fileUrl ? (
               <StageThumb type={type} fileUrl={m.fileUrl} isImage={image} fileName={m.fileName} className="aspect-[4/3] w-full" />
             ) : (
@@ -152,14 +153,14 @@ export function MilestoneItem({
 }
 
 /** What this milestone must contain + expected formats. `marked`: the designer ticked every item when submitting. */
-function Deliverables({ step, done, marked = false }: { step: PlanStep; done: boolean; marked?: boolean }) {
+function Deliverables({ step, done, marked = false, gradingLink = false }: { step: PlanStep; done: boolean; marked?: boolean; gradingLink?: boolean }) {
   return (
     <div className="mt-4 rounded-xl border border-rule px-3.5 py-3">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <p className="label">Topshiriladi</p>
         <p className="font-mono text-[11px] text-muted">{step.formats.join(" · ")}</p>
       </div>
-      <ul className="mt-2 grid gap-1.5 text-[13px] sm:grid-cols-2">
+      <ul className="mt-2 grid gap-1.5 text-[13px] @md:grid-cols-2">
         {step.checklist.map((c) => (
           <li key={c} className="flex gap-2">
             <span aria-hidden className={done ? "text-ok" : marked ? "text-accent" : "text-muted"}>
@@ -169,6 +170,11 @@ function Deliverables({ step, done, marked = false }: { step: PlanStep; done: bo
           </li>
         ))}
       </ul>
+      {step.stage === "techpack" && gradingLink && (
+        <Link href="/grading" className="mt-2.5 inline-block text-[12.5px] font-semibold text-accent underline-offset-4 hover:underline">
+          Grading jadvalini tuzish →
+        </Link>
+      )}
     </div>
   );
 }
@@ -418,7 +424,9 @@ export function MoneyLedger({ role, money, reason }: { role: "designer" | "compa
         </tfoot>
       </table>
       <p className="mt-2 text-[12px] leading-snug text-muted">
-        Olindi {som(money.paid.net)} · qolgan bosqichlar qabul qilinsa, yana {som(money.held.net)} sizga o‘tadi. Buyurtmachi komissiya to‘lamaydi, ANDOZA ulushi har bosqich puli sizga o‘tganda ushlanadi.
+        Olindi {som(money.paid.net)}
+        {money.held.net > 0 ? ` · qolgan bosqichlar qabul qilinsa, yana ${som(money.held.net)} sizga o‘tadi` : " · barcha bosqichlar to‘landi"}. Buyurtmachi komissiya
+        to‘lamaydi, ANDOZA ulushi har bosqich puli sizga o‘tganda ushlanadi.
       </p>
     </div>
   );

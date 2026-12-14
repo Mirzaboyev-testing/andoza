@@ -267,14 +267,15 @@ function ApplicantCard({
   return (
     <li
       className={cn(
-        "rise overflow-hidden rounded-2xl border bg-sheet",
+        "rise @container overflow-hidden rounded-2xl border bg-sheet",
         recommended ? "border-ink/35 shadow-soft" : picked ? "border-accent/60" : "border-rule",
         rejected && "opacity-70",
       )}
       style={{ animationDelay: `${(n - 1) * 60}ms` }}
     >
-      <div className="grid md:grid-cols-[220px_minmax(0,1fr)]">
-        <div className="grid h-32 grid-cols-[1.4fr_1fr] grid-rows-2 gap-1 p-1 sm:h-40 md:h-full md:min-h-[230px]">
+      {/* by the card's own width: at 1024–1279 px the order page puts it in a narrow column */}
+      <div className="grid @lg:grid-cols-[220px_minmax(0,1fr)]">
+        <div className="grid h-32 grid-cols-[1.4fr_1fr] grid-rows-2 gap-1 p-1 sm:h-40 @lg:h-full @lg:min-h-[230px]">
           <Art variant={p1?.cover ?? c1 ?? "studio"} seed={p1?.id ?? `${p.designerId}-a`} src={p1?.photo} className="row-span-2 rounded-xl" />
           <Art variant={p2?.cover ?? c2 ?? "ikat"} seed={p2?.id ?? `${p.designerId}-b`} src={p2?.photo} className="rounded-xl" />
           <Art variant={p3?.cover ?? c3 ?? "pleat"} seed={p3?.id ?? `${p.designerId}-c`} src={p3?.photo} className="rounded-xl" />

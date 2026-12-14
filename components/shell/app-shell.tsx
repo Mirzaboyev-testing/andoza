@@ -76,9 +76,11 @@ export function AppShell({ user, children }: { user: User; children: React.React
             {user.role === "company" && (
               <Link
                 href="/briefs/new"
-                className="inline-flex h-10 w-10 items-center justify-center gap-2 rounded-full bg-ink text-[13.5px] font-semibold text-sheet transition hover:opacity-90 md:w-auto md:px-4"
+                title="Yangi buyurtma"
+                // 1024–1279px: the top nav takes the room, so the label hides again (no header overflow)
+                className="inline-flex h-10 w-10 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-ink text-[13.5px] font-semibold text-sheet transition hover:opacity-90 md:w-auto md:px-4 lg:w-10 lg:px-0 xl:w-auto xl:px-4"
               >
-                <Icon name="spark" size={16} /> <span className="sr-only md:not-sr-only">Yangi buyurtma</span>
+                <Icon name="spark" size={16} /> <span className="sr-only md:not-sr-only lg:sr-only xl:not-sr-only">Yangi buyurtma</span>
               </Link>
             )}
             {/* phones: the theme switch lives in the user menu */}
@@ -90,9 +92,10 @@ export function AppShell({ user, children }: { user: User; children: React.React
       </header>
 
       <div className="mx-auto grid max-w-[1440px] gap-8 lg:grid-cols-[240px_minmax(0,1fr)]" style={gutter}>
-        <aside className="sticky top-20 hidden h-[calc(100vh-6rem)] flex-col gap-6 py-6 lg:flex">
+        {/* scrolls on short laptop screens (≈ under 770 px tall) instead of cutting off the fee card */}
+        <aside className="sticky top-20 -mx-2 hidden h-[calc(100vh-6rem)] flex-col gap-6 overflow-y-auto px-2 py-6 [scrollbar-width:none] lg:flex">
           <SideNav groups={sidebarFor(user.role, user.slug)} />
-          <div className="mt-auto overflow-hidden rounded-2xl bg-ink p-4 text-sheet">
+          <div className="mt-auto flex-none overflow-hidden rounded-2xl bg-ink p-4 text-sheet">
             <p className="font-mono text-[10.5px] uppercase tracking-[0.1em] opacity-70">{user.role === "designer" ? "Komissiya" : "Buyurtmachi uchun"}</p>
             <p className="display mt-2 text-[19px] leading-snug">
               {user.role === "designer"

@@ -22,6 +22,7 @@ export function sidebarFor(role: Role, slug: string): { title: string; items: Na
           { href: "/shop", label: "Do‘kon", icon: "shop" },
           { href: "/jobs", label: "Karyera", icon: "career" },
           { href: "/designers", label: "Dizaynerlar", icon: "users", match: "/designers$" },
+          { href: "/grading", label: "Grading", icon: "career" },
         ],
       },
     ];
@@ -34,6 +35,7 @@ export function sidebarFor(role: Role, slug: string): { title: string; items: Na
         { href: "/briefs/new", label: "Yangi buyurtma (AI)", icon: "spark", match: "/briefs/new" },
         { href: "/briefs", label: "Mening buyurtmalarim", icon: "brief", match: "/briefs$|/briefs/view" },
         { href: "/contracts", label: "Shartnomalar", icon: "contract" },
+        { href: "/grading", label: "Grading", icon: "career" },
       ],
     },
     {

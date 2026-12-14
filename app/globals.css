@@ -373,3 +373,51 @@ h3 {
     animation: rise 0.45s ease both;
   }
 }
+
+/* ---------- print: /grading size chart only ----------
+   "Chop etish" on /grading prints just the .grading-print card: every element that neither
+   contains it nor sits inside it is removed, its ancestors drop their layout (grid, padding),
+   and the card always prints in light colours on an A4 landscape page. */
+@page grading {
+  size: A4 landscape;
+  margin: 12mm;
+}
+@media print {
+  html:has(.grading-print),
+  body:has(.grading-print) {
+    background: #fff !important;
+  }
+  body:has(.grading-print) *:not(:has(.grading-print)):not(.grading-print):not(.grading-print *) {
+    display: none !important;
+  }
+  body:has(.grading-print) :has(.grading-print) {
+    display: block !important;
+    position: static !important;
+    max-width: none !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    animation: none !important;
+  }
+  .grading-print {
+    --paper: #fff;
+    --sheet: #fff;
+    --ink: #111318;
+    --muted: #4b505c;
+    --rule: #c9cbc2;
+    --accent: #2b3990;
+    --accent-soft: #e4e7f6;
+    page: grading;
+    border: 0 !important;
+    border-radius: 0 !important;
+    color: var(--ink);
+    background: #fff;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  .grading-print input {
+    border-color: transparent !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+}

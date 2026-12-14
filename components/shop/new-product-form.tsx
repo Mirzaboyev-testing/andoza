@@ -49,7 +49,8 @@ function Section({ n, title, hint, children }: { n: string; title: string; hint?
         <h2 className="display text-[22px] leading-tight">{title}</h2>
       </div>
       {hint && <p className="-mt-2 mb-4 text-[13px] text-muted">{hint}</p>}
-      <div className="grid gap-4">{children}</div>
+      {/* @container: rows below follow the card's width (narrow form column at 1024–1279 px) */}
+      <div className="@container grid gap-4">{children}</div>
     </section>
   );
 }
@@ -195,7 +196,7 @@ export function NewProductForm({ designerName, tomorrow }: { designerName: strin
 
         <Section n="03" title="Litsenziya narxlari" hint={PRICE_HINT}>
           {LICENSES.map((l) => (
-            <div key={l} className="grid gap-2 rounded-xl border border-rule bg-paper p-3.5 sm:grid-cols-[minmax(0,1fr)_200px] sm:items-center sm:gap-4">
+            <div key={l} className="grid gap-2 rounded-xl border border-rule bg-paper p-3.5 @md:grid-cols-[minmax(0,1fr)_200px] @md:items-center @md:gap-4">
               <div className="min-w-0">
                 <label htmlFor={`p-price-${l}`} className="text-[14.5px] font-semibold">
                   {LICENSE_LABEL[l]}

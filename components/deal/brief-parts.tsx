@@ -110,12 +110,13 @@ export function BriefFacts({ brief, compact = false, kind }: { brief: Brief; com
     },
   ];
   return (
-    <Card className="p-5 sm:p-6">
+    // @container: four columns only when the card itself is wide (it sits in a narrow column at 1024–1279 px)
+    <Card className="@container p-5 sm:p-6">
       <div className="mb-4 flex items-baseline justify-between gap-3">
         <h2 className="display text-[22px] leading-tight">Texnik topshiriq</h2>
         <span className="label">{brief.aiFilled ? "AI · tekshirilgan" : "Qo‘lda"}</span>
       </div>
-      <dl className={cn("grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-rule bg-rule", !compact && "sm:grid-cols-4")}>
+      <dl className={cn("grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-rule bg-rule", !compact && "@lg:grid-cols-4")}>
         {facts.map((f) => (
           <div key={f.label} className="min-w-0 bg-sheet p-3.5">
             <dt className="label">{f.label}</dt>
@@ -123,7 +124,7 @@ export function BriefFacts({ brief, compact = false, kind }: { brief: Brief; com
             {f.hint && <p className={cn("mt-1 text-[12px]", f.hot ? "font-semibold text-rose" : "text-muted")}>{f.hint}</p>}
           </div>
         ))}
-        <div className={cn("col-span-2 min-w-0 bg-sheet p-3.5", !compact && "sm:col-span-4")}>
+        <div className={cn("col-span-2 min-w-0 bg-sheet p-3.5", !compact && "@lg:col-span-4")}>
           <dt className="label">Mualliflik huquqi</dt>
           <dd className="mt-1.5 text-[13.5px] font-medium leading-snug text-ink">
             <span aria-hidden className="mr-1.5 font-mono text-muted">©</span>
